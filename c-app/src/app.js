@@ -108,18 +108,19 @@
     if (p.kind === "learn") {
       if (n > 1) steps.push({ key: "review", title: "Warm-up: spaced review", mins: 10, href: "review",
         desc: "Cards and questions due from earlier days. Recalling yesterday's material first is what makes it stick." });
-      steps.push({ key: "learn", title: d ? "Learn: " + nt + " short lesson" + (nt === 1 ? "" : "s") : "Lessons coming soon", mins: 25, href: null, topics: !!d,
+      steps.push({ key: "learn", title: d ? "Learn: " + nt + " short lesson" + (nt === 1 ? "" : "s") : "Lessons coming soon", mins: d ? Math.max(25, nt * 9) : 25, href: null, topics: !!d,
         desc: "Read actively: answer every orange Check box before you reveal it, and do the green steps at your keyboard." });
       if (d) {
         steps.push({ key: "cards", title: "Flashcards", mins: 8, href: "cards-" + n, desc: "One pass through today's cards. Rate yourself honestly; misses come back sooner." });
         steps.push({ key: "quiz", title: "Quick quiz", mins: 10, href: "quiz-" + n, desc: "Mostly \"what does this print?\" questions, mixed with a few from earlier days." });
         steps.push({ key: "write", title: "Write the code by hand", mins: 12, href: "write-" + n,
           desc: "A worked example, one with blanks, then one from a blank page. The final exam is handwritten, so practise on paper." });
-        steps.push({ key: "drills", title: "Lab: compile and test", mins: 15, href: "lab-" + n, optional: true,
+        if (d.labs && d.labs.length) steps.push({ key: "drills", title: "Lab: compile and test", mins: 15, href: "lab-" + n, optional: true,
           desc: "Small programs you write, compile and test with the checker. Optional on busy days." });
       }
       if (A4_DAYS[n]) steps.push({ key: "a4", title: "Assignment 4: write " + A4_DAYS[n], mins: 30, href: "a4",
         desc: "Today's lessons cover everything " + A4_DAYS[n] + " needs. Follow the plan in the last lesson, then check your file with the A4 checker." });
+      if (p.assignment) steps.push({ key: "assign", title: p.assignment.title, mins: p.assignment.mins || 60, href: null, desc: p.assignment.desc });
     } else if (p.kind === "a4due") {
       steps.push({ key: "a4final", title: "Run the A4 checker on all three files", mins: 15, href: "a4", desc: "Every test should pass, with no compiler warnings." });
       steps.push({ key: "a4submit", title: "Zip and submit on onQ", mins: 10, href: "a4", desc: "Then download your submission from onQ and check it contains all three files." });
@@ -427,7 +428,7 @@
     let extra = "";
     if (s.topics && dayData[n]) {
       extra = '<div class="topiclist">' + dayData[n].topics.map((t) =>
-        '<a href="#topic-' + esc(t.id) + '" class="' + (S.topicsDone[t.id] ? "done" : "") + '"><span>' + esc(t.title) + "</span>" + prioChip(t.priority) + "</a>").join("") + "</div>";
+        '<a href="#topic-' + esc(t.id) + '" class="' + (S.topicsDone[t.id] ? "done" : "") + '"><span>' + esc(t.title) + ' <span class="muted small">· Lesson ' + t.lesson + "</span></span>" + prioChip(t.priority) + "</a>").join("") + "</div>";
     }
     let action = "";
     if (s.href) action = '<a class="btn' + (done ? "" : " primary") + '" href="#' + s.href + '">' + (done ? "Open again" : "Start") + "</a>";
@@ -481,7 +482,7 @@
       }
     }).join("");
     const done = !!S.topicsDone[id];
-    return '<div class="col"><div class="head"><div class="eyebrow"><a href="#day-' + t.day + '">Day ' + t.day + "</a> · Lesson " + (idx + 1) + " of " + d.topics.length + "</div>" +
+    return '<div class="col"><div class="head"><div class="eyebrow"><a href="#day-' + t.day + '">Day ' + t.day + "</a> · Part " + (idx + 1) + " of " + d.topics.length + " · Lesson " + t.lesson + "</div>" +
       "<h1>" + esc(t.title) + '</h1><div class="row">' + prioChip(t.priority) +
       (t.notebook ? '<a class="small" href="' + REPO + esc(t.notebook) + '" target="_blank" rel="noopener">Course notebook: ' + esc(t.notebook) + "</a>" : "") + "</div></div>" +
       (t.examNote ? '<div class="callout exam"><div class="lab">On the exam</div><div class="prose">' + md(t.examNote) + "</div></div>" : "") +
@@ -703,21 +704,25 @@
   // ----- drills
   function viewDrills(n) {
     const r = S.drills[n];
+    const labs = (dayData[n] && dayData[n].labs) || [];
+    if (!labs.length) return notFound();
     const p = (h) => '<div class="prose">' + h + "</div>";
     const first = n === 1 ? '<div class="card"><h3>First time: get the C app\'s files</h3>' +
       p("<p>The C labs live in the same repository as your Bash study app, so you only need to update it:</p>") +
       codeBlock("$ cd ~/CISC220_current\n$ git pull\n$ cd c-app/drills\n$ ls\ncdrill.sh  days  solutions") +
       p("<p>If <code>gcc --version</code> prints <code>command not found</code>, install the compiler once with <code>sudo apt install build-essential</code>. Don't open <code>days</code> or <code>solutions</code>: they contain the answers.</p>") + "</div>" : "";
+    const L = labs[0];
     return '<div class="col"><div class="head"><div class="eyebrow"><a href="#day-' + n + '">Day ' + n + "</a></div><h1>Lab: compile and test</h1>" +
       '<p class="lede">Write small programs, compile them with gcc, and let the checker run them. It compares what your program prints and its exit status with a reference program, so any correct code passes.</p></div>' + first +
-      '<div class="card"><h3>Today\'s lab</h3>' +
-      codeBlock("$ cd ~/CISC220_current/c-app/drills\n$ git pull\n$ ./cdrill.sh start " + n + "     # shows the tasks and makes ~/cisc220_c/day" + n + "/") +
-      p("<p>Write each program in that folder with nano, for example <code>nano ~/cisc220_c/day" + n + "/hello.c</code>. Compile and run it yourself while you work:</p>") +
-      codeBlock("$ cd ~/cisc220_c/day" + n + "\n$ gcc -Wall -o hello hello.c\n$ ./hello") +
+      '<div class="card"><h3>Today\'s lab' + (labs.length > 1 ? "s" : "") + ": Lesson " + labs.join(", Lesson ") + "</h3>" +
+      p("<p>Labs are numbered by lesson. Start each one like this:</p>") +
+      codeBlock("$ cd ~/CISC220_current/c-app/drills\n$ git pull\n" + labs.map((x) => "$ ./cdrill.sh start " + x + "     # shows the tasks and makes ~/cisc220_c/day" + x + "/").join("\n")) +
+      p("<p>Write each program in that folder with nano, for example <code>nano ~/cisc220_c/day" + L + "/hello.c</code>. Compile and run it yourself while you work:</p>") +
+      codeBlock("$ cd ~/cisc220_c/day" + L + "\n$ gcc -Wall -o hello hello.c\n$ ./hello") +
       p("<p>Then let the checker test everything, as often as you like:</p>") +
-      codeBlock("$ cd ~/CISC220_current/c-app/drills\n$ ./cdrill.sh check " + n) +
+      codeBlock("$ cd ~/CISC220_current/c-app/drills\n" + labs.map((x) => "$ ./cdrill.sh check " + x).join("\n")) +
       p("<ul><li>A failing test shows the expected lines (<code>-</code>) next to yours (<code>+</code>).</li><li>Compiler <b>warnings</b> are shown too: treat them as bugs and fix them.</li><li>Stuck for more than 5 minutes? Re-read the lesson and move on.</li></ul>") + "</div>" +
-      '<div class="card"><h3>Record your score</h3><div class="row"><label for="drillScore">Final <code>./cdrill.sh check ' + n + '</code> score</label>' +
+      '<div class="card"><h3>Record your score</h3><div class="row"><label for="drillScore">Final checker score</label>' +
       '<input id="drillScore" class="ans" style="width:110px;min-height:0" placeholder="e.g. 3/4" value="' + esc(r || "") + '">' +
       '<button class="btn primary" data-act="drill-save" data-day="' + n + '">Save</button></div></div>' + dayNav(n) + "</div>";
   }
@@ -866,8 +871,8 @@
       rows.push('<tr class="' + (n === cur ? "now" : "") + '"><td class="d">Day ' + n + "<br>" + esc(fmtDate(dateOfDay(n))) + '</td><td><a href="#day-' + n + '"><b>' + esc(dayTitle(n)) + "</b></a><br>" + what +
         '</td><td class="d">~' + Math.round(stepsFor(n).reduce((a, s) => a + s.mins, 0) / 5) * 5 + " min</td><td>" + Math.round(dayProgress(n) * 100) + "%</td></tr>");
     }
-    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 10</div><h1>The plan</h1>' +
-      '<p class="lede">About an hour a day. Days 1 to 5 teach exactly what Assignment 4 needs before it is due on November 6. Then one short module a day through the rest of the course notebooks in course order, with a review day every week, and the last ten days on past final-exam questions.</p></div>' +
+    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 10 · re-planned Nov 22</div><h1>The plan</h1>' +
+      '<p class="lede">Days 1 to 6 taught what Assignment 4 needed. The plan was re-planned on Sunday, November 22: Days 7 and 8 teach exactly what Assignment 5 needs before it is due at midnight on the 23rd, then the rest of the course, three or four short lessons a day (about 1.5 hours), with a review day on November 30 and two days of past final-exam questions before the exam eve. Lessons keep their course-order numbers (Lesson 11 is pointers), so a day can mix lessons.</p></div>' +
       '<div class="card"><div class="tablewrap"><table class="plan"><thead><tr><th>When</th><th>What</th><th>Time</th><th>Done</th></tr></thead><tbody>' + rows.join("") + "</tbody></table></div></div>" +
       '<div class="card"><h2>Why the days are built this way</h2><div class="prose">' + md(METHOD_MD) + "</div></div></div>";
   }
@@ -882,7 +887,7 @@
     "| **Elaborative interrogation and self-explanation** | The *Why?* boxes, and \"explain it to yourself, then compare\" | Rated *moderate utility*. Asking *why* links new facts to what you already know. |",
     "| **Worked examples that fade** | Write it by hand: full worked example, then blanks, then a blank page | Studying worked examples, then gradually removing the support, helps beginners learn problem solving (Renkl & Atkinson's fading research). |",
     "| **Honest self-assessment** | Rate cards Again/Hard/Good/Easy; mark scripts against TA-style rubrics | Re-reading makes material feel familiar. Testing shows what you actually know, so time goes where it's needed. |",
-    "| **Sleep** | Short evenings, and no all-nighter before the exam | Memory consolidation happens during sleep. The plan keeps each day to about 2.5 hours so it fits around your other courses. |",
+    "| **Sleep** | Short evenings, and no all-nighter before the exam | Memory consolidation happens during sleep. The plan keeps most days to about 1.5 hours so it fits around your other courses. |",
     "",
     "Sources: [Dunlosky et al. 2013, *Improving Students' Learning With Effective Learning Techniques*](https://www.psychologicalscience.org/news/releases/which-study-strategies-make-the-grade.html) · [Roediger & Karpicke 2006](https://psychology.ecu.edu/wp-content/pv-uploads/sites/216/2019/03/Roediger-Karpicke-2006.pdf) · [Cepeda et al. 2008](https://pubmed.ncbi.nlm.nih.gov/19076480/) · [Rohrer, Dedrick & Burgess 2014](https://www.gwern.net/doc/psychology/spaced-repetition/2014-rohrer.pdf)",
   ].join("\n");
@@ -890,22 +895,22 @@
   function viewSheet() {
     const secs = (DATA.sheet && DATA.sheet.sections) || [];
     const revealed = !!(session && session.type === "sheet");
-    return '<div class="col"><div class="head"><div class="eyebrow">Day 4</div><h1>Summary sheet</h1>' +
+    return '<div class="col"><div class="head"><div class="eyebrow">Reference</div><h1>Summary sheet</h1>' +
       '<p class="lede">Make your own first. On one sheet of paper, write every piece of syntax you can remember, grouped by topic, from memory. Only then open the reference and add what you missed in a different colour. The page you write is what you skim on exam morning.</p></div>' +
-      (revealed || (S.steps["4:sheet"] || S.steps["5:sheet"]) ? secs.map((s) => '<div class="card"><h2>' + esc(s.title) + '</h2><div class="prose">' + md(s.md) + "</div></div>").join("")
+      (revealed || stepDone(LAST_DAY - 1, "sheet") ? secs.map((s) => '<div class="card"><h2>' + esc(s.title) + '</h2><div class="prose">' + md(s.md) + "</div></div>").join("")
         : '<div class="card empty"><p>Written your page from memory?</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="sheet-show">Yes, show the reference sheet</button></div></div>') +
       "</div>";
   }
 
   function viewLibrary() {
     let h = "";
-    for (let n = 1; n <= 6; n++) {
+    for (let n = 1; n <= LAST_DAY; n++) {
       const d = dayData[n]; if (!d) continue;
       h += '<div class="card"><h3>Day ' + n + ": " + esc(d.title) + '</h3><div class="topiclist">' + d.topics.map((t) =>
         '<a href="#topic-' + esc(t.id) + '" class="' + (S.topicsDone[t.id] ? "done" : "") + '"><span>' + esc(t.title) + "</span>" + prioChip(t.priority) + "</a>").join("") +
-        '</div><div class="row small"><a href="#cards-' + n + '">Flashcards</a><a href="#quiz-' + n + '">Quiz</a><a href="#write-' + n + '">Writing</a><a href="#drills-' + n + '">Drills</a></div></div>';
+        '</div><div class="row small"><a href="#cards-' + n + '">Flashcards</a><a href="#quiz-' + n + '">Quiz</a><a href="#write-' + n + '">Writing</a>' + (d.labs && d.labs.length ? '<a href="#lab-' + n + '">Lab</a>' : "") + "</div></div>";
     }
-    return '<div class="col"><div class="head"><h1>All lessons</h1><p class="lede">Every topic from the course notebooks, in course order.</p></div>' + (h || '<div class="card empty">No lessons loaded.</div>') + "</div>";
+    return '<div class="col"><div class="head"><h1>All lessons</h1><p class="lede">Every topic from the course notebooks, grouped by the day the plan teaches it.</p></div>' + (h || '<div class="card empty">No lessons loaded.</div>') + "</div>";
   }
 
   function viewData() {

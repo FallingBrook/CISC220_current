@@ -7,6 +7,7 @@ Writes:
 """
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -40,16 +41,61 @@ def load_practice():
     return {"papers": papers, "questions": questions}
 
 
+# The lesson files content/dayN.json are "Lesson N". plan.json says which lessons (or which of their topics)
+# each calendar day covers, so a re-plan never touches the lessons and progress (stored by topic and item id) carries over.
+LESSON_REF = re.compile(r"\bDay(s?) (?=\d)")
+
+
+def lessonify(x):
+    """Cross-references inside lessons say "Day 18"; on the new calendar they mean Lesson 18."""
+    if isinstance(x, str):
+        return LESSON_REF.sub(lambda m: "Lesson" + m.group(1) + " ", x)
+    if isinstance(x, list):
+        return [lessonify(v) for v in x]
+    if isinstance(x, dict):
+        return {k: (v if k in ("id", "topic") else lessonify(v)) for k, v in x.items()}
+    return x
+
+
+def build_days(plan):
+    lessons = {int(p.stem[3:]): lessonify(json.loads(p.read_text())) for p in CONTENT.glob("day*.json")}
+    topic_lesson = {t["id"]: n for n, d in lessons.items() for t in d["topics"]}
+    labs = {int(p.stem[3:]) for p in (ROOT / "drills/days").glob("day*.sh")}
+    days, last_day_of = [], {}
+    for e in plan["days"]:
+        if "lesson" in e:
+            tids = [t["id"] for t in lessons[e["lesson"]]["topics"]]
+        else:
+            tids = e.get("topics", [])
+        if not tids:
+            continue
+        for t in tids:
+            last_day_of[topic_lesson[t]] = e["day"]
+        src = [lessons[topic_lesson[t]] for t in tids]
+        topics = [dict(next(x for x in lessons[topic_lesson[t]]["topics"] if x["id"] == t), lesson=topic_lesson[t]) for t in tids]
+        want = set(tids)
+        pick = lambda key: [x for d in {id(d): d for d in src}.values() for x in d.get(key, []) if x["topic"] in want]
+        one = "lesson" in e
+        days.append({
+            "day": e["day"],
+            "title": lessons[e["lesson"]]["title"] if one else e["title"],
+            "goal": lessons[e["lesson"]].get("goal", "") if one else e.get("goal", ""),
+            "topics": topics, "flashcards": pick("flashcards"), "quiz": pick("quiz"), "write": pick("write"),
+        })
+    for d in days:  # a lesson's lab goes on the day its last topic is taught
+        d["labs"] = sorted(n for n, day in last_day_of.items() if day == d["day"] and n in labs)
+    return days
+
+
 def main():
-    days = []
-    for p in sorted(CONTENT.glob("day*.json"), key=lambda p: int(p.stem[3:])):
-        days.append(json.loads(p.read_text()))
+    plan = load("plan.json", {"days": []})
+    days = build_days(plan)
     data = {
         "days": days,
         "mocks": load("mocks.json", {"exams": []}),
-        "sheet": load("cheatsheet.json", {"sections": []}),
-        "practice": load_practice(),
-        "plan": load("plan.json", {"days": []}),
+        "sheet": lessonify(load("cheatsheet.json", {"sections": []})),
+        "practice": lessonify(load_practice()),
+        "plan": plan,
     }
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     head = (ROOT / "src/head.html").read_text()
