@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# cdrill.sh -- C labs and the Assignment 4 checker for the CISC220 C study app
+# cdrill.sh -- C labs and the Assignment 4 and 6 checkers for the CISC220 C study app
 #
 # Usage:
 #   ./cdrill.sh list              list the lab days
@@ -8,6 +8,7 @@
 #   ./cdrill.sh show N            show day N's tasks again
 #   ./cdrill.sh check N [ID]      compile and test your programs for day N (or only task ID)
 #   ./cdrill.sh a4 [DIR] [FILE]   test your Assignment 4 files (default DIR: ~/CISC220_A4)
+#   ./cdrill.sh a6 [DIR]          test your Assignment 6 node.c and demo.c (default DIR: ~/A6_files)
 #   ./cdrill.sh selftest N        (for maintainers) run the reference solutions
 #
 # Your programs live in ~/cisc220_c/dayN/ (override with CISC220_C_HOME). Each test compiles your program with
@@ -96,6 +97,7 @@ cmd_list() {
         ( source "$f"; printf '  day %-3s %s (%d tasks)\n' "$n" "$DAY_TITLE" "${#T_IDS[@]}" )
     done | sort -n -k2
     echo "  a4      Assignment 4 checker (./cdrill.sh a4)"
+    echo "  a6      Assignment 6 checker (./cdrill.sh a6)"
 }
 
 cmd_start() {
@@ -234,6 +236,98 @@ cmd_a4() {
     echo "${D}These tests cover the assignment's examples and a few edge cases; the TAs may test more.${N}"
 }
 
+# ---------------------------------------------------------------- Assignment 6
+# The demo output is the one printed in the assignment. a6/a6test.c only calls your functions and checks the
+# results against node.h's comments; it contains no solution code.
+A6_DEMO='length = 3
+s = 1, 2, 3
+
+length = 3
+copy = 1, 2, 3
+
+changing an element in s...
+s = 1, 100, 3
+
+did the copy change?...
+copy = 1, 2, 3
+
+reading from a file...
+length = 8
+apple, banana, grape, mango, papaya, raspberry, strawberry, watermelon'
+
+a6_demo() {
+    local st
+    [[ -s $TMP/cc.txt ]] && { echo "  ${Y}compiler warnings (fix them; they are often real bugs):${N}"; sed 's/^/      /' "$TMP/cc.txt" | head -n 10; }
+    { (cd "$w" && timeout 5 ./demo >demo.out 2>demo.err); } 2>/dev/null; st=$?
+    printf '%s\n' "$A6_DEMO" >"$w/demo.exp"
+    if cmp -s "$w/demo.exp" "$w/demo.out" && ((st == 0)); then
+        echo "${G}  ✔ ./demo prints exactly the assignment's output${N}"
+    else
+        ((st == 124)) && echo "${R}  ✘ ./demo did not finish in 5 seconds (an endless loop? check that you move to ->next)${N}"
+        ((st != 0 && st != 124)) && echo "${R}  ✘ ./demo crashed or exited with status $st${N}"
+        if ! cmp -s "$w/demo.exp" "$w/demo.out"; then
+            echo "${R}  ✘ output differs${N} (${R}-expected${N} ${G}+yours${N}):"
+            diff -u "$w/demo.exp" "$w/demo.out" | tail -n +4 | head -n 24 | sed 's/^/        /'
+        fi
+    fi
+    if command -v valgrind >/dev/null; then
+        if (cd "$w" && timeout 30 valgrind -q --error-exitcode=99 ./demo >/dev/null 2>valgrind.txt); then
+            echo "${G}  ✔ valgrind: no memory errors in ./demo${N}"
+        else
+            echo "${R}  ✘ valgrind found memory errors in ./demo:${N}"; grep -E '^==[0-9]+== [A-Z]' "$w/valgrind.txt" | head -n 6 | sed 's/^/      /'
+        fi
+    fi
+}
+
+cmd_a6() {
+    local adir=${1:-$HOME/A6_files} f w="$TMP/a6" st
+    adir=${adir%/}
+    echo "${B}Assignment 6 checker${N} ${D}($adir)${N}"
+    for f in node.c demo.c node.h strings.txt; do
+        [[ -f $adir/$f ]] || die "not found: $adir/$f  (give the folder: ./cdrill.sh a6 ~/path/to/A6_files)"
+    done
+    rm -rf "$w"; mkdir -p "$w"
+    cp "$adir"/{node.c,demo.c,node.h,strings.txt} "$w"/
+    if sed -e 's://.*$::' "$w/node.c" | grep -qE '\bmain[[:space:]]*\('; then
+        echo "${R}  ✘ node.c contains a main function.${N} Remove it or comment it out: demo.c has the main."; return 0
+    fi
+
+    echo; echo "${B}1. demo (90% node.c + 10% demo.c): gcc -o demo node.c demo.c${N}"
+    if ! (cd "$w" && gcc "${CFLAGS[@]}" -o demo node.c demo.c >"$TMP/cc.txt" 2>&1); then
+        echo "${R}  ✘ does not compile:${N}"; sed 's/^/      /' "$TMP/cc.txt" | head -n 20
+    else
+        a6_demo
+    fi
+
+    echo; echo "${B}2. node.c function by function${N}"
+    if ! gcc "${CFLAGS[@]}" -I"$w" -o "$w/a6test" "$DIR/a6/a6test.c" "$w/node.c" >"$TMP/cc.txt" 2>&1; then
+        echo "${R}  ✘ the tests do not compile with your node.c:${N}"; sed 's/^/      /' "$TMP/cc.txt" | head -n 12; return 0
+    fi
+    { (cd "$w" && timeout 10 ./a6test "$w" >tests.out 2>&1); } 2>/dev/null; st=$?
+    sed -e "s/^PASS /${G}  ✔ ${N}/" -e "s/^FAIL \([^:]*\):/${R}  ✘ \1:${N}/" "$w/tests.out" | grep -v '^SCORE'
+    if ! grep -q '^SCORE' "$w/tests.out"; then
+        echo "${R}  ✘ the tests stopped early (status $st): the last test above crashed or never finished.${N}"
+        echo "    ${D}A crash right after a test name often means a NULL pointer was followed (s->next when s is NULL).${N}"
+    else
+        read -r _ p t < <(grep '^SCORE' "$w/tests.out")
+        if command -v valgrind >/dev/null; then
+            (cd "$w" && timeout 60 valgrind -q --leak-check=full --track-fds=yes --error-exitcode=99 ./a6test "$w" >/dev/null 2>valgrind2.txt)
+            if grep -q 'Open file descriptor' "$w/valgrind2.txt"; then
+                echo "${R}  ✘ readfile leaves files open: call fclose before you return${N}"
+                sed -i '/FILE DESCRIPTORS\|Open file descriptor\|^==[0-9]*==    \(at\|by\) \|^==[0-9]*== *$/d' "$w/valgrind2.txt"
+            fi
+            if [[ -s $w/valgrind2.txt ]]; then
+                echo "${Y}  ! valgrind: memory errors or leaks inside your functions:${N}"; grep -E '^==[0-9]+== ([A-Z]|[0-9].*lost)' "$w/valgrind2.txt" | head -n 6 | sed 's/^/      /'
+                echo "    ${D}(these tests free every list they get back, so a leak here was lost inside node.c, e.g. a buffer that was never freed)${N}"
+            else
+                echo "${G}  ✔ valgrind: no memory errors or leaks inside your functions${N}"
+            fi
+        fi
+        echo; echo "${B}Passed $p / $t function tests${N}"
+    fi
+    echo "${D}These tests cover the assignment's example and node.h's rules (EMPTY, NULL cases, 64-character lines); the TAs may test more.${N}"
+}
+
 case ${1:-help} in
     list) cmd_list ;;
     start) load_day "${2:-}"; cmd_start ;;
@@ -241,5 +335,6 @@ case ${1:-help} in
     check) load_day "${2:-}"; cmd_check "${3:-}" ;;
     selftest) load_day "${2:-}"; cmd_check "${3:-}" yes ;;
     a4) cmd_a4 "${2:-}" "${3:-}" ;;
-    *) sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//' ;;
+    a6) cmd_a6 "${2:-}" ;;
+    *) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

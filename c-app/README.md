@@ -21,10 +21,10 @@ carries over from the old plan.
 | 1–6 | Nov 1–6 | First program to binary (1–5); Assignment 4 due |
 | 7–8 | Nov 22–23 | Assignment 5: header files, pointers, walking strings, memcpy/memmove, the heap, realloc |
 | 9 | Thu Nov 26 | Structs and typedef (13, 19) |
-| 10 | Fri Nov 27 | Linked nodes, the stack, push and pop (23, 24) |
-| 11 | Sat Nov 28 | Walking and freeing a list, `void *` elements, pointers to functions (24, 25); **A6: length and print** |
-| 12 | Sun Nov 29 | Removing a node, file I/O with fgets (25, 26); **A6: deepcopy and readfile** |
-| 13 | Mon Nov 30 | Scope and lifetime, memory as bytes (7, 12); **A6: demo.c and valgrind** |
+| 10 | Fri Nov 27 | Linked nodes, the stack, push and pop (23, 24); **A6: set up, init2, init3, length** |
+| 11 | Sat Nov 28 | Walking and freeing a list, `void *` elements, pointers to functions (24, 25); **A6: print, print_int, print_str** |
+| 12 | Sun Nov 29 | Removing a node, file I/O with fgets (25, 26); **A6: deepcopy, copy_int, readfile** |
+| 13 | Mon Nov 30 | Scope and lifetime, memory as bytes (7, 12); **A6: full check with `./cdrill.sh a6`** |
 | 14–19 | Dec 1–6 | Pointers and strings (12, 16, 17), arrays (14), integers and bitwise operations (8–10), floats (10), file positions (27), the qstr string type (20–21); **A6 due Dec 6** |
 | 20–21 | Dec 7–8 | Past-exam practice |
 | 22–23 | Dec 9–10 | Summary sheet and early night, then the exam |
@@ -40,6 +40,7 @@ cd ~/CISC220_current/c-app/drills
 ./cdrill.sh start 3          # shows Lesson 3's lab tasks and makes ~/cisc220_c/day3/
 ./cdrill.sh check 3          # compiles your programs and tests them against reference programs
 ./cdrill.sh a4               # tests ~/CISC220_A4/concat2.c, sin.c and sumones.c against the assignment's examples
+./cdrill.sh a6               # tests ~/A6_files/node.c and demo.c: the demo output, each function, and valgrind
 ```
 
 The A4 checker contains only expected outputs from the assignment, never solution code. Don't open

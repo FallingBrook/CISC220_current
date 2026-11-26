@@ -114,7 +114,12 @@
     "c23-stack-struct",
     "c23-push",
     "c24-pop"
-   ]
+   ],
+   "assignment": {
+    "title": "Assignment 6, part 1: set up, then init2, init3 and length",
+    "mins": 45,
+    "desc": "Set up once: cd ~ && unzip ~/Downloads/A6_files.zip (makes ~/A6_files). Read node.h first: its comments are the rules. init2 and init3: build the nodes so elem1 comes first and the last node's next is NULL (init1 is done for you and shows how one node is made; you may call it). length: walk with a const node * until it is NULL, counting; NULL gives 0. Check with: cd ~/CISC220_current/c-app/drills && ./cdrill.sh a6 (it looks in ~/A6_files; give another folder after a6). Ignore the demo and print tests for now."
+   }
   },
   {
    "day": 11,
@@ -129,9 +134,9 @@
     "c25-funcptr"
    ],
    "assignment": {
-    "title": "Assignment 6, part 1: unzip, read node.c, write length and print",
+    "title": "Assignment 6, part 2: print, print_int and print_str",
     "mins": 45,
-    "desc": "Unzip A6_files and read all of node.c and demo.c first. length: walk the nodes with a node pointer until it is NULL, counting. print: the same walk, calling the caller's print function on each elem, with \", \" between elements (match the expected output). Test with init1, init2 and init3 in a temporary main (remove it before compiling demo.c)."
+    "desc": "print: call func(s->elem) for each node, with \", \" BETWEEN elements (none after the last, no newline), and print EMPTY when s is NULL (node.h says so; node.c's comment leaves it out). demo.c: print_int casts val to const int * and prints the int with %d; print_str casts to const char * and prints with %s. Check with: cd ~/CISC220_current/c-app/drills && ./cdrill.sh a6 (it looks in ~/A6_files; give another folder after a6)."
    }
   },
   {
@@ -147,9 +152,9 @@
     "c26-lines"
    ],
    "assignment": {
-    "title": "Assignment 6, part 2: deepcopy and readfile",
+    "title": "Assignment 6, part 3: deepcopy, copy_int and readfile",
     "mins": 60,
-    "desc": "deepcopy: for each node of s, malloc a new node, set its elem to what the caller's copy function returns, and link it at the END (keep a pointer to the last node); an empty list gives NULL. readfile: fopen and check for NULL, read lines with fgets into a local array, remove the '\\n', make a heap copy with copystr, add a node at the end, then fclose."
+    "desc": "deepcopy: NULL gives NULL; for each node of s make a NEW node whose elem is func(s->elem), and link it at the END (keep a pointer to the last node). copy_int (demo.c): malloc a new int, copy the value into it, return it. readfile: fopen and return NULL if it fails; lines are up to 64 characters, so the array needs 64 + '\\n' + '\\0' = 66 chars (pass the array's size to fgets: sizeof works on an array, not on a malloc'd pointer); remove the '\\n'; add copystr(line) at the end; fclose; an empty file gives NULL. Check with: cd ~/CISC220_current/c-app/drills && ./cdrill.sh a6 (it looks in ~/A6_files; give another folder after a6)."
    }
   },
   {
@@ -165,9 +170,9 @@
     "c12-bytes"
    ],
    "assignment": {
-    "title": "Assignment 6, part 3: demo.c, then test with valgrind",
-    "mins": 45,
-    "desc": "The three demo.c functions print an int, copy an int (malloc a new int and copy the value) and print a string. Build with gcc -Wall -o demo node.c demo.c, compare with the expected output line by line, and run valgrind ./demo. Then send node.c and demo.c to Claude for a check."
+    "title": "Assignment 6, part 4: full check, then send it to Claude",
+    "mins": 30,
+    "desc": "Remove any main from node.c. Build with gcc -o demo node.c demo.c and compare ./demo with the assignment's output. Then run ./cdrill.sh a6: every test should pass, with no valgrind errors, leaks or open files. Then paste node.c and demo.c to Claude for a final review."
    }
   },
   {
@@ -248,9 +253,9 @@
     "c21-opaque"
    ],
    "assignment": {
-    "title": "Assignment 6 due: final build and submit node.c and demo.c",
-    "mins": 20,
-    "desc": "No main in node.c. Rebuild with gcc -o demo node.c demo.c, check the output once more, submit node.c and demo.c on onQ, then download them again and check they are the right versions. Better: submit days earlier and only re-check today."
+    "title": "Assignment 6 due: submit node.c and demo.c",
+    "mins": 15,
+    "desc": "Submit node.c and demo.c (not node.h) on onQ, then download them again and run ./cdrill.sh a6 on the downloaded copies. Better: submit right after Day 13's check and only re-check today."
    }
   },
   {
