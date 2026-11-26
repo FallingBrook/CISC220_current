@@ -871,8 +871,8 @@
       rows.push('<tr class="' + (n === cur ? "now" : "") + '"><td class="d">Day ' + n + "<br>" + esc(fmtDate(dateOfDay(n))) + '</td><td><a href="#day-' + n + '"><b>' + esc(dayTitle(n)) + "</b></a><br>" + what +
         '</td><td class="d">~' + Math.round(stepsFor(n).reduce((a, s) => a + s.mins, 0) / 5) * 5 + " min</td><td>" + Math.round(dayProgress(n) * 100) + "%</td></tr>");
     }
-    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 10 · re-planned Nov 22</div><h1>The plan</h1>' +
-      '<p class="lede">Days 1 to 6 taught what Assignment 4 needed. The plan was re-planned on Sunday, November 22: Days 7 and 8 teach exactly what Assignment 5 needs before it is due at midnight on the 23rd, then the rest of the course, three or four short lessons a day (about 1.5 hours), with a review day on November 30 and two days of past final-exam questions before the exam eve. Lessons keep their course-order numbers (Lesson 11 is pointers), so a day can mix lessons.</p></div>' +
+    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 10 · re-planned Nov 26</div><h1>The plan</h1>' +
+      '<p class="lede">Days 1 to 6 covered Assignment 4 and Days 7 and 8 Assignment 5. From Thursday, November 26, Days 9 to 11 teach exactly what Assignment 6 needs (structs, linked nodes, void * elements, pointers to functions, fgets), with A6 written on Days 11 to 13, well before it is due on December 6. The rest of the course follows at four short lessons a day (about 1.5 hours), then two days of past final-exam questions and the exam eve. Lessons keep their course-order numbers (Lesson 23 is linked nodes), so a day can mix lessons.</p></div>' +
       '<div class="card"><div class="tablewrap"><table class="plan"><thead><tr><th>When</th><th>What</th><th>Time</th><th>Done</th></tr></thead><tbody>' + rows.join("") + "</tbody></table></div></div>" +
       '<div class="card"><h2>Why the days are built this way</h2><div class="prose">' + md(METHOD_MD) + "</div></div></div>";
   }

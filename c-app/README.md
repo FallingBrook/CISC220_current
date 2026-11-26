@@ -11,24 +11,25 @@ Progress is saved in that browser; move it with *Progress & backup*.
 
 ## The plan
 
-Re-planned on Sunday, November 22. The lesson files keep their course-order numbers (`content/dayN.json` is
-Lesson N, and its lab is `./cdrill.sh start N`); `content/plan.json` says which lessons each calendar day covers,
-so a day can mix lessons. Progress is stored by lesson and item, so it carries over from the old plan.
+Re-planned on Thursday, November 26, around Assignment 6 (due Sunday, December 6). The lesson files keep their
+course-order numbers (`content/dayN.json` is Lesson N, and its lab is `./cdrill.sh start N`); `content/plan.json`
+says which lessons each calendar day covers, so a day can mix lessons. Progress is stored by lesson and item, so it
+carries over from the old plan.
 
 | Day | Date | What (lessons) |
 |---|---|---|
-| 1–5 | Nov 1–5 | First program, types and control flow, strings and argv (concat2.c), functions and math (sin.c), binary (sumones.c) |
-| 6 | Nov 6 | Assignment 4 due |
-| 7 | Sun Nov 22 | **A5 part 1**: header files and include guards (8), pointers (11), pointer arithmetic (12), walking strings (16); write a5.h, strind, strmaxfreq |
-| 8 | Mon Nov 23 | **A5 part 2**: memcpy and memmove (17), the heap (18), `char **` and realloc (19); write strrepeat, strselfcat, strinsert; **submit by midnight** |
-| 9 | Nov 24 | The rest of pointers and strings (12, 16, 17) |
-| 10–14 | Nov 25–29 | Scope and lifetime (7), structs (13, 19), arrays in depth (14), integers and bitwise operations (8–10), floating point (10) |
-| 15 | Nov 30 | Review day |
-| 16–21 | Dec 1–6 | The qstr string type (20–21), linked stack (23–24), generic stack (25), file I/O (26–27) |
-| 22–23 | Dec 7–8 | Past-exam practice |
-| 24–25 | Dec 9–10 | Summary sheet and early night, then the exam |
+| 1–6 | Nov 1–6 | First program to binary (1–5); Assignment 4 due |
+| 7–8 | Nov 22–23 | Assignment 5: header files, pointers, walking strings, memcpy/memmove, the heap, realloc |
+| 9 | Thu Nov 26 | Structs and typedef (13, 19) |
+| 10 | Fri Nov 27 | Linked nodes, the stack, push and pop (23, 24) |
+| 11 | Sat Nov 28 | Walking and freeing a list, `void *` elements, pointers to functions (24, 25); **A6: length and print** |
+| 12 | Sun Nov 29 | Removing a node, file I/O with fgets (25, 26); **A6: deepcopy and readfile** |
+| 13 | Mon Nov 30 | Scope and lifetime, memory as bytes (7, 12); **A6: demo.c and valgrind** |
+| 14–19 | Dec 1–6 | Pointers and strings (12, 16, 17), arrays (14), integers and bitwise operations (8–10), floats (10), file positions (27), the qstr string type (20–21); **A6 due Dec 6** |
+| 20–21 | Dec 7–8 | Past-exam practice |
+| 22–23 | Dec 9–10 | Summary sheet and early night, then the exam |
 
-Most days are 3–4 short lessons, about 1.5 hours. Each lesson day has check questions and hands-on steps,
+Most days are 4 short lessons, about 1.5 hours, plus assignment time on A6 days. Each lesson day has check questions and hands-on steps,
 flashcards on a spaced schedule, a quick quiz, handwriting exercises (worked, fill in the blanks, blank page), and
 an optional lab.
 

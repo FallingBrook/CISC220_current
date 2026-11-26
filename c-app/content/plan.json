@@ -1,6 +1,6 @@
 {
  "exam": "2026-12-10",
- "replanned": "2026-11-22",
+ "replanned": "2026-11-26",
  "days": [
   {
    "day": 1,
@@ -92,36 +92,10 @@
   },
   {
    "day": 9,
-   "date": "2026-11-24",
-   "kind": "learn",
-   "title": "Finishing pointers and strings",
-   "goal": "Treat memory as bytes, return pointers safely, and use strcat, strcmp, strchr, strstr and sscanf.",
-   "topics": [
-    "c12-bytes",
-    "c12-results",
-    "c16-strcat-strcmp",
-    "c17-search",
-    "c17-sscanf"
-   ]
-  },
-  {
-   "day": 10,
-   "date": "2026-11-25",
-   "kind": "learn",
-   "title": "Scope and lifetime",
-   "goal": "Say where a name can be used and how long an object lives, and trace exam programs that depend on it.",
-   "topics": [
-    "c7-scope",
-    "c7-lifetime",
-    "c7-traces"
-   ]
-  },
-  {
-   "day": 11,
    "date": "2026-11-26",
    "kind": "learn",
-   "title": "Structs",
-   "goal": "Define structs, pass them by pointer with ->, and put structs and arrays of strings on the heap.",
+   "title": "Structs (for Assignment 6)",
+   "goal": "Define structs and typedefs, use -> through pointers, and put structs on the heap: everything a node is made of.",
    "topics": [
     "c13-define",
     "c13-pointers",
@@ -130,144 +104,175 @@
    ]
   },
   {
-   "day": 12,
+   "day": 10,
    "date": "2026-11-27",
    "kind": "learn",
-   "title": "Arrays in depth",
-   "goal": "Size, initialise and copy arrays, use 2-D arrays, and write the standard array algorithms by hand.",
+   "title": "Linked nodes and the stack",
+   "goal": "Link nodes with next pointers, build a stack struct, and push and pop nodes.",
    "topics": [
-    "c14-size-init",
-    "c14-2d",
-    "c14-algos"
+    "c23-nodes",
+    "c23-stack-struct",
+    "c23-push",
+    "c24-pop"
    ]
+  },
+  {
+   "day": 11,
+   "date": "2026-11-28",
+   "kind": "learn",
+   "title": "Walking a list, and a stack of anything",
+   "goal": "Walk and free a list, split it into files, store void * elements, and call functions through pointers.",
+   "topics": [
+    "c24-free",
+    "c24-files",
+    "c25-generic",
+    "c25-funcptr"
+   ],
+   "assignment": {
+    "title": "Assignment 6, part 1: unzip, read node.c, write length and print",
+    "mins": 45,
+    "desc": "Unzip A6_files and read all of node.c and demo.c first. length: walk the nodes with a node pointer until it is NULL, counting. print: the same walk, calling the caller's print function on each elem, with \", \" between elements (match the expected output). Test with init1, init2 and init3 in a temporary main (remove it before compiling demo.c)."
+   }
+  },
+  {
+   "day": 12,
+   "date": "2026-11-29",
+   "kind": "learn",
+   "title": "Removing nodes, and reading files",
+   "goal": "Remove a node from a list, and open, read and close files with fgetc, fgets and fscanf.",
+   "topics": [
+    "c25-remove",
+    "c26-files",
+    "c26-chars",
+    "c26-lines"
+   ],
+   "assignment": {
+    "title": "Assignment 6, part 2: deepcopy and readfile",
+    "mins": 60,
+    "desc": "deepcopy: for each node of s, malloc a new node, set its elem to what the caller's copy function returns, and link it at the END (keep a pointer to the last node); an empty list gives NULL. readfile: fopen and check for NULL, read lines with fgets into a local array, remove the '\\n', make a heap copy with copystr, add a node at the end, then fclose."
+   }
   },
   {
    "day": 13,
-   "date": "2026-11-28",
+   "date": "2026-11-30",
    "kind": "learn",
-   "title": "Integers in depth and bitwise operators",
-   "goal": "Know the integer types and two's complement, and use hex, ~, &, |, ^ and shifts.",
+   "title": "Scope and lifetime",
+   "goal": "Say where a name can be used and how long an object lives, and see memory as bytes.",
    "topics": [
-    "c8-int-types",
-    "c8-twos",
-    "c9-operators",
-    "c9-shifts"
-   ]
+    "c7-scope",
+    "c7-lifetime",
+    "c7-traces",
+    "c12-bytes"
+   ],
+   "assignment": {
+    "title": "Assignment 6, part 3: demo.c, then test with valgrind",
+    "mins": 45,
+    "desc": "The three demo.c functions print an int, copy an int (malloc a new int and copy the value) and print a string. Build with gcc -Wall -o demo node.c demo.c, compare with the expected output line by line, and run valgrind ./demo. Then send node.c and demo.c to Claude for a check."
+   }
   },
   {
    "day": 14,
-   "date": "2026-11-29",
+   "date": "2026-12-01",
    "kind": "learn",
-   "title": "Bit masks, shifts in depth, and floating point",
-   "goal": "Test, set, clear and extract bits with masks, and explain how floats round.",
+   "title": "Finishing pointers and strings",
+   "goal": "Return pointers safely, and use strcat, strcmp, strchr, strstr and sscanf.",
    "topics": [
-    "c9-masks",
-    "c10-shifts",
-    "c10-fields",
-    "c10-floats"
+    "c12-results",
+    "c16-strcat-strcmp",
+    "c17-search",
+    "c17-sscanf"
    ]
   },
   {
    "day": 15,
-   "date": "2026-11-30",
-   "kind": "review",
-   "title": "Review day: everything so far"
+   "date": "2026-12-02",
+   "kind": "learn",
+   "title": "Arrays in depth, and integer types",
+   "goal": "Size, initialise and copy arrays, use 2-D arrays and the standard algorithms, and know the integer types.",
+   "topics": [
+    "c14-size-init",
+    "c14-2d",
+    "c14-algos",
+    "c8-int-types"
+   ]
   },
   {
    "day": 16,
-   "date": "2026-12-01",
+   "date": "2026-12-03",
    "kind": "learn",
-   "title": "A string data type",
-   "goal": "Build the qstr type: its struct, creating and destroying it, and its first operations.",
+   "title": "Two's complement and bitwise operators",
+   "goal": "Use two's complement, hex, ~, &, |, ^, shifts and masks.",
    "topics": [
-    "c20-why",
-    "c20-create",
-    "c20-ops",
-    "c21-remrange"
+    "c8-twos",
+    "c9-operators",
+    "c9-shifts",
+    "c9-masks"
    ]
   },
   {
    "day": 17,
-   "date": "2026-12-02",
+   "date": "2026-12-04",
    "kind": "learn",
-   "title": "Growing and hiding the string type; linked nodes",
-   "goal": "Grow a qstr, hide its struct behind a header, and link nodes with pointers.",
+   "title": "Shifts in depth, bit fields, floats and buffering",
+   "goal": "Multiply and divide with shifts, extract and pack bit fields, explain float rounding, and use fflush, ftell and rewind.",
    "topics": [
-    "c21-grow",
-    "c21-opaque",
-    "c23-nodes",
-    "c23-stack-struct"
+    "c10-shifts",
+    "c10-fields",
+    "c10-floats",
+    "c27-buffer-pos"
    ]
   },
   {
    "day": 18,
-   "date": "2026-12-03",
+   "date": "2026-12-05",
    "kind": "learn",
-   "title": "A linked stack",
-   "goal": "Push, pop, free and print a linked stack, split into qlstack.h and qlstack.c.",
+   "title": "File positions, and a string data type",
+   "goal": "Use fseek and the update modes, read records from a file, and start the qstr type.",
    "topics": [
-    "c23-push",
-    "c24-pop",
-    "c24-free",
-    "c24-files"
+    "c27-seek-update",
+    "c27-together",
+    "c20-why",
+    "c20-create"
    ]
   },
   {
    "day": 19,
-   "date": "2026-12-04",
+   "date": "2026-12-06",
    "kind": "learn",
-   "title": "A generic stack",
-   "goal": "Store void * elements, call functions through pointers, and remove a node from the middle of a list.",
+   "title": "The string data type, finished (A6 due)",
+   "goal": "Finish the qstr type: copy, remove a range, grow, and hide the struct behind a header.",
    "topics": [
-    "c25-generic",
-    "c25-funcptr",
-    "c25-remove"
-   ]
+    "c20-ops",
+    "c21-remrange",
+    "c21-grow",
+    "c21-opaque"
+   ],
+   "assignment": {
+    "title": "Assignment 6 due: final build and submit node.c and demo.c",
+    "mins": 20,
+    "desc": "No main in node.c. Rebuild with gcc -o demo node.c demo.c, check the output once more, submit node.c and demo.c on onQ, then download them again and check they are the right versions. Better: submit days earlier and only re-check today."
+   }
   },
   {
    "day": 20,
-   "date": "2026-12-05",
-   "kind": "learn",
-   "title": "Input and output, part 1",
-   "goal": "Open, write, read and close files with fopen, fgetc, fgets and fscanf.",
-   "topics": [
-    "c26-files",
-    "c26-chars",
-    "c26-lines"
-   ]
-  },
-  {
-   "day": 21,
-   "date": "2026-12-06",
-   "kind": "learn",
-   "title": "Input and output, part 2",
-   "goal": "Use buffering, ftell, fseek, rewind and the update modes, and read records from a file.",
-   "topics": [
-    "c27-buffer-pos",
-    "c27-seek-update",
-    "c27-together"
-   ]
-  },
-  {
-   "day": 22,
    "date": "2026-12-07",
    "kind": "practice",
    "title": "Past-exam practice, part 1"
   },
   {
-   "day": 23,
+   "day": 21,
    "date": "2026-12-08",
    "kind": "practice",
    "title": "Past-exam practice, part 2"
   },
   {
-   "day": 24,
+   "day": 22,
    "date": "2026-12-09",
    "kind": "eve",
    "title": "Exam eve: summary and missed cards"
   },
   {
-   "day": 25,
+   "day": 23,
    "date": "2026-12-10",
    "kind": "exam",
    "title": "Final exam"
