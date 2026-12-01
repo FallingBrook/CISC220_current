@@ -1,0 +1,436 @@
+{
+  "sourceId": "f18",
+  "source": "Final exam December 2018",
+  "questions": [
+    {
+      "id": "f18-3",
+      "source": "Final exam December 2018, Q3",
+      "kind": "short",
+      "marks": 10,
+      "topics": [
+        "c/pointers",
+        "c/scope"
+      ],
+      "prompt": "**Question 3 (10 points): (Basic C and Pointers)**\n\nWrite the output of the following C program. Your output should match the format and the details given in the program.\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\nvoid pointers(int a, int b, int *c) {\n  int *ptr1 = &a;\n  int *ptr2 = &b;\n  printf(\"%d, %d, %d, %d, %d\\n\", a, b, *c, *ptr1, *ptr2);\n  a = 3;\n  b = 4;\n  printf(\"%d, %d, %d, %d, %d\\n\", a, b, *c, *ptr1, *ptr2);\n  *ptr1 = 5;\n  *ptr2 = 6;\n  printf(\"%d, %d, %d, %d, %d\\n\", a, b, *c, *ptr1, *ptr2);\n  ptr2 = ptr1;\n  ptr1 = c;\n  *ptr1 = 7;\n  *ptr2 = 8;\n  *c = 9;\n  printf(\"%d, %d, %d, %d, %d\\n\", a, b, *c, *ptr1, *ptr2);\n} // end pointers\nint main() {\n  int x = 1;\n  int y = 2;\n  pointers(x, y, &x);\n  printf(\"%d, %d\\n\", x, y);\n  return 0;\n} // end main\n```",
+      "answer": "```\n1, 2, 1, 1, 2\n3, 4, 1, 3, 4\n5, 6, 1, 5, 6\n8, 6, 9, 9, 8\n9, 2\n```\n\nTrace: `a` and `b` are **copies** of `x` and `y` (pass by value); only `c` points back to `main`'s `x`. ptr1 = &a, ptr2 = &b.\n\n- Line 1: a=1, b=2, *c = x = 1, *ptr1 = a = 1, *ptr2 = b = 2.\n- `a = 3; b = 4;` changes only the copies, so *c is still 1; ptr1/ptr2 see the new values 3, 4.\n- `*ptr1 = 5; *ptr2 = 6;` sets a=5, b=6 (x unchanged).\n- `ptr2 = ptr1;` makes ptr2 point at a; `ptr1 = c;` makes ptr1 point at main's x. `*ptr1 = 7` sets x=7; `*ptr2 = 8` sets a=8; `*c = 9` sets x=9. So a=8, b=6, *c=9, *ptr1=x=9, *ptr2=a=8.\n- Back in main: x was changed through `c` to 9; y was only passed by value, so it is still 2.",
+      "grading": "Verified by compiling and running. Two marks per line (5 lines). Award a line's marks only if all values on it are right; if an earlier mistake is carried consistently into later lines, give 1 of 2 for those lines. Spacing/punctuation need not be exact, but the values must be in the printed order.\n\nCommon mistakes: thinking `a = 3` changes `x` (so writing 3 for *c on line 2) — a is a copy; on line 4 forgetting that `ptr2 = ptr1` makes ptr2 point at **a** (not at x), giving 8 for a but the wrong *ptr2, or that the final `*c = 9` overwrites the 7 written through ptr1 (writing 7 instead of 9 for *c / *ptr1); on line 5 writing `9, 6` or `1, 2` — x changed via the pointer but y was passed by value and stays 2.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "Line 1: 1, 2, 1, 1, 2"
+        },
+        {
+          "marks": 2,
+          "item": "Line 2: 3, 4, 1, 3, 4 (changing the copy a does not change x)"
+        },
+        {
+          "marks": 2,
+          "item": "Line 3: 5, 6, 1, 5, 6"
+        },
+        {
+          "marks": 2,
+          "item": "Line 4: 8, 6, 9, 9, 8 (ptr2 now points at a, ptr1 at x)"
+        },
+        {
+          "marks": 2,
+          "item": "Line 5 (main): 9, 2 (x changed through c; y unchanged)"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f18-3-v",
+      "source": "Variant of Final exam December 2018, Q3",
+      "kind": "short",
+      "marks": 10,
+      "topics": [
+        "c/pointers",
+        "c/scope"
+      ],
+      "variantOf": "f18-3",
+      "prompt": "Write the output of the following C program. Your output should match the format and the details given in the program.\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\nvoid shuffle(int *p, int q, int *r) {\n  int *s = &q;\n  int *t = r;\n  printf(\"%d, %d, %d, %d, %d\\n\", *p, q, *r, *s, *t);\n  q = *p + 10;\n  *t = q - 1;\n  printf(\"%d, %d, %d, %d, %d\\n\", *p, q, *r, *s, *t);\n  t = p;\n  p = s;\n  *p = *r * 2;\n  *t = 40;\n  printf(\"%d, %d, %d, %d, %d\\n\", *p, q, *r, *s, *t);\n  s = r;\n  r = t;\n  *s = *s + *r;\n  printf(\"%d, %d, %d, %d, %d\\n\", *p, q, *r, *s, *t);\n} // end shuffle\nint main() {\n  int m = 5;\n  int n = 8;\n  shuffle(&n, m, &m);\n  printf(\"%d, %d\\n\", m, n);\n  return 0;\n} // end main\n```",
+      "answer": "```\n8, 5, 5, 5, 5\n8, 18, 17, 18, 17\n34, 34, 17, 34, 40\n34, 34, 40, 57, 40\n57, 40\n```\n\nTrace: in `shuffle`, p = &n, q is a **copy** of m (5), r = &m. Then s = &q (the local copy) and t = r = &m.\n\n- Line 1: *p = n = 8, q = 5, *r = m = 5, *s = q = 5, *t = m = 5.\n- `q = *p + 10` sets the local q to 18 (m is not affected). `*t = q - 1` sets m = 17. Line 2: 8, 18, 17, 18, 17.\n- `t = p` makes t point at n; `p = s` makes p point at the local q. `*p = *r * 2` sets q = 34; `*t = 40` sets n = 40. Line 3: *p = q = 34, q = 34, *r = m = 17, *s = q = 34, *t = n = 40.\n- `s = r` makes s point at m; `r = t` makes r point at n. `*s = *s + *r` sets m = 17 + 40 = 57. Line 4: *p = 34, q = 34, *r = n = 40, *s = m = 57, *t = n = 40.\n- Back in main: m = 57 (changed through r/t/s), n = 40 (changed through t). The local q is gone.",
+      "grading": "Verified by compiling and running. Two marks per line; award a line's marks only if every value is right, and 1 of 2 for later lines that are consistent with an earlier slip.\n\nCommon mistakes: treating q as main's m (q is a copy, so `q = *p + 10` doesn't change m); missing that `p = s` makes p point at the local q, so `*p = ...` changes q, not n; on line 4 using the old pointer targets (r still at m) instead of re-pointed ones (r now at n, s at m); writing `5, 8` or `17, 40` for the last line.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "Line 1: 8, 5, 5, 5, 5"
+        },
+        {
+          "marks": 2,
+          "item": "Line 2: 8, 18, 17, 18, 17"
+        },
+        {
+          "marks": 2,
+          "item": "Line 3: 34, 34, 17, 34, 40 (p now points at the local q, t at n)"
+        },
+        {
+          "marks": 2,
+          "item": "Line 4: 34, 34, 40, 57, 40 (s points at m, r at n)"
+        },
+        {
+          "marks": 2,
+          "item": "Line 5 (main): 57, 40"
+        }
+      ]
+    },
+    {
+      "id": "f18-5",
+      "source": "Final exam December 2018, Q5",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/strings",
+        "c/arrays",
+        "c/IO"
+      ],
+      "prompt": "**Question 5 (10 points): (Arrays)**\n\n“isdigit” is a C function that verifies if a given character is of digit type or not. Similarly, write a function that verifies if a given string is a number or not. Note that your program should accept numbers with decimal points. Numbers that are separated by point delimiter are accepted too such as an IP address (e.g. 152.256.100.0)\n\nFollowing is different scenarios of the function run. Assume the name of the program is “IsItNumber.c”. Use the given details in the scenarios to write your function. For example, you have to get a number to be tested from the user.\n\n```\n-----$ ./IsItNumber\nEnter number or string to test\n(The user enters)\n12\n(then the user hit Enter key)\n It is a number\n\n-----$ ./IsItNumber\nEnter number or string to test\n(The user enters)\n12.3\n(then the user hit Enter key)\n It is a number\n\n-----$ ./IsItNumber\nEnter number or string to test\n(The user enters)\n12a\n(then the user hit Enter key)\nIt is not a number\n```",
+      "answer": "```c\n#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n#include <stdbool.h>\n\n// true if s is digits, optionally split by single '.' delimiters,\n// e.g. \"12\", \"12.3\", \"152.256.100.0\"\nbool isNumber(const char *s) {\n    size_t len = strlen(s);\n    if (len == 0 || s[0] == '.' || s[len - 1] == '.') {\n        return false;              // empty, or starts/ends with a point\n    }\n    for (size_t i = 0; i < len; i++) {\n        if (s[i] == '.') {\n            if (s[i + 1] == '.') {\n                return false;      // two points in a row\n            }\n        } else if (!isdigit((unsigned char) s[i])) {\n            return false;          // not a digit and not a point\n        }\n    }\n    return true;\n}\n\nint main(void) {\n    char line[100];\n    printf(\"Enter number or string to test\\n\");\n    if (fgets(line, sizeof line, stdin) == NULL) {\n        return 1;\n    }\n    line[strcspn(line, \"\\n\")] = '\\0';  // remove the newline from fgets\n    if (isNumber(line)) {\n        printf(\"It is a number\\n\");\n    } else {\n        printf(\"It is not a number\\n\");\n    }\n    return 0;\n}\n```\n\nTested: `12`, `12.3`, `152.256.100.0`, `007` print *It is a number*; `12a`, an empty line, `.`, `12.`, `.5`, `1..2`, `12 3` print *It is not a number*.",
+      "grading": "The question is loosely specified (and the exam says to state your assumptions). Essentials: a separate function that takes a string (`const char *` / `char []`) and returns true/false; it walks the string up to `'\\0'` and rejects any character that is neither a digit (`isdigit`) nor `'.'`; `main` prompts with \"Enter number or string to test\", reads the input, and prints \"It is a number\" / \"It is not a number\".\n\nAcceptable alternatives: `scanf(\"%99s\", line)` instead of `fgets` (then there is no newline to strip, but `12 3` is read as `12`); returning `int` 1/0 instead of `bool`; comparing `s[i] >= '0' && s[i] <= '9'` instead of `isdigit`. A function that only checks \"every character is a digit or '.'\" plus \"not empty\" gets full marks; the extra checks in the model answer (no leading/trailing point, no `..`) are a sensible refinement, not required. The model answer does not range-check IP parts (the paper's own example 152.256.100.0 has 256, so don't require it).\n\nCommon mistakes: using `fgets` and forgetting the `'\\n'` it keeps, so every input is rejected (lose 1); accepting the empty string (lose 1); using `atoi`/`atof`/`strtod` alone — they accept `12a` as 12 (lose 3 unless the end pointer is checked); returning true as soon as one digit is found instead of checking every character (lose 3); rejecting `12.3` because '.' isn't allowed (lose 2). The scan shows the two \"It is a number\" lines indented by one space and \"It is not a number\" not indented; the leading space is not significant.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Function header taking a string and returning true/false (bool or int)"
+        },
+        {
+          "marks": 2,
+          "item": "Loops over every character until '\\0'"
+        },
+        {
+          "marks": 2,
+          "item": "Rejects any character that is not a digit (isdigit or '0'..'9' range)"
+        },
+        {
+          "marks": 1,
+          "item": "Allows '.' delimiters (so 12.3 and 152.256.100.0 are numbers)"
+        },
+        {
+          "marks": 1,
+          "item": "Rejects the empty string"
+        },
+        {
+          "marks": 2,
+          "item": "main prompts and reads the string from the user (strips fgets newline or uses scanf %s)"
+        },
+        {
+          "marks": 1,
+          "item": "Calls the function and prints \"It is a number\" / \"It is not a number\""
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f18-5-v",
+      "source": "Variant of Final exam December 2018, Q5",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/strings",
+        "c/arrays",
+        "c/IO"
+      ],
+      "variantOf": "f18-5",
+      "prompt": "`isalpha` and `isalnum` are C library functions (in `<ctype.h>`) that test whether a single character is a letter, or a letter or digit. Similarly, write a function\n\n```c\nbool isIdentifier(const char *s);\n```\n\nthat returns `true` if the string `s` is a valid C identifier and `false` otherwise. A valid identifier is non-empty, its first character is a letter or an underscore `_`, and every other character is a letter, a digit or an underscore. (You do not need to reject keywords such as `int`.)\n\nThen write a `main` for a program `IsItIdentifier.c` that reads one line from the user and reports the result, as in these runs:\n\n```\n$ ./IsItIdentifier\nEnter a word to test\ntotal_sum\nIt is a valid identifier\n\n$ ./IsItIdentifier\nEnter a word to test\n_tmp2\nIt is a valid identifier\n\n$ ./IsItIdentifier\nEnter a word to test\n2x\nIt is not a valid identifier\n\n$ ./IsItIdentifier\nEnter a word to test\nmy-var\nIt is not a valid identifier\n```",
+      "answer": "```c\n#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n#include <stdbool.h>\n\n// true if s is a valid C identifier\nbool isIdentifier(const char *s) {\n    if (s[0] == '\\0') {\n        return false;                       // empty string\n    }\n    if (!isalpha((unsigned char) s[0]) && s[0] != '_') {\n        return false;                       // must start with a letter or _\n    }\n    for (size_t i = 1; s[i] != '\\0'; i++) {\n        if (!isalnum((unsigned char) s[i]) && s[i] != '_') {\n            return false;                   // only letters, digits, _\n        }\n    }\n    return true;\n}\n\nint main(void) {\n    char line[100];\n    printf(\"Enter a word to test\\n\");\n    if (fgets(line, sizeof line, stdin) == NULL) {\n        return 1;\n    }\n    line[strcspn(line, \"\\n\")] = '\\0';\n    if (isIdentifier(line)) {\n        printf(\"It is a valid identifier\\n\");\n    } else {\n        printf(\"It is not a valid identifier\\n\");\n    }\n    return 0;\n}\n```\n\nTested: `count`, `_tmp`, `x2`, `total_sum`, `_`, `__9` are valid; `2x`, `my-var`, `a b` and an empty line are not.",
+      "grading": "Essentials: reject the empty string; test the **first** character separately (letter or `_`, so `2x` fails); loop over the remaining characters until `'\\0'`, rejecting anything that is not `isalnum` or `_`; `main` prompts, reads a line, removes the newline if using `fgets`, and prints the right message.\n\nAcceptable: `scanf(\"%99s\", ...)` instead of `fgets`; returning `int`; character-range tests instead of `isalpha`/`isalnum`; casting to `unsigned char` before `isalpha` is good practice but not required.\n\nCommon mistakes: applying the same test to every character (accepts `2x`: lose 2); forgetting `_` (lose 1); forgetting to strip the `'\\n'` from `fgets` so everything is rejected (lose 1); accepting the empty string (lose 1); returning `true` after the first good character instead of after checking them all (lose 2).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Correct function header returning bool"
+        },
+        {
+          "marks": 1,
+          "item": "Rejects the empty string"
+        },
+        {
+          "marks": 2,
+          "item": "First character must be a letter or '_'"
+        },
+        {
+          "marks": 2,
+          "item": "Loops over the remaining characters until '\\0', allowing only letters, digits, '_'"
+        },
+        {
+          "marks": 2,
+          "item": "main prompts and reads the word (strips fgets newline or uses scanf %s)"
+        },
+        {
+          "marks": 2,
+          "item": "Calls the function and prints the correct message"
+        }
+      ]
+    },
+    {
+      "id": "f18-6",
+      "source": "Final exam December 2018, Q6",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/struct",
+        "c/pointers",
+        "c/strings"
+      ],
+      "prompt": "**Question 6 (10 points): (Structure and Pointers)**\n\nA C program called “Cars.c” produces the following output when it is compiled and executed:\n\n```\nC-----$ ./Cars\nCar Make  : Toyota\nCar Model : Corolla\nCar Year  : 2015\nCar Make  : BMW\nCar Model : Sedan\nCar Year  : 2017\n```\n\nIf this is the output of “Cars.c” program, write the program that can produce such an output. Your program must satisfy the following requirements:\n\n1. You have to use “Structure” to define cars\n2. The program must have a printing function that is called to print by reference-using pointer. Printing function that called and prints by value is not accepted.\n3. Collecting the data about the two cars can be done either twice, once for every car, or by using “for” or “while” that loops twice.\n4. The program enters the given output data internally. You do not have to ask users for this information.\n\n*Professor's clarification:* Q6 is asking you to create a struct to hold information about cars (make, model, and year), provide a function that can print the information in a structure where the function parameter is a pointer to a car struct, create and initialize two car structs having the provided information, and then print the two structs using your print function.",
+      "answer": "```c\n#include <stdio.h>\n\nstruct car {\n    char make[20];\n    char model[20];\n    int year;\n};\n\n// print one car; the parameter is a pointer to the struct\nvoid printCar(const struct car *c) {\n    printf(\"Car Make  : %s\\n\", c->make);\n    printf(\"Car Model : %s\\n\", c->model);\n    printf(\"Car Year  : %d\\n\", c->year);\n}\n\nint main(void) {\n    struct car cars[2] = {\n        {\"Toyota\", \"Corolla\", 2015},\n        {\"BMW\", \"Sedan\", 2017}\n    };\n    for (size_t i = 0; i < 2; i++) {\n        printCar(&cars[i]);\n    }\n    return 0;\n}\n```\n\nOutput matches the question exactly. Two separate variables work just as well:\n\n```c\nstruct car c1 = {\"Toyota\", \"Corolla\", 2015};\nstruct car c2 = {\"BMW\", \"Sedan\", 2017};\nprintCar(&c1);\nprintCar(&c2);\n```",
+      "grading": "Essentials: a `struct` with make, model (strings) and year (int); a print function whose parameter is a **pointer** to the struct (`struct car *c`, `const` optional) and which uses `c->make` (or `(*c).make`); two structs initialised with the given data inside the program; the print function called with `&car` (or with an element address `&cars[i]` / `cars + i`).\n\nAcceptable alternatives: a `typedef`; `char *make` fields pointing at string literals; filling the fields with `strcpy(c1.make, \"Toyota\")` etc.; two calls or a loop that runs twice; a `malloc`'d struct (then it must be freed). Exact spacing of the colons is not important.\n\nCommon mistakes: print function takes the struct by value (`void printCar(struct car c)`) — explicitly not accepted: lose 3; using `c.make` on a pointer (lose 1); assigning a string to an array field with `=` after declaration (`c1.make = \"Toyota\";` does not compile: lose 1 — use an initialiser or `strcpy`); fields too small for the strings or a missing `'\\0'`; reading the data from the user (not needed, no penalty if correct).",
+      "rubric": [
+        {
+          "marks": 3,
+          "item": "struct definition with make and model (strings) and year (int)"
+        },
+        {
+          "marks": 3,
+          "item": "Print function with a pointer-to-struct parameter, using -> (or (*p).)"
+        },
+        {
+          "marks": 1,
+          "item": "Prints in the given format (Car Make / Car Model / Car Year)"
+        },
+        {
+          "marks": 2,
+          "item": "Creates and initialises two cars with the given data inside the program"
+        },
+        {
+          "marks": 1,
+          "item": "Calls the print function for both cars passing addresses (&car)"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f18-6-v",
+      "source": "Variant of Final exam December 2018, Q6",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/struct",
+        "c/pointers",
+        "c/arrays"
+      ],
+      "variantOf": "f18-6",
+      "prompt": "A C program called `Students.c` produces the following output when it is compiled and executed:\n\n```\nName : Priya\nID   : 20231457\nGPA  : 3.68 (Dean's list)\nName : Marcus\nID   : 20219983\nGPA  : 2.87\nName : Lena\nID   : 20240021\nGPA  : 3.91 (Dean's list)\n```\n\nWrite the program. It must satisfy the following requirements:\n\n1. Use a `struct student` holding a name (string), a student ID (`int`) and a GPA (`double`).\n2. Write a function `printStudent` whose parameter is a **pointer** to a `struct student`; it prints one student as shown (GPA with two decimals, and ` (Dean's list)` after the GPA when it is 3.5 or more).\n3. Write a function `setGpa` that takes a pointer to a `struct student` and a new GPA, and changes that student's GPA.\n4. Store the three students in an **array** of structs, initialised inside the program with these values: Priya, 20231457, GPA 3.42; Marcus, 20219983, GPA 2.87; Lena, 20240021, GPA 3.91. Then use `setGpa` to change Priya's GPA to 3.68, and print all three students with a loop.",
+      "answer": "```c\n#include <stdio.h>\n\nstruct student {\n    char name[30];\n    int id;\n    double gpa;\n};\n\n// print one student; the parameter is a pointer to the struct\nvoid printStudent(const struct student *s) {\n    printf(\"Name : %s\\n\", s->name);\n    printf(\"ID   : %d\\n\", s->id);\n    printf(\"GPA  : %.2f\", s->gpa);\n    if (s->gpa >= 3.5) {\n        printf(\" (Dean's list)\");\n    }\n    printf(\"\\n\");\n}\n\n// change a student's GPA; needs a pointer so the caller's struct changes\nvoid setGpa(struct student *s, double gpa) {\n    s->gpa = gpa;\n}\n\nint main(void) {\n    struct student students[3] = {\n        {\"Priya\", 20231457, 3.42},\n        {\"Marcus\", 20219983, 2.87},\n        {\"Lena\", 20240021, 3.91}\n    };\n    setGpa(&students[0], 3.68);\n    for (size_t i = 0; i < 3; i++) {\n        printStudent(&students[i]);\n    }\n    return 0;\n}\n```\n\nOutput matches the question exactly.",
+      "grading": "Essentials: struct with a char-array (or `char *`) name, `int` id and `double` gpa; `printStudent(const struct student *s)` using `s->...`, `%.2f` for the GPA and an `if` for the Dean's list tag; `setGpa(struct student *s, double gpa)` assigning `s->gpa = gpa` — it must take a pointer, otherwise the change is lost when the function returns; an array of 3 structs initialised with the data; `setGpa(&students[0], 3.68)` before printing; a loop calling `printStudent(&students[i])`.\n\nAcceptable: a `typedef`; `students + i` instead of `&students[i]`; `int` loop index; filling fields with `strcpy`.\n\nCommon mistakes: `setGpa` taking the struct by value (compiles, but Priya still prints 3.42: lose 2); printing by value (lose 2); `%f` instead of `%.2f` (prints 3.680000: lose 1); testing `> 3.5` instead of `>= 3.5` (no effect on this data, but wrong per the spec: lose 0.5 at most); using `.` on a pointer.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "struct student with name, int id and double gpa"
+        },
+        {
+          "marks": 3,
+          "item": "printStudent takes a pointer, uses ->, prints with %.2f and adds (Dean's list) when gpa >= 3.5"
+        },
+        {
+          "marks": 2,
+          "item": "setGpa takes a pointer and changes the caller's struct"
+        },
+        {
+          "marks": 2,
+          "item": "Array of three structs initialised with the given data; setGpa called on Priya before printing"
+        },
+        {
+          "marks": 1,
+          "item": "Loop prints all three by passing addresses"
+        }
+      ]
+    },
+    {
+      "id": "f18-8a",
+      "source": "Final exam December 2018, Q8 (Q.1)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/arrays",
+        "c/statements"
+      ],
+      "prompt": "**Question 8, Q.1 (2 points): (Multiple Choices)**\n\n*Question 8 is worth 10 points for five multiple-choice parts; the paper gives no per-part marks, so 2 points each is assumed.*\n\nWhat is the output of the following C program?\n\n```c\n# include <stdio.h>\nmain ( )\n{\n    int a, b=0;\n    static int c [10]={1,2,3,4,5,6,7,8,9,0};\n    for (a=0; a<10;++a)\n    if ((c[a]%2)== 0) b+=c[a];\n    printf (\"%d\", b);\n}\n```\n\n(A) 45  \n(B) 25  \n(C) 20  \n(D) 90",
+      "answer": "**(C) 20**\n\nThe `if` adds `c[a]` only when it is even: 2 + 4 + 6 + 8 + 0 = 20. (45 is the sum of all the elements; 25 is the sum of the odd ones.)",
+      "grading": "Verified by compiling and running (prints `20`). 2 marks for (C), 0 otherwise. Note: `main ( )` with no return type is old-style \"implicit int\"; gcc -std=c17 compiles it with a warning (newer gcc versions reject it), and the question intends `int main()` — the answer is the same. Common wrong answers: (A) 45 (ignores the `if`), (B) 25 (sums the odd values).",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(C) 20"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f18-8a-v",
+      "source": "Variant of Final exam December 2018, Q8 (Q.1)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/arrays",
+        "c/statements"
+      ],
+      "variantOf": "f18-8a",
+      "prompt": "What is the output of the following C program?\n\n```c\n#include <stdio.h>\nint main(void)\n{\n    int a, b = 0;\n    int c[8] = {3, 8, 5, 2, 7, 4, 9, 6};\n    for (a = 0; a < 8; a += 2)\n        if (c[a] > 4) b += c[a];\n    printf(\"%d\\n\", b);\n    return 0;\n}\n```\n\n(A) 21  \n(B) 24  \n(C) 35  \n(D) 14",
+      "answer": "**(A) 21**\n\nThe loop visits only even indices 0, 2, 4, 6 (`a += 2`): the values 3, 5, 7, 9. Of those, the ones greater than 4 are 5, 7, 9, so b = 21.",
+      "grading": "Verified by compiling and running. 2 marks for (A), 0 otherwise. Common wrong answers: (B) 24 = 3+5+7+9 (ignores the `if`); (C) 35 = 8+5+7+9+6 (every element > 4, ignoring the step of 2); (D) 14 = 8+6 (starting at index 1).",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(A) 21"
+        }
+      ]
+    },
+    {
+      "id": "f18-8b",
+      "source": "Final exam December 2018, Q8 (Q.2)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/integers",
+        "c/statements"
+      ],
+      "prompt": "**Question 8, Q.2 (2 points): (Multiple Choices)**\n\n*Question 8 is worth 10 points for five multiple-choice parts; the paper gives no per-part marks, so 2 points each is assumed.*\n\nIf `a`, `b` and `c` are integer variables with the values `a=8, b=3` and `c=-5`. Then what is the value of the arithmetic expression:\n\n```c\n2 * b + 3 * (a-c)\n```\n\n(A) 117  \n(B) 6  \n(C) -16  \n(D) 45",
+      "answer": "**(D) 45**\n\n`a - c` = 8 - (-5) = 13; `3 * 13` = 39; `2 * b` = 6; 6 + 39 = 45.",
+      "grading": "Verified by compiling and running. 2 marks for (D), 0 otherwise. Common wrong answers: (A) 117 from ignoring precedence and working left to right, (2*3 + 3) * 13 = 9 * 13; (B) 6, which is only `2 * b`. A sign slip with `a - c` = 8 - 5 = 3 gives 15, which is not an option, so a student who gets that should recheck.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(D) 45"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f18-8b-v",
+      "source": "Variant of Final exam December 2018, Q8 (Q.2)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/integers",
+        "c/statements"
+      ],
+      "variantOf": "f18-8b",
+      "prompt": "If `a`, `b` and `c` are `int` variables with the values `a = 7`, `b = -2` and `c = 4`, what is the value of the expression\n\n```c\na - b * c + a / c\n```\n\n(A) 10  \n(B) 16  \n(C) 16.75  \n(D) 0",
+      "answer": "**(B) 16**\n\n`*` and `/` bind tighter than `+`/`-`: `b * c` = -8 and `a / c` = 7/4 = 1 (integer division). Then 7 - (-8) + 1 = 16.",
+      "grading": "Verified by compiling and running. 2 marks for (B), 0 otherwise. Common wrong answers: (C) 16.75 — using real division 7/4 = 1.75 (int/int truncates to 1); (A) 10 — ignoring precedence and going left to right: ((7 - -2) * 4 + 7) / 4 = 43 / 4 = 10; (D) 0 — a sign slip, subtracting +8 instead of -8: 7 - 8 + 1.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(B) 16"
+        }
+      ]
+    },
+    {
+      "id": "f18-8c",
+      "source": "Final exam December 2018, Q8 (Q.3)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/integers",
+        "c/floats"
+      ],
+      "prompt": "**Question 8, Q.3 (2 points): (Multiple Choices)**\n\n*Question 8 is worth 10 points for five multiple-choice parts; the paper gives no per-part marks, so 2 points each is assumed.*\n\nWhat is the output of this progam?\n\n```c\n#include <stdio.h>\nint main ()\n{\n  float x;\n  x =  7/5;\n  printf(\"%f \\n\",x);\n}\n```\n\n(A) 1.400000  \n(B) 1.000000  \n(C) 1.4  \n(D) 1",
+      "answer": "**(B) 1.000000**\n\n`7/5` divides two `int`s, so it is integer division and gives 1; only then is 1 converted to `float`. `%f` prints six decimal places: `1.000000`.",
+      "grading": "Verified by compiling and running. 2 marks for (B), 0 otherwise. The scanned expression is smudged (it looks like `'/b`); it is read as `7/5`, which is the only reading consistent with the options 1.4 / 1. Common wrong answer: (A) 1.400000 (forgetting that int/int truncates before the assignment to float); (C)/(D) ignore that `%f` prints six decimals.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(B) 1.000000"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f18-8c-v",
+      "source": "Variant of Final exam December 2018, Q8 (Q.3)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/integers",
+        "c/floats"
+      ],
+      "variantOf": "f18-8c",
+      "prompt": "What is the output of this program?\n\n```c\n#include <stdio.h>\nint main(void)\n{\n    double y;\n    y = 9 / 2 * 2.0;\n    printf(\"%f\\n\", y);\n    return 0;\n}\n```\n\n(A) 9.000000  \n(B) 8.000000  \n(C) 9  \n(D) 8",
+      "answer": "**(B) 8.000000**\n\nThe expression is evaluated left to right: `9 / 2` is int/int = 4 (truncated), then `4 * 2.0` = 8.0 (double). `%f` prints `8.000000`.",
+      "grading": "Verified by compiling and running. 2 marks for (B), 0 otherwise. Common wrong answer: (A) 9.000000 — assuming the 2.0 makes the whole expression floating point; it only affects the multiplication, which happens after the integer division. (C)/(D) ignore that `%f` prints six decimals.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(B) 8.000000"
+        }
+      ]
+    },
+    {
+      "id": "f18-8d",
+      "source": "Final exam December 2018, Q8 (Q.4)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/scope",
+        "c/statements"
+      ],
+      "prompt": "**Question 8, Q.4 (2 points): (Multiple Choices)**\n\n*Question 8 is worth 10 points for five multiple-choice parts; the paper gives no per-part marks, so 2 points each is assumed.*\n\nWhat is the output of the following?\n\n```c\n#include<stdio.h>\nvoid increment(void);\nint main()\n{ increment();\n  increment();\n  increment();\n  return 0;\n}\nvoid increment(void)\n {\n   int i = 0 ;\n   printf ( \"%d\", i ) ; i++;\n }\n```\n\n(A) 00  \n(B) 000  \n(C) 3  \n(D) 2",
+      "answer": "**(B) 000**\n\n`i` is an ordinary (automatic) local variable, so it is created and set to 0 on every call; the `i++` is lost when the function returns. Three calls each print `0` with no separator: `000`.",
+      "grading": "Verified by compiling and running. 2 marks for (B), 0 otherwise. Common wrong answers: thinking `i` keeps its value between calls (that would need `static int i = 0;` and would print `012`, which is not an option); (C) 3 (counting the calls); (A) 00 (miscounting).",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(B) 000"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f18-8d-v",
+      "source": "Variant of Final exam December 2018, Q8 (Q.4)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/scope",
+        "c/statements"
+      ],
+      "variantOf": "f18-8d",
+      "prompt": "What is the output of the following?\n\n```c\n#include <stdio.h>\nvoid tick(void);\nint main(void)\n{\n    tick();\n    tick();\n    tick();\n    tick();\n    return 0;\n}\nvoid tick(void)\n{\n    static int n = 1;\n    printf(\"%d\", n);\n    n *= 2;\n}\n```\n\n(A) 1111  \n(B) 1248  \n(C) 2468  \n(D) 8",
+      "answer": "**(B) 1248**\n\n`n` is `static`, so it is initialised to 1 only once and keeps its value between calls. The calls print 1, 2, 4, 8 (doubling after each print), with no separators: `1248`.",
+      "grading": "Verified by compiling and running. 2 marks for (B), 0 otherwise. Common wrong answers: (A) 1111 — treating `n` as an ordinary local re-initialised each call; (C) 2468 — doubling before printing / adding 2; (D) 8 — only the last value.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(B) 1248"
+        }
+      ]
+    },
+    {
+      "id": "f18-8e",
+      "source": "Final exam December 2018, Q8 (Q.5)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/scope"
+      ],
+      "prompt": "**Question 8, Q.5 (2 points): (Multiple Choices)**\n\n*Question 8 is worth 10 points for five multiple-choice parts; the paper gives no per-part marks, so 2 points each is assumed.*\n\nWhat is the output of the following program?\n\n```c\n#include<stdio.h>\nint x = 10 ;\nint main( )\n{\n  extern int y;\n  printf(\"The value of x is %d \\n\",x);\n  printf(\"The value of y is %d\",y); return 0;\n}\nint y=50;\n```\n\n(A) The value of x is 10  \n    The value of y is 50  \n(B) The value of x is 10  \n    The value of y is 0  \n(C) Error message  \n(D) None of the above",
+      "answer": "**(A)**\n\n```\nThe value of x is 10 \nThe value of y is 50\n```\n\n`extern int y;` declares that a global `y` is defined somewhere else; the definition `int y=50;` later in the same file supplies it, so the program compiles and links and prints 50.",
+      "grading": "Verified by compiling and running (no warnings). 2 marks for (A), 0 otherwise. Common wrong answers: (C) \"Error message\" — thinking `y` must be defined before use (the `extern` declaration is enough); (B) thinking an extern variable gets the default value 0.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(A) x is 10, y is 50"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f18-8e-v",
+      "source": "Variant of Final exam December 2018, Q8 (Q.5)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/scope"
+      ],
+      "variantOf": "f18-8e",
+      "prompt": "What is the output of the following program?\n\n```c\n#include <stdio.h>\nint x = 5;\nvoid show(void);\nint main(void)\n{\n    int x = 2;\n    {\n        int x = 9;\n        printf(\"%d \", x);\n    }\n    printf(\"%d \", x);\n    show();\n    return 0;\n}\nvoid show(void)\n{\n    printf(\"%d\\n\", x);\n}\n```\n\n(A) 9 9 9  \n(B) 9 2 2  \n(C) 9 2 5  \n(D) Error message: x is defined more than once",
+      "answer": "**(C) 9 2 5**\n\nEach inner declaration hides the outer one inside its block: the inner block's `x` is 9; after that block ends, `main`'s local `x` (2) is visible again. `show` cannot see `main`'s locals, so it uses the global `x` = 5.",
+      "grading": "Verified by compiling and running. 2 marks for (C), 0 otherwise. Common wrong answers: (B) — thinking `show` sees `main`'s local `x`; (A) — thinking the inner `x = 9` overwrites the outer ones; (D) — declaring the same name in different (nested) scopes is legal.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "(C) 9 2 5"
+        }
+      ]
+    }
+  ]
+}
