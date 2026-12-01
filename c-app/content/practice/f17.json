@@ -1,0 +1,89 @@
+{
+  "sourceId": "f17",
+  "source": "Final exam December 2017",
+  "questions": [
+    {
+      "id": "f17-6",
+      "source": "Final exam December 2017, Q6",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/IO",
+        "c/allocating_and_deallocating_memory",
+        "c/pointers"
+      ],
+      "prompt": "**Question 6 (10 points): Files and Memory**\n\nThe following function opens and reads several files in turn and computes and prints statistics about the contents of each file. Its parameters are an array of file names and the size of that array. Each of the files it reads is expected to contain an integer followed by floating point numbers. The integer should be a count of how many floating point numbers come after it in the file.\n\nAssume that the `statistics` function is defined elsewhere in the program; the details of what it does are unimportant for this question. It does not use any heap space.\n\n```c\n1  void manyFiles(char *filenames[], int numFiles) {\n2    int i;\n3    int result;\n4    for (i = 0; i < numFiles; i++) {\n5      FILE *infile = fopen(filenames[i], \"r\");\n6      int size;\n7      result = fscanf(infile, \"%d\", &size);\n8      float *numbers = malloc(size * sizeof(float));\n9      int j;\n10     for (j = 0; j < size; j++) {\n11       result = fscanf(infile, \"%f\", &numbers[j]);\n12     } // end for\n13     printf(\"statistics for file %s:\\n\", filenames[i]);\n14     statistics(numbers, size);\n15   } // end for\n16 } // end manyFiles\n```\n\nThis function works well when the input is correct, but it lacks error checking. It also runs out of heap space if given a lot of very large files.\n\nYou must add lines to this function to do the following:\n\n- Get rid of \"memory leaks\" so that the function will not run out of memory regardless of the number of files or the sizes of the files.\n- Abort – call `exit(1)` – if a file can't be opened.\n- Abort if a file's input is not in the right format (i.e. you're trying to read a number and you get non-numeric characters).\n- Abort if a file does not contain enough numbers (i.e. you hit the end of the file while trying to read a number).\n\nTo save time, no error messages are necessary; just call `exit(1)` if an error occurs. You also do *not* have to check whether a file contains extra characters at the end.\n\nYou **may not change** any of the existing lines of the function; just add lines.\n\nPlease save yourself time and don't write out a complete new version of this function. You can just write your additions by referring to the line numbers. For example, your answer could look like this:\n\n> Add this line after line 3:\n> *some new line*\n> Add these two lines after line 15:\n> *two new lines*\n> *and so on*",
+      "answer": "Add after line 5:\n```c\nif (infile == NULL) exit(1);\n```\nAdd after line 7:\n```c\nif (result != 1) exit(1);      // 0 = not a number, EOF = file ended\n```\nAdd after line 8 (good practice; not strictly required by the question):\n```c\nif (numbers == NULL) exit(1);\n```\nAdd after line 11 (inside the inner loop):\n```c\nif (result != 1) exit(1);\n```\nAdd after line 14 (inside the outer loop, once `statistics` is done with the array):\n```c\nfree(numbers);\nfclose(infile);\n```\n\n`fscanf` returns the number of values it stored: 1 on success, 0 if the next characters are not a number, and `EOF` if the file ended first, so `result != 1` catches both kinds of bad input. Each iteration of the outer loop allocates a new array and opens a new file, so both must be released in that same iteration: `free(numbers)` returns the array, and `fclose(infile)` releases the `FILE` (its buffer is heap memory too, and there is a limit on open files). No cleanup is needed before `exit(1)`, because the operating system reclaims everything when the process ends.\n\n(Verified: compiled with a stub `statistics` under `gcc -std=c17 -Wall -Wextra` with no warnings; good files, a count of 0, a missing file, a non-numeric value, a bad count and a short file all behave correctly; valgrind reports no leaks. Without the two added lines valgrind shows the arrays definitely lost and the `FILE` structures still held.)",
+      "grading": "Essentials: (1) NULL check on `fopen` right after line 5, before `infile` is used; (2) check the `fscanf` on line 7 and the one on line 11 with `result != 1` (or `result == 0 || result == EOF`); (3) `free(numbers)` after line 14 (after `statistics` has used it) and inside the outer loop; (4) `fclose(infile)` in the same place.\n\nAccept: `result < 1`, `result == 0 || result == EOF`; `!infile`; `exit(EXIT_FAILURE)`; the check in the inner loop placed after line 11 or written in place of nothing else (no existing line may change). Putting `fclose` before `printf` on line 13 is fine. A check that `size` is not negative is a sensible extra but not required. The `malloc` NULL check is not asked for explicitly; give it no marks of its own but no deduction either way. Freeing / closing before calling `exit(1)` is harmless and not required.\n\nCommon mistakes: `free(numbers)` after line 15 (outside the loop: only the last array is freed, every other one still leaks) – lose 2; `free` before `statistics` (use after free) – lose 2; `free` inside the inner loop – lose 2; forgetting `fclose` – lose 1; checking only `result == EOF` (misses non-numeric input) or only `result == 0` (misses end of file) – lose 1 per check; using `feof(infile)` before reading instead of checking `fscanf`'s return value – lose 1 per check; checking `result != 0` as the success test – lose the mark for that check; rewriting existing lines (e.g. `if ((result = fscanf(...)) != 1)`) breaks the \"only add lines\" rule – lose 1 total. Scan note: the paper is clear; a speck on line 8 (`float- *numbers`) and a mark before `printf` on line 13 are printing artefacts, not code.",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "After line 5: exits if fopen returned NULL"
+        },
+        {
+          "marks": 2,
+          "item": "After line 7: exits if fscanf of the count does not return 1 (catches both non-numeric input and EOF)"
+        },
+        {
+          "marks": 2,
+          "item": "After line 11: same check for each float inside the inner loop"
+        },
+        {
+          "marks": 2,
+          "item": "free(numbers) after line 14, inside the outer loop and after statistics has used it"
+        },
+        {
+          "marks": 1,
+          "item": "fclose(infile) inside the outer loop"
+        },
+        {
+          "marks": 1,
+          "item": "All additions are placed correctly by line number and no existing line is changed"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f17-6-v",
+      "source": "Variant of Final exam December 2017, Q6",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/IO",
+        "c/allocating_and_deallocating_memory",
+        "c/pointers",
+        "c/strings"
+      ],
+      "prompt": "The following function reads several grid files in turn and prints a report about each one. Its parameters are an array of file names and the size of that array. Each file is expected to start with two integers, the number of rows and the number of columns of the grid, followed by `rows * cols` integers (the grid values, row by row). For each file the function also builds a title string such as `\"Report data1.txt\"`.\n\nAssume that the `report` function is defined elsewhere; it only prints, it does not use any heap space, and it does not keep the pointers it is given.\n\n```c\n1  void summarizeGrids(char *paths[], int count) {\n2    for (int k = 0; k < count; k++) {\n3      FILE *in = fopen(paths[k], \"r\");\n4      int rows, cols;\n5      int n = fscanf(in, \"%d %d\", &rows, &cols);\n6      int *grid = malloc(rows * cols * sizeof(int));\n7      char *title = malloc(strlen(paths[k]) + 8);\n8      strcpy(title, \"Report \");\n9      strcat(title, paths[k]);\n10     for (int i = 0; i < rows * cols; i++) {\n11       n = fscanf(in, \"%d\", &grid[i]);\n12     } // end for\n13     report(title, grid, rows, cols);\n14   } // end for\n15 } // end summarizeGrids\n```\n\nThe function works when the input is correct, but it lacks error checking, and it runs out of heap space when given many large files.\n\nAdd lines to this function to do the following:\n\n- Get rid of all memory leaks, so that the function will not run out of memory regardless of the number of files or their sizes.\n- Abort – call `exit(1)` – if a file can't be opened.\n- Abort if the first line does not start with two integers, or if either of them is not positive.\n- Abort if `malloc` fails.\n- Abort if a grid value is not a number, or if the file ends before all `rows * cols` values have been read.\n\nNo error messages are needed. You do not have to check for extra characters at the end of a file. You **may not change** any existing line; just add lines, and give your answer as \"Add after line N:\" followed by the new lines.",
+      "answer": "Add after line 3:\n```c\nif (in == NULL) exit(1);\n```\nAdd after line 5:\n```c\nif (n != 2 || rows <= 0 || cols <= 0) exit(1);\n```\nAdd after line 6:\n```c\nif (grid == NULL) exit(1);\n```\nAdd after line 7:\n```c\nif (title == NULL) exit(1);\n```\nAdd after line 11 (inside the inner loop):\n```c\nif (n != 1) exit(1);\n```\nAdd after line 13 (inside the outer loop, after `report` is done):\n```c\nfree(grid);\nfree(title);\nfclose(in);\n```\n\nThe header `fscanf` asks for two values, so success means it returns **2**, not 1; it returns 1 if only the row count is a number, 0 if neither is, and `EOF` on an empty file. Each value read in the inner loop must return 1. Both heap blocks (`grid` and `title`) and the `FILE` are created once per file, so all three must be released in the same iteration, after line 13.\n\n(Verified: compiled with a stub `report` under `gcc -std=c17 -Wall -Wextra` with no warnings; tested good files, a missing file, a non-numeric column count, a header with only one number, a zero row count, a non-numeric value, a short file and an empty file; valgrind reports no leaks.)",
+      "grading": "Essentials: NULL check after `fopen` (line 3); header check after line 5 that tests `n != 2` (the key twist: `n != 1` is wrong here) and that rows and cols are positive; NULL checks on both `malloc` results (lines 6 and 7) before `title` is used by `strcpy`; `n != 1` check inside the inner loop after line 11; after line 13 free **both** `grid` and `title` and `fclose(in)`.\n\nAccept: `n < 2`; separate `if` statements; `!in`; `exit(EXIT_FAILURE)`; the order of the three cleanup calls.\n\nCommon mistakes: testing the header with `n != 1` or `n == EOF` (a header with only one number slips through and `cols` is used uninitialized) – lose 2; not checking rows/cols positive – lose 1; checking `title` only after `strcpy` on line 8 – lose 1; freeing only `grid` (title still leaks once per file) – lose 1; cleanup after line 14 (outside the loop) – lose 2; free before `report` – lose 2; forgetting `fclose` – lose 1; changing existing lines – lose 1 total.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "After line 3: exits if fopen returned NULL"
+        },
+        {
+          "marks": 2,
+          "item": "After line 5: exits unless fscanf returned 2 and rows and cols are both positive"
+        },
+        {
+          "marks": 1,
+          "item": "NULL checks after both malloc calls (lines 6 and 7), before title is used"
+        },
+        {
+          "marks": 2,
+          "item": "After line 11: exits if a grid value read does not return 1"
+        },
+        {
+          "marks": 3,
+          "item": "After line 13, inside the outer loop: free(grid), free(title) and fclose(in)"
+        },
+        {
+          "marks": 1,
+          "item": "All additions placed correctly by line number; no existing line changed"
+        }
+      ],
+      "variantOf": "f17-6"
+    }
+  ]
+}
