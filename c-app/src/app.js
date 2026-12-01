@@ -91,6 +91,7 @@
   function dayTitle(n) { return (dayData[n] && dayData[n].title) || planOf(n).title; }
   function dayGoal(n) {
     if (dayData[n] && dayData[n].goal) return dayData[n].goal;
+    if (planOf(n).goal) return planOf(n).goal;
     const k = planOf(n).kind;
     if (k === "learn") return "Lessons for this day are on their way. Use the time for review: " + (planOf(n).notebooks || "") + ".";
     return {
@@ -136,7 +137,7 @@
     } else if (p.kind === "practice") {
       steps.push({ key: "review", title: "Spaced review", mins: 15, href: "review", desc: "Keep the earlier material fresh." });
       steps.push({ key: "practice", title: "Past-exam practice", mins: 45, href: "practice",
-        desc: "C questions from past finals on your professor's list, one at a time, marked by Claude." });
+        desc: p.practiceDesc || "C questions from past finals on your professor's list, one at a time, marked by Claude." });
     } else if (p.kind === "eve") {
       steps.push({ key: "sheet", title: "Write a one-page summary from memory", mins: 20, href: "sheet", desc: "Then compare with the reference and fill the gaps." });
       steps.push({ key: "missed", title: "Cards you've missed", mins: 15, href: "review-missed", desc: "Then stop and sleep." });

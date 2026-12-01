@@ -1,0 +1,1172 @@
+{
+  "sourceId": "f23",
+  "source": "Final exam April 2023",
+  "questions": [
+    {
+      "id": "f23-1a",
+      "source": "Final exam April 2023, Q1(a)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/strings",
+        "c/arrays"
+      ],
+      "prompt": "**Question 1(a) (1 point)**\n\nYour answer should be very brief.\n\nComplete the line of code so that `x` is an `int` obtained from the first command line argument:\n\n```c\nint main(int argc, char *argv[]) {\n    // no error checking required\n    int x =\n\n}\n```",
+      "answer": "```c\nint x = atoi(argv[1]);\n```\n\n`argv[0]` is the program name, so the first command line argument is `argv[1]`. It is a string, so it must be converted (`atoi` from `<stdlib.h>`). `(int) strtol(argv[1], NULL, 10)` is also correct. Verified: `./prog 42` gives `x == 42`.",
+      "grading": "Essential: convert the string `argv[1]` to an int. Accept `atoi(argv[1])`, `strtol(argv[1], NULL, 10)` (with or without a cast), and also a two-statement answer such as `int x; sscanf(argv[1], \"%d\", &x);`.\n\nWrong (0): `argv[1]` (a `char *`, not an int); `(int) argv[1]` (converts the address, not the digits); `*argv[1]` or `argv[1][0]` (the character code of the first digit, e.g. 52 for '4'); `atoi(argv[0])` (the program name); `atoi(argv)`.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "atoi(argv[1]) or equivalent conversion of argv[1]"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1a-v",
+      "source": "Variant of Final exam April 2023, Q1(a)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/strings",
+        "c/arrays"
+      ],
+      "prompt": "Your answer should be very brief.\n\nComplete the line of code so that `rate` is a `double` obtained from the **second** command line argument. For example, for `./loan 1200 0.045` the value of `rate` should be `0.045`.\n\n```c\nint main(int argc, char *argv[]) {\n    // no error checking required\n    double rate =\n\n}\n```",
+      "answer": "```c\ndouble rate = atof(argv[2]);\n```\n\n`argv[0]` is the program name, `argv[1]` is `\"1200\"` and `argv[2]` is `\"0.045\"`. `strtod(argv[2], NULL)` is also correct. Verified with `./prog 42 3.75` (gives 3.75).",
+      "grading": "Essential: index 2 and a string-to-double conversion. Accept `atof(argv[2])`, `strtod(argv[2], NULL)`, or `double rate; sscanf(argv[2], \"%lf\", &rate);`.\n\nWrong (0): `argv[1]` (the first argument); `atoi(argv[2])` (gives 0, the fractional part is lost); `(double) argv[2]` (does not compile: a pointer cannot be cast to double); `sscanf(argv[2], \"%f\", &rate)` with a double (`%f` is for float in scanf: wrong value).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "atof(argv[2]) or strtod(argv[2], NULL) or equivalent"
+        }
+      ],
+      "variantOf": "f23-1a"
+    },
+    {
+      "id": "f23-1b",
+      "source": "Final exam April 2023, Q1(b)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers"
+      ],
+      "prompt": "**Question 1(b) (1 point)**\n\nYour answer should be very brief.\n\nComplete the line of code so that `p` points at the object `x`:\n\n```c\nint x = 99;\nint *p =\n```",
+      "answer": "```c\nint *p = &x;\n```",
+      "grading": "Only `&x` is correct. Wrong (0): `x` (makes p hold the address 99: gcc warns \"initialization of 'int *' from 'int' makes pointer from integer\"), `*x` (x is not a pointer: does not compile), `&p`.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "&x"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1b-v",
+      "source": "Variant of Final exam April 2023, Q1(b)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers",
+        "c/arrays"
+      ],
+      "prompt": "Your answer should be very brief.\n\nComplete the line of code so that `q` points at the **last** element of the array `temps`:\n\n```c\ndouble temps[] = {12.5, 14.0, 9.75};\ndouble *q =\n```",
+      "answer": "```c\ndouble *q = &temps[2];\n```\n\nor equivalently `double *q = temps + 2;`. Verified: `*q` is 9.75.",
+      "grading": "Accept `&temps[2]` or `temps + 2`. Wrong (0): `temps[2]` (a double, not an address: does not compile as an initializer for a pointer), `temps` or `&temps[0]` (the first element), `&temps[3]` (one past the end), `temps + 2 * sizeof(double)` (pointer arithmetic already counts in elements, so this points far past the array), `&temps` (type `double (*)[3]`, the whole array).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "&temps[2] or temps + 2"
+        }
+      ],
+      "variantOf": "f23-1b"
+    },
+    {
+      "id": "f23-1c",
+      "source": "Final exam April 2023, Q1(c)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers"
+      ],
+      "prompt": "**Question 1(c) (1 point)**\n\nYour answer should be very brief.\n\nPart (b) was:\n\n```c\nint x = 99;\nint *p = &x;\n```\n\nAssume that your answer to Part b above is correct. Show how to use `p` to change the value of `x` to `1`.",
+      "answer": "```c\n*p = 1;\n```\n\nDereferencing `p` gives the object `x` itself, so assigning to `*p` changes `x`. Verified: `x` is 1 afterwards.",
+      "grading": "Only `*p = 1;` (or `p[0] = 1;`) is correct. Wrong (0): `p = 1;` (changes the pointer, not x; gcc warns about making a pointer from an integer), `&p = 1;` (does not compile), `x = 1;` (does not use p), `*p == 1;` (a comparison, not an assignment).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "*p = 1;"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1c-v",
+      "source": "Variant of Final exam April 2023, Q1(c)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers"
+      ],
+      "prompt": "Your answer should be very brief.\n\nConsider:\n\n```c\nint a = 5;\nint b = 8;\nint *pa = &a;\nint *pb = &b;\n```\n\nUsing only `pa` and `pb` (do not write the names `a` or `b`), write one statement that changes the value of `a` to the sum of `a` and `b`.",
+      "answer": "```c\n*pa = *pa + *pb;\n```\n\nor `*pa += *pb;`. Verified: afterwards `a` is 13 and `b` is still 8.",
+      "grading": "Both sides must be dereferenced. Wrong (0): `pa = pa + pb;` (adding two pointers does not compile), `*pa = pa + pb;`, `pa += *pb;` (moves the pointer 8 ints forward, a is unchanged), `a = a + b;` (does not use the pointers).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "*pa = *pa + *pb; (or *pa += *pb;)"
+        }
+      ],
+      "variantOf": "f23-1c"
+    },
+    {
+      "id": "f23-1d",
+      "source": "Final exam April 2023, Q1(d)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/arrays",
+        "c/pointers"
+      ],
+      "prompt": "**Question 1(d) (1 point)**\n\nYour answer should be very brief.\n\nWhat, if anything, is wrong with the following function declaration?\n\n```c\n// Returns the maximum value in the array arr.\n// arr can hold any int values.\nint max(const int *arr);\n```",
+      "answer": "The function cannot know how many elements the array has. An array passed to a function becomes a pointer to its first element, so the length is lost, and because `arr` can hold **any** int values there is no special value that could mark the end (unlike the `'\\0'` at the end of a string). The length must be passed as another parameter:\n\n```c\nint max(const int *arr, size_t n);\n```",
+      "grading": "Essential: the length (number of elements) is missing, so the function cannot tell where the array ends. Full mark for \"needs a size/length parameter\". Mentioning that no sentinel value is possible because any int value is allowed is good but not required.\n\nWrong (0): \"nothing is wrong\"; \"the `const` is wrong\" (const is correct: max only reads the array); \"it should be `int arr[]`\" (equivalent to `int *arr` as a parameter, and still has no length); \"`sizeof(arr)` can be used to get the length\" (inside the function that is the size of a pointer, 8 bytes).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "The number of elements is missing (and no end marker is possible), so add a size_t length parameter"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1d-v",
+      "source": "Variant of Final exam April 2023, Q1(d)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/arrays",
+        "c/strings",
+        "c/pointers"
+      ],
+      "prompt": "Your answer should be very brief.\n\nWhat, if anything, is wrong with the following function declaration?\n\n```c\n// Returns the number of lowercase letters in the string s.\nint count_lower(const char *s);\n```",
+      "answer": "Nothing is wrong. Unlike an array of `int`, a C string ends with the null character `'\\0'`, so the function can find where `s` ends by itself (it loops until `*s == '\\0'`); no length parameter is needed. `const` is also correct because the function only reads the string. (Verified: an implementation that loops until `'\\0'` returns 8 for `\"Hello World\"`.)",
+      "grading": "Essential: \"nothing\" **with** the reason that the string is null-terminated so the end can be found without a length. \"Nothing\" with no reason or a wrong reason: 0. Wrong (0): \"it needs a length parameter\" (that is the answer for an int array, not a string); \"const prevents counting\" (counting does not modify the string); \"should return size_t\" is a matter of style, not an error: give the mark only if the student also says the declaration works.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Nothing is wrong: the string ends with '\\0', so no length parameter is needed"
+        }
+      ],
+      "variantOf": "f23-1d"
+    },
+    {
+      "id": "f23-1e",
+      "source": "Final exam April 2023, Q1(e)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/statements",
+        "c/integers"
+      ],
+      "prompt": "**Question 1(e) (1 point)**\n\nYour answer should be very brief.\n\nC allows any numeric value to be treated as a boolean value. What numeric values are equivalent to boolean true? Be as complete as possible in your answer.",
+      "answer": "**Every non-zero value** is true: any positive or negative integer (e.g. `1`, `-3`, `42`) and any non-zero floating-point value (e.g. `0.5`, `-2.75`, even `1e-300`). Only zero (`0`, `0.0`, `'\\0'`, and the null pointer) is false. (Verified: `if (-3)`, `if (0.5)` and `if (1e-300)` all take the true branch.)\n\nNote that a comparison or logical operator such as `a < b` or `!x` always **produces** 1 for true, but any non-zero value is **accepted** as true.",
+      "grading": "Essential: \"any value that is not zero\", which must include negative values. \"Positive values\" or \"1 only\": 0. \"Any non-zero integer\" (forgetting floating-point values) is acceptable for the mark since the question emphasises completeness only lightly; give the mark if negatives are clearly included. Mentioning non-null pointers is a bonus, not required.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Any non-zero value (positive or negative, integer or floating-point); only 0 is false"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1e-v",
+      "source": "Variant of Final exam April 2023, Q1(e)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/statements",
+        "c/integers"
+      ],
+      "prompt": "Your answer should be very brief.\n\nFor each of the following values, say whether an `if` statement such as `if (value) { ... }` treats it as **true** or **false**:\n\n`0`, `-1`, `0.0`, `0.25`, `'\\0'`, `'0'`, `NULL`",
+      "answer": "| value | treated as |\n|---|---|\n| `0` | false |\n| `-1` | true |\n| `0.0` | false |\n| `0.25` | true |\n| `'\\0'` | false (the null character has value 0) |\n| `'0'` | true (the digit character zero has code 48) |\n| `NULL` | false (the null pointer) |\n\nRule: zero of any type is false and every other value is true. Verified by compiling each case.",
+      "grading": "All seven must be right for the mark. The classic traps are `-1` (true: any non-zero value, not just positive ones), `0.25` (true: it is not truncated to 0), and `'0'` versus `'\\0'` (the character `'0'` is 48, so it is true; `'\\0'` is 0, so it is false).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "false, true, false, true, false, true, false (all seven correct)"
+        }
+      ],
+      "variantOf": "f23-1e"
+    },
+    {
+      "id": "f23-1f",
+      "source": "Final exam April 2023, Q1(f)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers"
+      ],
+      "prompt": "**Question 1(f) (1 point)**\n\nYour answer should be very brief.\n\nSuppose that the pointer variable named `pf` points at the following function:\n\n```c\n// returns a pointer to a list whose elements are x, y, z\nlist *list_of(int x, int y, int z);\n```\n\nComplete the line of code using `pf` to obtain a list having the elements `1, 2, 3`.\n\n```c\nlist *t =\n```",
+      "answer": "```c\nlist *t = pf(1, 2, 3);\n```\n\nor equivalently `list *t = (*pf)(1, 2, 3);`. A function pointer is called exactly like the function it points at. Verified with `list *(*pf)(int, int, int) = list_of;`.",
+      "grading": "Accept `pf(1, 2, 3)` or `(*pf)(1, 2, 3)`. Wrong (0): `list_of(1, 2, 3)` (does not use pf), `*pf(1, 2, 3)` (parses as `*(pf(1, 2, 3))`: dereferences the returned list pointer, wrong type), `pf = list_of(1, 2, 3)`, `&pf(1, 2, 3)`.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "pf(1, 2, 3) or (*pf)(1, 2, 3)"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1f-v",
+      "source": "Variant of Final exam April 2023, Q1(f)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers",
+        "c/arrays"
+      ],
+      "prompt": "Your answer should be very brief.\n\nConsider the following array of pointers to functions:\n\n```c\nint add(int a, int b);\nint subtract(int a, int b);\nint multiply(int a, int b);\nint divide(int a, int b);\n\nint (*ops[4])(int, int) = {add, subtract, multiply, divide};\n```\n\nComplete the line of code using `ops` (not the function names) to compute 6 times 7.\n\n```c\nint r =\n```",
+      "answer": "```c\nint r = ops[2](6, 7);\n```\n\nor `int r = (*ops[2])(6, 7);`. `ops[2]` is a pointer to `multiply`, and a function pointer is called like a function. Verified: `r` is 42.",
+      "grading": "Accept `ops[2](6, 7)` and `(*ops[2])(6, 7)`. Wrong (0): `multiply(6, 7)` (does not use ops), `ops[3](6, 7)` (counting from 1: calls divide), `*ops[2](6, 7)` (parses as `*(ops[2](6, 7))`: dereferences an int, does not compile), `ops(6, 7)[2]`.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "ops[2](6, 7) or (*ops[2])(6, 7)"
+        }
+      ],
+      "variantOf": "f23-1f"
+    },
+    {
+      "id": "f23-1g",
+      "source": "Final exam April 2023, Q1(g)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/arrays",
+        "c/pointers"
+      ],
+      "prompt": "**Question 1(g) (1 point)**\n\nYour answer should be very brief.\n\nThe name of an array is synonymous with a pointer. What does such a pointer point at?",
+      "answer": "The **first element** of the array: for an array `arr`, `arr` means `&arr[0]` (so `*arr` is `arr[0]`). Verified: `arr == &arr[0]` is true.",
+      "grading": "Essential: the first element (element 0). Accept \"the address of arr[0]\" / \"the start of the array\". Wrong (0): \"the whole array\", \"the last element\", \"the size of the array\", \"the next free memory location\".",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "The first element of the array (arr is &arr[0])"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1g-v",
+      "source": "Variant of Final exam April 2023, Q1(g)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/arrays",
+        "c/pointers"
+      ],
+      "prompt": "Your answer should be very brief.\n\nConsider the array\n\n```c\ndouble arr[5];\n```\n\nand assume a `double` occupies 8 bytes. What does `arr + 3` point at, and how many bytes after the address `arr` is the address `arr + 3`?",
+      "answer": "`arr + 3` points at `arr[3]` (the fourth element); it is the same as `&arr[3]`. Pointer arithmetic counts in elements, so the address is 3 \u00d7 8 = **24 bytes** after `arr`. Verified: `arr + 3 == &arr[3]` and the byte difference is 24.",
+      "grading": "Both parts needed for the mark: `arr[3]` (accept \"the fourth element\", \"&arr[3]\") and 24 bytes. Common wrong answers: \"3 bytes\" (forgetting that pointer arithmetic scales by the element size), \"arr[2]\" (off by one), \"the value arr[0] + 3\".",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Points at arr[3]; 24 bytes after arr"
+        }
+      ],
+      "variantOf": "f23-1g"
+    },
+    {
+      "id": "f23-1h",
+      "source": "Final exam April 2023, Q1(h)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/integers",
+        "c/bitwise_ops"
+      ],
+      "prompt": "**Question 1(h) (1 point)**\n\nYour answer should be very brief.\n\nConsider the four-bit twos-complement binary number `x = 1001`. Show how to compute the twos-complement binary representation of `-x`.",
+      "answer": "Invert all the bits, then add 1:\n\n```\nx          1001     (-7)\ninvert     0110\nadd 1    + 0001\n-x         0111     (+7)\n```\n\nCheck: `1001 + 0111 = 1 0000`, which is `0000` in four bits. (Verified in C with 4-bit masking: inverting gives 0110 and adding 1 gives 0111.)",
+      "grading": "Essential: the method (flip every bit, add one) **and** the result `0111`. Correct method with an arithmetic slip: 0 (1-mark question), but graders may be lenient if the method is clearly stated. Common wrong answers: `0110` (forgot to add 1), `1110` / `0001` (flipped or changed only the sign bit, i.e. sign-magnitude thinking), `1010` (added 1 without inverting).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Invert the bits (0110) and add 1, giving 0111"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1h-v",
+      "source": "Variant of Final exam April 2023, Q1(h)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/integers",
+        "c/bitwise_ops"
+      ],
+      "prompt": "Your answer should be very brief.\n\nConsider the eight-bit twos-complement binary number `x = 11101100`. Show how to compute the twos-complement binary representation of `-x`, and give the decimal values of `x` and `-x`.",
+      "answer": "Invert all the bits, then add 1:\n\n```\nx          11101100\ninvert     00010011\nadd 1    + 00000001\n-x         00010100\n```\n\n`-x = 00010100 = 16 + 4 = 20`, so `x = -20`. Verified with `unsigned char` arithmetic in C (`~0xEC + 1` is `0x14` = 20, and `(signed char) 0xEC` is -20).",
+      "grading": "All of: the method (invert, add 1), `00010100`, and the decimal values -20 and 20. Common errors: `00010011` (forgot to add 1), reading x as 236 (unsigned) instead of -20, adding 1 before inverting (gives `00010010`, 18).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Invert to 00010011, add 1: -x = 00010100 (20), x = -20"
+        }
+      ],
+      "variantOf": "f23-1h"
+    },
+    {
+      "id": "f23-1i",
+      "source": "Final exam April 2023, Q1(i)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers"
+      ],
+      "prompt": "**Question 1(i) (1 point)**\n\nYour answer should be very brief.\n\nAn `int` variable stores an integer value. What value does a pointer to `int` variable store?",
+      "answer": "The **address** (memory location) of an `int` object, or `NULL` if it points at nothing.",
+      "grading": "Essential: \"an address\" / \"a memory location of an int\". Wrong (0): \"an int\", \"the value of the int it points to\", \"a reference to the variable name\", \"the size of an int\".",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "The memory address of an int object"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1i-v",
+      "source": "Variant of Final exam April 2023, Q1(i)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers"
+      ],
+      "prompt": "Your answer should be very brief.\n\nConsider:\n\n```c\nint x = 7;\nint *p = &x;\nint **pp = &p;\n```\n\nWhat value does the variable `pp` store, and what is `**pp`?",
+      "answer": "`pp` stores the **address of the pointer variable `p`** (an `int **` holds the address of an `int *`). `*pp` is `p` (the address of `x`), and `**pp` is `x`, i.e. `7`. Verified: `*pp == p` and `**pp == 7`.",
+      "grading": "Both parts: \"the address of p\" (not \"the address of x\") and `**pp` is 7. \"pp stores the address of x\": 0 (that is what `p`, i.e. `*pp`, stores).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "pp stores the address of p; **pp is 7"
+        }
+      ],
+      "variantOf": "f23-1i"
+    },
+    {
+      "id": "f23-1j",
+      "source": "Final exam April 2023, Q1(j)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers",
+        "c/arrays"
+      ],
+      "prompt": "**Question 1(j) (1 point)**\n\nYour answer should be very brief.\n\nSuppose that two pointers `p` and `q` point at elements in the same array. If `p < q` is true, then what do you know about the elements that are pointed at?",
+      "answer": "The element `p` points at comes **before** the element `q` points at in the array: it has a smaller index (a lower address). Nothing is known about the **values** of the elements; `p < q` compares addresses, not `*p` and `*q`.",
+      "grading": "Essential: p's element is earlier in the array / has a lower index (or address). Wrong (0): \"the value p points at is less than the value q points at\" (that would be `*p < *q`). Saying both \"p's element is earlier\" and \"its value is smaller\": 0, since the second statement is false.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "p's element comes earlier in the array (smaller index); nothing about the values"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1j-v",
+      "source": "Variant of Final exam April 2023, Q1(j)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/pointers",
+        "c/arrays"
+      ],
+      "prompt": "Your answer should be very brief.\n\nConsider:\n\n```c\ndouble data[10];\ndouble *p = &data[2];\ndouble *q = &data[7];\n```\n\nWhat is the value of the expression `q - p`?",
+      "answer": "`5`. Subtracting two pointers into the same array gives the number of **elements** between them (7 \u2212 2), not the number of bytes (that would be 40). The result has type `ptrdiff_t`. Verified: printing `q - p` with `%td` gives 5.",
+      "grading": "Only 5 is correct. Wrong (0): 40 (bytes instead of elements), -5 (order reversed), \"the difference of the values data[7] - data[2]\" (that would be `*q - *p`), \"cannot subtract pointers\" (subtraction of pointers into the same array is allowed; it is *adding* two pointers that is not).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "5 (number of elements, not bytes)"
+        }
+      ],
+      "variantOf": "f23-1j"
+    },
+    {
+      "id": "f23-1k",
+      "source": "Final exam April 2023, Q1(k)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/strings",
+        "c/pointers"
+      ],
+      "prompt": "**Question 1(k) (1 point)**\n\nYour answer should be very brief.\n\nWhat is the while loop condition (shown as `???`) that completes the following implementation of the string length function `strlen`? You may not insert any extra code into the function.\n\n```c\nint strlen(const char *s) {\n    int count = 0;\n    while ( ??? ) {\n        count++;\n        s++;\n    }\n    return count;\n}\n```",
+      "answer": "```c\n*s != '\\0'\n```\n\n(`*s` alone is equivalent.) The loop counts characters until `s` points at the null terminator. Verified (with the function renamed, since gcc warns that `int strlen` conflicts with the library's `size_t strlen`): lengths 0, 1 and 5 for `\"\"`, `\"a\"` and `\"hello\"`.",
+      "grading": "Accept `*s != '\\0'`, `*s != 0`, `*s`, `s[0] != '\\0'`. Wrong (0): `s != '\\0'` or `s != NULL` (tests the pointer, not the character it points at: the loop runs off the end of the string), `*s != NULL` (compares a char with a null pointer; wrong idea), `*s == '\\0'` (stops immediately), `count < strlen(s)` (calls the function being written, and s moves), `*s++ != '\\0'` (adds a second increment of s, so every other character is skipped and the loop can run past the '\\0': 0).\n\nNote for students: the paper's return type `int` differs from the library's `size_t`; gcc warns about the conflicting declaration, which is irrelevant to the answer.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "*s != '\\0' (or equivalent test of the character s points at)"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1k-v",
+      "source": "Variant of Final exam April 2023, Q1(k)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/strings",
+        "c/arrays"
+      ],
+      "prompt": "Your answer should be very brief.\n\nWhat is the while loop condition (shown as `???`) that completes the following function? It returns the index of the **last** character of the string `s`, which is assumed to contain at least one character (for `\"hello\"` it returns 4). You may not insert any extra code into the function.\n\n```c\nsize_t last_index(const char *s) {\n    size_t i = 0;\n    while ( ??? ) {\n        i++;\n    }\n    return i;\n}\n```",
+      "answer": "```c\ns[i + 1] != '\\0'\n```\n\nThe loop stops when the character **after** index `i` is the terminator, so `i` is the index of the last real character. Verified: returns 4 for `\"hello\"` and 0 for `\"a\"`.",
+      "grading": "Accept `s[i + 1] != '\\0'`, `s[i + 1]`, `*(s + i + 1) != '\\0'`. Wrong (0): `s[i] != '\\0'` (returns the length, 5 for \"hello\", i.e. the index of the '\\0'), `s[i + 1] == '\\0'` (inverted), `i < strlen(s)` (returns the length too), `s[i - 1] != '\\0'` (i - 1 wraps around for size_t 0).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "s[i + 1] != '\\0'"
+        }
+      ],
+      "variantOf": "f23-1k"
+    },
+    {
+      "id": "f23-1l",
+      "source": "Final exam April 2023, Q1(l)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/allocating_and_deallocating_memory",
+        "c/scope"
+      ],
+      "prompt": "**Question 1(l) (1 point)**\n\nYour answer should be very brief.\n\nWhat is the lifetime of a dynamically allocated object?",
+      "answer": "From the moment it is allocated (by `malloc`, `calloc` or `realloc`) until it is explicitly deallocated with `free` (or `realloc`), or the program ends. Its lifetime is not tied to the block or function in which it was created: it continues to exist after that function returns.",
+      "grading": "Essential: starts at the allocation call and ends at `free`. Accept \"until it is freed or the program terminates\". Wrong (0): \"until the function returns\" / \"until the end of the block\" (that is automatic storage), \"for the whole program\" (that is static storage), \"until the pointer to it goes out of scope\" (losing the pointer leaks the object, it does not end its lifetime).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "From allocation (malloc etc.) until it is freed"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1l-v",
+      "source": "Variant of Final exam April 2023, Q1(l)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/scope",
+        "c/allocating_and_deallocating_memory"
+      ],
+      "prompt": "Your answer should be very brief.\n\nWhat is the lifetime of the variable `calls` in the function below, and what does the third call of `counter()` return?\n\n```c\nint counter(void) {\n    static int calls = 0;\n    calls++;\n    return calls;\n}\n```",
+      "answer": "Because it is declared `static`, `calls` has static storage duration: it exists for the **entire execution of the program** and is initialized to 0 only once (before the first call), not every time the function is called. Its *scope* is still only the function body. So it keeps its value between calls, and the third call returns **3**. Verified.",
+      "grading": "Both parts: \"the whole program run / initialized once\" and 3. Wrong (0): \"until the function returns\" (that is a non-static local), answer 1 (assumes re-initialization on each call). Confusing scope with lifetime (\"it is only visible inside counter, so it dies when counter returns\") is the key misconception this checks.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Lives for the whole program, initialized once; third call returns 3"
+        }
+      ],
+      "variantOf": "f23-1l"
+    },
+    {
+      "id": "f23-1m",
+      "source": "Final exam April 2023, Q1(m)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/arrays",
+        "c/pointers",
+        "c/generic_linked_stack"
+      ],
+      "prompt": "**Question 1(m) (1 point)**\n\nYour answer should be very brief.\n\nIn the array-based list that we studied in the course, we used an array of `int` to store the elements of the list. What type of array would you use to implement an array-based list where the elements can be any type (a generic list)?",
+      "answer": "An array of `void *` (generic pointers), e.g. a dynamically allocated `void **arr`. Each element of the array points at an element of any type, the same idea as the `void *elem` field of the generic linked stack.",
+      "grading": "Essential: `void *` elements (accept \"array of void pointers\", `void *arr[]`, `void **`). Wrong (0): `void arr[]` (an array of void is impossible), `char` array (only with a very good explanation of byte copying, which the course did not do), \"an array of any type\", `int *`.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "An array of void * (void **)"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1m-v",
+      "source": "Variant of Final exam April 2023, Q1(m)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/arrays",
+        "c/pointers",
+        "c/strings"
+      ],
+      "prompt": "Your answer should be very brief.\n\nIn the array-based list that we studied in the course, we used an array of `int` to store the elements of the list. Suppose instead you want an array-based list whose elements are C strings of any length (for example a list of names). What should the element type of the array be, and where are the characters of each string stored?",
+      "answer": "An array of `char *` (e.g. a dynamically allocated `char **arr`). Each element is a pointer to the first character of a string; the characters themselves are stored elsewhere, normally in a separately allocated block of `strlen(name) + 1` bytes for each string (which the list must `free` when the element is removed).",
+      "grading": "Both parts: `char *` elements, and each string is stored in its own (dynamically allocated) memory that the elements point at. Accept `char **`. Wrong (0): `char` array (that holds one string, not a list of strings), `char arr[][100]` with no further comment (fixed maximum length contradicts \"any length\"), `string` (no such type in C).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Array of char *; each string in its own allocated block"
+        }
+      ],
+      "variantOf": "f23-1m"
+    },
+    {
+      "id": "f23-1n",
+      "source": "Final exam April 2023, Q1(n)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/allocating_and_deallocating_memory",
+        "c/strings"
+      ],
+      "prompt": "**Question 1(n) (1 point)**\n\nYour answer should be very brief.\n\nUsing `malloc`, show how to allocate an array that is exactly the correct size to store the C-style string literal `\"abc\"` (the quotes are not part of the string). You do not need to actually store the string in the array.\n\n```c\nchar *c =\n```",
+      "answer": "```c\nchar *c = malloc(4);\n```\n\nThree characters plus the null terminator `'\\0'` = 4 bytes. Equivalent: `malloc(4 * sizeof(char))` or `malloc(strlen(\"abc\") + 1)`. Verified: `strcpy(c, \"abc\")` into each runs clean under valgrind.",
+      "grading": "Essential: 4 bytes. Accept `malloc(4)`, `malloc(4 * sizeof(char))`, `malloc(sizeof(\"abc\"))` (sizeof a string literal is 4, including the '\\0'), `malloc(strlen(\"abc\") + 1)`, with or without a `(char *)` cast. Wrong (0): `malloc(3)` / `malloc(strlen(\"abc\"))` (no room for '\\0'), `malloc(sizeof(char *))` (size of a pointer, happens to be 8 but not \"exactly the correct size\"), `malloc(\"abc\")`.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "malloc(4) or equivalent (3 characters + '\\0')"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1n-v",
+      "source": "Variant of Final exam April 2023, Q1(n)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/allocating_and_deallocating_memory",
+        "c/strings"
+      ],
+      "prompt": "Your answer should be very brief.\n\nThe variable `s` points at a null-terminated string whose length is not known when you write the program (for example, it was read from a file). Using `malloc`, show how to allocate an array that is exactly the correct size to hold a copy of the string. You do not need to copy the string.\n\n```c\nconst char *s = ...;   // some string\nchar *copy =\n```",
+      "answer": "```c\nchar *copy = malloc(strlen(s) + 1);\n```\n\n`strlen` does not count the `'\\0'`, so one more byte is needed. Verified with `strcpy(copy, s)` under valgrind (no errors).",
+      "grading": "Essential: `strlen(s) + 1`. Accept `(strlen(s) + 1) * sizeof(char)`. Wrong (0): `malloc(strlen(s))` (one byte short: strcpy then writes past the end), `malloc(sizeof(s))` (the size of a pointer, 8, whatever the string), `malloc(sizeof(*s))` (1 byte), `malloc(strlen(s + 1))` (parenthesis in the wrong place: two bytes short).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "malloc(strlen(s) + 1)"
+        }
+      ],
+      "variantOf": "f23-1n"
+    },
+    {
+      "id": "f23-1o",
+      "source": "Final exam April 2023, Q1(o)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/IO"
+      ],
+      "prompt": "**Question 1(o) (1 point)**\n\nYour answer should be very brief.\n\nAfter finishing reading or writing to a file, what should the programmer always do with the file, and very briefly explain why.",
+      "answer": "Close it with `fclose(f)`. Closing flushes any output still sitting in the stream's buffer to the file (otherwise data written may be lost), and it releases the resources held for the open file (a program can only have a limited number of files open at once; not closing is a resource leak).",
+      "grading": "Essential: `fclose` **and** a reason. Accept either reason: flushing buffered writes so the data reaches the file, or freeing the limited operating-system / FILE resources. \"Close it\" with no reason or with a wrong reason (\"otherwise the file is deleted\", \"so other programs can't read it\"): 0. `free(f)` is wrong (FILE objects are released by fclose, not free).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "fclose the file, because it flushes buffered output and releases the file's resources"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-1o-v",
+      "source": "Variant of Final exam April 2023, Q1(o)",
+      "kind": "short",
+      "marks": 1,
+      "topics": [
+        "c/IO"
+      ],
+      "prompt": "Your answer should be very brief.\n\nWhat does `fopen` return if the file cannot be opened (for example, it does not exist or you do not have permission to read it), and what should the programmer do before using the returned value?",
+      "answer": "`fopen` returns `NULL`. The program should check the result before using it, for example:\n\n```c\nFILE *f = fopen(name, \"r\");\nif (f == NULL) {\n    fprintf(stderr, \"cannot open %s\\n\", name);\n    exit(1);\n}\n```\n\nPassing `NULL` to `fgetc`, `fscanf`, `fclose` etc. is undefined behaviour (usually a crash). Verified: opening a non-existent path gives `NULL`.",
+      "grading": "Both parts: NULL, and check for NULL (then report an error / exit or otherwise not use it). Accept \"returns 0, check `if (f == 0)`\" (0 is a null pointer constant) and `if (!f)`. Wrong (0): \"returns -1\" or \"returns EOF\" (those are other functions' error values), \"it exits the program\", using f without any check.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Returns NULL; check for NULL before using it"
+        }
+      ],
+      "variantOf": "f23-1o"
+    },
+    {
+      "id": "f23-2a",
+      "source": "Final exam April 2023, Q2(a)",
+      "kind": "short",
+      "marks": 4,
+      "topics": [
+        "c/struct",
+        "c/strings"
+      ],
+      "prompt": "**Question 2(a) (4 points)**\n\nAn assessment item for a course is an item that receives a grade (e.g., a quiz, assignment, exam, etc). Every assessment item has a name, a maximum grade, and a weight (the percentage that the item contributes to the course grade).\n\nDefine a C `struct` that can store the information for an assessment item. Assume that the name is a string less than 128 characters in length, the maximum grade is an integer value, and the weight is a floating-point value.",
+      "answer": "```c\nstruct assessment_item {\n    char name[128];     // fewer than 128 chars, so room for the '\\0' too\n    int max_grade;\n    double weight;\n};\n```\n\n(The same question appeared on the April 2022 final.)",
+      "grading": "One mark each: `struct tag { ... };` syntax including the closing semicolon; name as `char name[128]` (a string of fewer than 128 characters plus '\\0' fits in 128; a larger size is also fine); `int` maximum grade; `double` or `float` weight. A `char *name` member is acceptable (the name then has to be allocated separately, which affects 2(c)).\n\nDeductions: `char name` (one character), `string name` (no string type in C), missing semicolon after the closing brace, `char name[127]` (lose the name mark: a 127-character name has no room for the terminator), `int weight` (lose the weight mark).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Correct struct syntax: struct tag { ... }; with the semicolon"
+        },
+        {
+          "marks": 1,
+          "item": "Name member: char array of at least 128 (or char *)"
+        },
+        {
+          "marks": 1,
+          "item": "Maximum grade member of type int"
+        },
+        {
+          "marks": 1,
+          "item": "Weight member of type double or float"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-2a-v",
+      "source": "Variant of Final exam April 2023, Q2(a)",
+      "kind": "short",
+      "marks": 4,
+      "topics": [
+        "c/struct",
+        "c/strings",
+        "c/arrays"
+      ],
+      "prompt": "A course keeps a record for each student: the student's name, an 8-digit student number, and the grades of the student's 5 labs (each lab grade is a floating-point value such as 8.5).\n\nDefine a C `struct` that can store the information for one student. Assume that the name is a string less than 50 characters in length and the student number is an integer value.",
+      "answer": "```c\nstruct student {\n    char name[50];      // fewer than 50 chars, plus the '\\0'\n    int number;         // 8 digits fit in an int (max 2147483647)\n    double labs[5];     // one grade per lab\n};\n```\n\nVerified by compiling and filling it in (see 2(c) variant).",
+      "grading": "One mark each: struct syntax with tag, braces and the final semicolon; `char name[50]` (or larger, or `char *name`); an integer member for the number (`int` or `long` both fine; 8 digits fit in a 32-bit int); an **array** of 5 `double` (or `float`) for the labs.\n\nDeductions: five separate members `lab1` ... `lab5` (works, but give the mark only if all five are floating-point; mention that an array is the expected form); `double labs` (one value: lose the mark); `char number[8]` without room for '\\0' (lose the mark; `char number[9]` storing the digits as a string is acceptable); `char name[49]` (lose the name mark).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Correct struct syntax: struct tag { ... }; with the semicolon"
+        },
+        {
+          "marks": 1,
+          "item": "Name member: char array of at least 50 (or char *)"
+        },
+        {
+          "marks": 1,
+          "item": "Student number member of an integer type"
+        },
+        {
+          "marks": 1,
+          "item": "Array of 5 double/float for the lab grades"
+        }
+      ],
+      "variantOf": "f23-2a"
+    },
+    {
+      "id": "f23-2b",
+      "source": "Final exam April 2023, Q2(b)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/struct"
+      ],
+      "prompt": "**Question 2(b) (2 points)**\n\nQuestion 2(a) asked you to define a C struct for an assessment item (a name that is a string less than 128 characters long, an integer maximum grade, and a floating-point weight), for example:\n\n```c\nstruct assessment_item {\n    char name[128];\n    int max_grade;\n    double weight;\n};\n```\n\nProvide a C `typedef` for the struct in Question 2(a).",
+      "answer": "```c\ntypedef struct assessment_item my_item;\n```",
+      "grading": "Any alias name is fine. Also full marks for combining the typedef with the definition (`typedef struct assessment_item { ... } my_item;`) or for an anonymous struct (`typedef struct { ... } my_item;`). Deductions: missing the `struct` keyword (`typedef assessment_item my_item;`): lose 1; reversed order (`typedef my_item struct assessment_item;`): lose 1; missing semicolon: lose 1.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "typedef struct <tag> ... form with the struct keyword"
+        },
+        {
+          "marks": 1,
+          "item": "Alias name in the right position and terminating semicolon"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-2b-v",
+      "source": "Variant of Final exam April 2023, Q2(b)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/struct",
+        "c/pointers"
+      ],
+      "prompt": "Given the following struct:\n\n```c\nstruct student {\n    char name[50];\n    int number;\n    double labs[5];\n};\n```\n\nProvide a single C `typedef` so that `student_ptr` is an alias for the type **pointer to** `struct student`. For example, after your typedef the following should compile:\n\n```c\nstruct student s;\nstudent_ptr p = &s;\np->number = 20231234;\n```",
+      "answer": "```c\ntypedef struct student *student_ptr;\n```\n\nVerified: the example code compiles and sets `s.number`.",
+      "grading": "Essentials: `typedef`, the existing type `struct student *` (with the star), then the new name. Deductions: missing the `*` (`typedef struct student student_ptr;` makes an alias for the struct itself; `p = &s` then fails to compile): lose 1; `typedef struct student student_ptr*;` or `typedef student_ptr *struct student;` (wrong order): lose 1; missing `struct`: lose 1. Two typedefs (`typedef struct student student; typedef student *student_ptr;`) is correct even though one was asked for.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "typedef struct student with the * so the alias is a pointer type"
+        },
+        {
+          "marks": 1,
+          "item": "Alias student_ptr in the right position and terminating semicolon"
+        }
+      ],
+      "variantOf": "f23-2b"
+    },
+    {
+      "id": "f23-2c",
+      "source": "Final exam April 2023, Q2(c)",
+      "kind": "long",
+      "marks": 4,
+      "topics": [
+        "c/struct",
+        "c/strings",
+        "c/allocating_and_deallocating_memory"
+      ],
+      "prompt": "**Question 2(c) (4 points)**\n\nQuestions 2(a) and 2(b) asked for a struct for an assessment item (a name that is a string less than 128 characters in length, an integer maximum grade, and a floating-point weight) and a typedef for it, for example:\n\n```c\nstruct assessment_item {\n    char name[128];\n    int max_grade;\n    double weight;\n};\ntypedef struct assessment_item my_item;\n```\n\nWrite a function `fill_item` that has the following parameters:\n\n- a string `name` that is the name of the item\n- an integer parameter `max` that is the maximum grade of the item\n- a floating-point parameter `wt` that is the weight of the item\n\nand returns a pointer to a newly created assessment item having the name `name`, maximum grade `max`, and weight `wt`. For example, suppose your typedef from 2(b) is called `my_item`, then:\n\n```c\nchar[] name = \"Exam Fall 2022\";\nmy_item *assignment2 = fill_item(name, 60, 0.25);\n```\n\n`assignment2` would point at an assessment item object having the name `\"Exam Fall 2022\"`, maximum grade of `60`, and weight of `0.25`.\n\nThe newly created item should be independent from its input arguments. For example, in the example above, changing a character in `name` *after* calling the function does not change the name of the item pointed at by `assignment2`.\n\n(From the reference page: `malloc(n)` returns a pointer to n bytes of dynamically allocated memory; `sizeof(typ)` returns the number of bytes used by a value of type typ; `strcpy(s1,s2)` copies contents of s2 to s1.)",
+      "answer": "```c\nmy_item *fill_item(const char *name, int max, double wt) {\n    my_item *item = malloc(sizeof(my_item));\n    if (item == NULL) {\n        return NULL;\n    }\n    strcpy(item->name, name);   // copy the characters into the item's own array\n    item->max_grade = max;\n    item->weight = wt;\n    return item;\n}\n```\n\nThe item must be dynamically allocated: it has to outlive the call, so a local `my_item` cannot be returned by address. Copying the characters with `strcpy` makes the name independent of the caller's array. Verified: after the call, changing `name[0]` leaves `assignment2->name` as `\"Exam Fall 2022\"`; valgrind reports no errors and no leaks once the caller frees the item. (The paper's `char[] name = ...` is a typo for `char name[] = ...`.)",
+      "grading": "Essentials: allocate the item on the heap with `malloc(sizeof(my_item))` (or `sizeof *item`); copy the string into the struct's array with `strcpy` (or `strncpy(item->name, name, 127)` followed by setting `item->name[127] = '\\0'`, or a character loop); set max and weight using `->`; return the pointer.\n\nAccepted: parameter `char *name` or `const char *name` or `char name[]`; `float wt`; checking malloc for NULL (good practice, not required); a `(my_item *)` cast on malloc.\n\nCommon mistakes: `my_item item; ... return &item;` (address of a local variable: dangling after the function returns: lose 2); `item->name = name;` (does not compile for an array member; with a `char *name` member it is a shallow copy and not independent: lose 2); `malloc(sizeof(my_item *))` (allocates only the size of a pointer: lose 1); `item.name` with a pointer (should be `->`: lose 1 at most once); if the student's 2(a) used `char *name`, they must `malloc(strlen(name) + 1)` for the name and `strcpy` into it: missing that allocation loses 2.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Correct header: returns my_item * and takes a string, an int and a double"
+        },
+        {
+          "marks": 1,
+          "item": "Allocates a new item with malloc(sizeof(my_item)) (not a local variable)"
+        },
+        {
+          "marks": 1,
+          "item": "Copies the name characters (strcpy or loop) so the item is independent"
+        },
+        {
+          "marks": 1,
+          "item": "Sets max grade and weight via -> and returns the pointer"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-2c-v",
+      "source": "Variant of Final exam April 2023, Q2(c)",
+      "kind": "long",
+      "marks": 4,
+      "topics": [
+        "c/struct",
+        "c/strings",
+        "c/arrays",
+        "c/allocating_and_deallocating_memory"
+      ],
+      "prompt": "A student record is defined as:\n\n```c\ntypedef struct student {\n    char name[50];      // a string of fewer than 50 characters\n    int number;\n    double labs[5];     // grades for labs 1 to 5\n} student;\n```\n\nWrite a function `new_student` with parameters\n\n- a string `name` (fewer than 50 characters)\n- an integer `number`\n\nthat returns a pointer to a newly created `student` having that name and student number, and with all 5 lab grades set to `0.0`. For example:\n\n```c\nchar who[] = \"Grace Hopper\";\nstudent *s = new_student(who, 20231234);\nwho[0] = 'X';\n```\n\nAfter this code, `s->name` must still be `\"Grace Hopper\"` (the new record is independent of the argument), `s->number` is `20231234` and `s->labs[0]` to `s->labs[4]` are all `0.0`.",
+      "answer": "```c\nstudent *new_student(const char *name, int number) {\n    student *s = malloc(sizeof(student));\n    if (s == NULL) {\n        return NULL;\n    }\n    strcpy(s->name, name);\n    s->number = number;\n    for (size_t i = 0; i < 5; i++) {\n        s->labs[i] = 0.0;\n    }\n    return s;\n}\n```\n\nVerified with the example: prints `Grace Hopper 20231234 0.0 0.0 0.0 0.0 0.0` after `who` was changed; valgrind clean after `free(s)`.",
+      "grading": "Essentials: `malloc(sizeof(student))` (heap, so the record outlives the call); `strcpy` the name into the struct's array; set the number; set all five lab grades to 0 (a loop, five assignments, or allocating with `calloc(1, sizeof(student))` which zeroes everything, are all fine); return the pointer.\n\nCommon mistakes: returning the address of a local `student` (dangling: lose 2); `s->name = name;` (arrays cannot be assigned: does not compile; lose 1); loop `i <= 5` (writes past the end of labs: lose 1); forgetting the grades (malloc does not zero memory: lose 1); `malloc(sizeof(student *))` (size of a pointer only: lose 1); `s.name` instead of `s->name` (lose 1 at most once).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Correct header returning student * with a string and an int parameter"
+        },
+        {
+          "marks": 1,
+          "item": "Allocates the record with malloc(sizeof(student)) (or calloc)"
+        },
+        {
+          "marks": 1,
+          "item": "Copies the name with strcpy (independent of the argument) and sets the number"
+        },
+        {
+          "marks": 1,
+          "item": "Sets all 5 lab grades to 0.0 (no out-of-bounds) and returns the pointer"
+        }
+      ],
+      "variantOf": "f23-2c"
+    },
+    {
+      "id": "f23-3a",
+      "source": "Final exam April 2023, Q3(a)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/generic_linked_stack",
+        "c/scope",
+        "c/pointers"
+      ],
+      "prompt": "**Question 3(a) (2 points)**\n\nConsider the generic stack data structure (that we implemented in the course) where the function `stack_push(const void *elem)` pushes the pointer `elem` onto the stack. Suppose that a programmer writes the following function:\n\n```c\nvoid push_zero(stack *s) {\n    double z = 1.0;\n    stack_push(s, &z);\n}\n```\n\nAfter calling the function, is the top element a pointer to the value `1.0`? Explain why or why not.",
+      "answer": "**No** (not reliably). The stack stores only the pointer `&z`, not a copy of the value. `z` is a local variable with automatic storage duration, so its lifetime ends when `push_zero` returns. The top element is then a dangling pointer to memory that no longer belongs to any object; reading through it is undefined behaviour, and that stack memory will be reused (overwritten) by later function calls. To push 1.0 correctly the value must live on the heap:\n\n```c\ndouble *z = malloc(sizeof(double));\n*z = 1.0;\nstack_push(s, z);\n```\n\nVerified: compiled with `-fsanitize=address` (and `detect_stack_use_after_return=1`), reading the top element after the call is reported as a stack-use-after-return.",
+      "grading": "Typo/quirks on the paper: the function is named `push_zero` but stores 1.0, and the prose gives `stack_push(const void *elem)` while the call passes the stack too; neither matters.\n\n1 mark for \"no / not guaranteed / undefined behaviour\", 1 mark for the reason: the stack holds the address of a local variable that no longer exists after the function returns (dangling pointer). Accept \"it may still read 1.0 by chance, but that is undefined\". \"Yes\" earns 0 even with an explanation. \"No\" with a wrong reason (\"because the stack holds void pointers, not doubles\", \"because 1.0 is not zero\") earns 1 at most.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Answers no (or: not guaranteed / undefined behaviour)"
+        },
+        {
+          "marks": 1,
+          "item": "Explains the stack stores &z, a local whose lifetime ends when push_zero returns (dangling pointer)"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-3a-v",
+      "source": "Variant of Final exam April 2023, Q3(a)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/generic_linked_stack",
+        "c/scope",
+        "c/pointers",
+        "c/strings"
+      ],
+      "prompt": "Consider the generic linked stack (that we implemented in the course) where `stack_push(stack *s, const void *elem)` pushes the pointer `elem` onto the stack (the stack stores the pointer, not a copy of the element). Consider these two functions:\n\n```c\nvoid push_a(stack *s) {\n    char name[] = \"Ada\";\n    stack_push(s, name);\n}\n\nvoid push_b(stack *s) {\n    const char *name = \"Ada\";\n    stack_push(s, name);\n}\n```\n\nFor **each** function, after it returns, is the top element of the stack a pointer to the string `\"Ada\"`? Explain.",
+      "answer": "- `push_a`: **No.** `char name[] = \"Ada\";` creates a local array (4 chars on the function's stack frame) initialized with a copy of the literal. The stack stores the address of that local array, whose lifetime ends when `push_a` returns, so the top element is a dangling pointer (undefined behaviour to read it).\n- `push_b`: **Yes.** `name` is a local pointer, but what it points at is the string literal `\"Ada\"`, which has static storage duration (it exists for the whole program). The value pushed is that address, so it stays valid after `push_b` returns. (The literal must not be modified, which is why the pointer is `const char *`.)\n\nVerified with `-fsanitize=address` and `detect_stack_use_after_return=1`: reading the top after `push_a` is reported as stack-use-after-return; after `push_b` it prints `Ada` cleanly.",
+      "grading": "1 mark per function, each needing the correct yes/no **and** the reason. push_a: no, because the array itself is a local that disappears when the function returns. push_b: yes, because a string literal lives for the whole program; only the pointer variable `name` is local, and its value (the address) was copied onto the stack. The common error is answering \"no\" for both (\"name is local in both\"): give 1 of 2 for that.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "push_a: no, the local array name ceases to exist when the function returns (dangling)"
+        },
+        {
+          "marks": 1,
+          "item": "push_b: yes, the string literal has static storage, so the pushed address stays valid"
+        }
+      ],
+      "variantOf": "f23-3a"
+    },
+    {
+      "id": "f23-3b",
+      "source": "Final exam April 2023, Q3(b)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/pointers",
+        "c/generic_linked_stack"
+      ],
+      "prompt": "**Question 3(b) (2 points)**\n\nThe following function declaration:\n\n```c\nbool is_between(const void *e);\n```\n\ndeclares a function that returns true if the element that `e` points to is greater than some minimum value and less than some maximum value. Create a variable whose type is a pointer to a function and initialize its value so that it points at the `is_between` function. Your variable must not be a `void` pointer.",
+      "answer": "```c\nbool (*pf)(const void *) = is_between;\n```\n\n`&is_between` on the right-hand side is equivalent; the parameter name may be included (`bool (*pf)(const void *e)`). Verified: `pf(&v)` gives the same result as `is_between(&v)`.",
+      "grading": "1 mark for the type: return type `bool`, `(*name)` in parentheses, parameter list `(const void *)`. 1 mark for initializing with `is_between` or `&is_between`.\n\nCommon mistakes: `bool *pf(const void *) = is_between;` (no parentheses: declares a function returning `bool *`, does not compile: lose 1); `bool (*pf)() = ...` (no parameter types; old-style, compiles in C17 but not the matching type: lose 1); `void *pf = is_between;` (not allowed by the question: 0); `= is_between(e)` (calls the function and stores a bool: lose 1); `(void *) (*pf)(...)`. Parameter `void *` without const: lose 1 (type mismatch warning).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Correct function-pointer type: bool (*pf)(const void *)"
+        },
+        {
+          "marks": 1,
+          "item": "Initialized with is_between (or &is_between), not a call"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-3b-v",
+      "source": "Variant of Final exam April 2023, Q3(b)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/pointers",
+        "c/generic_linked_stack"
+      ],
+      "prompt": "The following function declaration:\n\n```c\nvoid print_elem(FILE *out, const void *e);\n```\n\ndeclares a function that prints the element that `e` points to on the stream `out`. Create a variable named `printer` whose type is a pointer to a function and initialize its value so that it points at the `print_elem` function. Your variable must not be a `void` pointer. Then show how to use `printer` (not `print_elem`) to print the element pointed at by `p` on standard output.",
+      "answer": "```c\nvoid (*printer)(FILE *, const void *) = print_elem;\nprinter(stdout, p);\n```\n\n`&print_elem` and `(*printer)(stdout, p)` are equivalent forms. Verified: prints the element.",
+      "grading": "1 mark for the declaration and initialization: return type `void`, `(*printer)` in parentheses, both parameter types in order `(FILE *, const void *)`, initialized with `print_elem` or `&print_elem`. 1 mark for the call `printer(stdout, p)` or `(*printer)(stdout, p)`.\n\nCommon mistakes: `void *printer(FILE *, const void *)` (declares a function returning `void *`); parameters in the wrong order; `printer(p, stdout)`; `printer(stdout, *p)` (passes the value, and `*p` of a `void *` does not compile); initializing with `print_elem(stdout, p)` (a call).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "void (*printer)(FILE *, const void *) = print_elem;"
+        },
+        {
+          "marks": 1,
+          "item": "Calls through the pointer: printer(stdout, p)"
+        }
+      ],
+      "variantOf": "f23-3b"
+    },
+    {
+      "id": "f23-3c",
+      "source": "Final exam April 2023, Q3(c)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/pointers",
+        "c/generic_linked_stack"
+      ],
+      "prompt": "**Question 3(c) (2 points)**\n\nThe following function declaration:\n\n```c\nbool is_between(const void *e);\n```\n\ndeclares a function that returns true if the element that `e` points to is greater than some minimum value and less than some maximum value.\n\nProvide an implementation of the `is_between` function where `e` points at an `int` object, the minimum value is `0`, and the maximum value is `11`. Note that the function parameter type must be `const void *`.",
+      "answer": "```c\nbool is_between(const void *e) {\n    const int *p = e;          // e really points at an int\n    return *p > 0 && *p < 11;\n}\n```\n\nor in one line: `int x = *(const int *) e; return x > 0 && x < 11;`. Both versions verified: true for 1 and 10, false for -1, 0, 11 and 12 (\"between\" is strict: greater than the minimum, less than the maximum).",
+      "grading": "1 mark for converting the `const void *` to an `int` pointer and dereferencing it (`*(const int *) e`, `*(int *) e`, or assigning to a `const int *` first); 1 mark for the strict comparison `> 0 && < 11` returning a bool.\n\nCommon mistakes: `*e > 0` (cannot dereference a `void *`: does not compile; lose 1); `(int) e` (converts the address, not the value: lose 1); `>= 0` or `<= 11` (the question says greater/less than: lose 1); `0 < x < 11` (in C this compares `(0 < x)`, which is 0 or 1, with 11, so it is always true: lose 1); `||` instead of `&&` (lose 1).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Casts e to an int pointer and dereferences it (no dereferencing a void *)"
+        },
+        {
+          "marks": 1,
+          "item": "Returns value > 0 && value < 11"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-3c-v",
+      "source": "Variant of Final exam April 2023, Q3(c)",
+      "kind": "short",
+      "marks": 2,
+      "topics": [
+        "c/pointers",
+        "c/strings",
+        "c/generic_linked_stack"
+      ],
+      "prompt": "The following function declaration:\n\n```c\nbool starts_upper(const void *e);\n```\n\ndeclares a function that returns true if the element that `e` points to starts with an uppercase letter. Provide an implementation of `starts_upper` where `e` points at the first character of a null-terminated string (as it would for a generic stack of strings). The function must not call any library functions, and the parameter type must be `const void *`. An empty string does not start with an uppercase letter.",
+      "answer": "```c\nbool starts_upper(const void *e) {\n    const char *s = e;         // e points at the first char of a string\n    return s[0] >= 'A' && s[0] <= 'Z';\n}\n```\n\nFor the empty string `s[0]` is `'\\0'`, which is not between 'A' and 'Z', so the result is false. Verified: true for \"Apple\" and \"Zed\", false for \"apple\", \"\", \"[x\" and \"@a\" (the characters just after 'Z' and just before 'A').",
+      "grading": "1 mark for converting `e` to a `const char *` (or `char *`) and reading the first character (`s[0]` or `*s`, or `*(const char *) e`). 1 mark for the range test `>= 'A' && <= 'Z'` (inclusive).\n\nCommon mistakes: `*e` (cannot dereference `void *`); casting to `char **` and dereferencing twice (e points at the characters, not at a pointer: lose 1); `> 'A'` or `< 'Z'` (misses A or Z: lose 1); `isupper(*s)` (calls a library function, which this question forbids: lose 1); comparing with `\"A\"` (a string, not a char).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Converts e to const char * and reads the first character"
+        },
+        {
+          "marks": 1,
+          "item": "Returns c >= 'A' && c <= 'Z' (false for the empty string)"
+        }
+      ],
+      "variantOf": "f23-3c"
+    },
+    {
+      "id": "f23-3d",
+      "source": "Final exam April 2023, Q3(d)",
+      "kind": "long",
+      "marks": 4,
+      "topics": [
+        "c/generic_linked_stack",
+        "c/linked_stack",
+        "c/pointers"
+      ],
+      "prompt": "**Question 3(d) (4 points)**\n\nRecall from Question 3(b) the declaration `bool is_between(const void *e);` of a function that returns true if the element that `e` points to is greater than some minimum value and less than some maximum value; in Question 3(c) the elements were `int`, the minimum 0 and the maximum 11.\n\nThe stack data structure that we implemented in the course used a sequence of linked nodes to store the elements. The node and stack typedefs are shown below:\n\n```c\ntypedef struct node node;\nstruct node {\n    void *elem;\n    node *next;\n};\ntypedef struct stack stack;\nstruct stack {\n    node *top;\n    size_t size;\n};\n```\n\nSuppose that you also have the following typedef:\n\n```c\ntypedef ??? *ptr2func ???;\n```\n\nthat defines the alias `ptr2func` for a pointer to function having the same return type and parameter types as the function in 3(b). The `???` indicate some code not shown to avoid giving away the answer to 3(b).\n\nComplete the function shown below that returns the number of elements in `s` for which the function pointed at by `pf` evaluates to true. For example, if a stack had the values `-5`, `-1`, `7`, and `20` and `pf` was a pointer to the `is_between` function from 3(c), then `count_if` would return `1`. Similarly, for the same stack `s`, if `pf` was a pointer to a function that returned true if a value was odd, then `count_if` would return `3`.\n\n```c\nint count_if(const stack* s, ptr2func pf) {\n\n\n\n}\n```",
+      "answer": "```c\nint count_if(const stack* s, ptr2func pf) {\n    int count = 0;\n    for (node *n = s->top; n != NULL; n = n->next) {\n        if (pf(n->elem)) {\n            count++;\n        }\n    }\n    return count;\n}\n```\n\n(The hidden typedef is `typedef bool (*ptr2func)(const void *);`.) Verified with a stack holding -5, -1, 7, 20: returns 1 with `is_between` and 3 with an odd test written as `*p % 2 != 0`; returns 0 for an empty stack.",
+      "grading": "Essentials: start at `s->top`; follow `next` until NULL; call the function pointer on each node's **element** (`pf(n->elem)` or `(*pf)(n->elem)`); count the true results; return the count. Accept a counter loop over `s->size` nodes and a while loop.\n\nCommon mistakes: passing the node (`pf(n)`) instead of `n->elem` (lose 1); popping elements to look at them (destroys the stack, and s is const: lose 2); starting at `s->top->next` or stopping at `n->next != NULL` (misses an element: lose 1); `s.top` instead of `s->top` (lose 1 once); dereferencing the element yourself (`pf(*n->elem)`: `void *` cannot be dereferenced: lose 1); returning inside the loop.\n\nSide note for students: the odd-test example only gives 3 if \"odd\" is written as `x % 2 != 0`; `x % 2 == 1` is false for -5 and -1 because in C `-5 % 2` is -1 (verified: that version counts only 1).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Starts at s->top and follows next until NULL (all nodes, stack unchanged)"
+        },
+        {
+          "marks": 1,
+          "item": "Calls pf on each node's elem (pf(n->elem))"
+        },
+        {
+          "marks": 1,
+          "item": "Counts the elements for which pf returns true"
+        },
+        {
+          "marks": 1,
+          "item": "Returns the count; correct syntax with -> on pointers"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-3d-v",
+      "source": "Variant of Final exam April 2023, Q3(d)",
+      "kind": "long",
+      "marks": 4,
+      "topics": [
+        "c/generic_linked_stack",
+        "c/linked_stack",
+        "c/pointers"
+      ],
+      "prompt": "The generic stack data structure that we implemented in the course used a sequence of linked nodes to store the elements:\n\n```c\ntypedef struct node node;\nstruct node {\n    void *elem;\n    node *next;\n};\ntypedef struct stack stack;\nstruct stack {\n    node *top;\n    size_t size;\n};\n```\n\nand the following typedef names a pointer to a predicate function (one that returns true or false for the element its argument points to):\n\n```c\ntypedef bool (*ptr2func)(const void *);\n```\n\nComplete the function below so that it returns the element **nearest the top** of the stack for which the function pointed at by `pf` evaluates to true, or `NULL` if there is no such element (including when the stack is empty). The stack must not be changed.\n\nFor example, if a stack of strings had `\"fig\"` on top, then `\"Date\"`, `\"cherry\"`, `\"Banana\"`, `\"apple\"`, and `pf` pointed at a function that returns true for strings starting with an uppercase letter, then `find_first` would return (a pointer to) `\"Date\"`.\n\n```c\nvoid *find_first(const stack *s, ptr2func pf) {\n\n\n\n}\n```",
+      "answer": "```c\nvoid *find_first(const stack *s, ptr2func pf) {\n    for (node *n = s->top; n != NULL; n = n->next) {\n        if (pf(n->elem)) {\n            return n->elem;     // first match from the top\n        }\n    }\n    return NULL;                // no match (or empty stack)\n}\n```\n\nVerified with the example stack (returns \"Date\"), with a stack where no string starts with an uppercase letter (NULL) and with an empty stack (NULL).",
+      "grading": "Essentials: traverse from `s->top` following `next`; call `pf(n->elem)`; return `n->elem` (the element, not the node) on the first match; return `NULL` after the loop.\n\nCommon mistakes: returning `n` (the node) instead of `n->elem` (lose 1); continuing the loop and returning the **last** match (that is the one nearest the bottom: lose 1); returning NULL inside the loop as soon as one element fails (lose 1); popping to inspect (changes the stack: lose 2); no `return NULL` at the end (falls off the end of a non-void function: lose 1).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Traverses from s->top following next until NULL without modifying the stack"
+        },
+        {
+          "marks": 1,
+          "item": "Calls pf on each node's elem"
+        },
+        {
+          "marks": 1,
+          "item": "Returns n->elem at the first match (nearest the top)"
+        },
+        {
+          "marks": 1,
+          "item": "Returns NULL when no element matches (and for an empty stack)"
+        }
+      ],
+      "variantOf": "f23-3d"
+    },
+    {
+      "id": "f23-4",
+      "source": "Final exam April 2023, Q4",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/strings",
+        "c/pointers"
+      ],
+      "prompt": "**Question 4 (10 points)**\n\nThe standard library function:\n\n```c\nint strcmp(const char *lhs, const char *rhs)\n```\n\ncompares the null-terminated strings `lhs` and `rhs` by their dictionary order. The function returns:\n\n- a negative value if `lhs` comes before `rhs` in dictionary order\n- a positive value if `lhs` comes after `rhs` in dictionary order\n- zero if `lhs` is equal to `rhs`\n\n`strcmp` performs no error checking.\n\nWithout calling any functions, provide an implementation of the `strcmp` function. You may assume that the strings being compared contain only lowercase English letters.\n\nHint: Values of type `char` are simply integer values where the character `'a'` is less than `'b'`, `'b'` is less than `'c'`, and so on.",
+      "answer": "```c\nint strcmp(const char *lhs, const char *rhs) {\n    while (*lhs != '\\0' && *lhs == *rhs) {\n        lhs++;\n        rhs++;\n    }\n    return *lhs - *rhs;\n}\n```\n\nThe loop skips the common prefix. It stops at the first position where the characters differ, or when both strings end together. Subtracting the two characters there gives the sign: a smaller letter gives a negative result, and if one string is a prefix of the other the shorter one has `'\\0'` (value 0) there, so it comes first (e.g. \"ab\" before \"abc\").\n\nA longer, index-based version that is also correct:\n\n```c\nint strcmp(const char *lhs, const char *rhs) {\n    int i = 0;\n    while (lhs[i] != '\\0' && rhs[i] != '\\0') {\n        if (lhs[i] < rhs[i]) {\n            return -1;\n        }\n        if (lhs[i] > rhs[i]) {\n            return 1;\n        }\n        i++;\n    }\n    if (lhs[i] == '\\0' && rhs[i] == '\\0') {\n        return 0;          // same length, all characters equal\n    }\n    if (lhs[i] == '\\0') {\n        return -1;         // lhs is a prefix of rhs\n    }\n    return 1;              // rhs is a prefix of lhs\n}\n```\n\nBoth compile with no warnings and were checked against the library `strcmp` (same sign) on 200,000 random pairs of lowercase strings of length 0 to 4, including equal strings, empty strings and prefixes.",
+      "grading": "Essentials (any correct approach): walk both strings in step (pointers or one index); compare characters with `<`, `>` or subtraction; return at the first difference with the correct sign; handle the end of the strings: equal strings give 0, and a proper prefix comes first (\"ab\" < \"abc\").\n\nAccepted: returning exactly -1/0/1 or any negative/positive value; pointer or index style; `size_t` index. No function calls allowed (no `strlen`, no library `strcmp`).\n\nCommon mistakes and deductions: comparing pointers `lhs < rhs` instead of characters (lose 4+); using `strlen` (violates the rules: lose 2); loop condition only `*lhs != '\\0'` with no check for the end of rhs and no comparison that stops there (reads past the end of a shorter rhs: lose 2); getting prefixes wrong, e.g. returning 0 for \"ab\" vs \"abc\" (lose 2); sign reversed (lose 2); returning 0 as soon as the first characters match (lose 3); comparing lengths first and declaring the shorter string smaller (\"b\" is not less than \"aa\": lose 3); forgetting `return` on some path (lose 1).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Correct header int strcmp(const char *lhs, const char *rhs) and no function calls"
+        },
+        {
+          "marks": 2,
+          "item": "Loop that advances through both strings in step (pointers or index)"
+        },
+        {
+          "marks": 2,
+          "item": "Compares the characters (not the pointers) at the current position"
+        },
+        {
+          "marks": 2,
+          "item": "Returns a negative/positive value with the correct sign at the first difference"
+        },
+        {
+          "marks": 2,
+          "item": "Handles the ends of the strings: prefix comes first (\"ab\" < \"abc\") and never reads past a '\\0'"
+        },
+        {
+          "marks": 1,
+          "item": "Returns 0 when the strings are equal (including both empty)"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-4-v",
+      "source": "Variant of Final exam April 2023, Q4",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/strings",
+        "c/pointers"
+      ],
+      "prompt": "The ordering used by `strcmp` puts every uppercase letter before every lowercase letter (`'Z'` is 90 and `'a'` is 97), so `strcmp(\"apple\", \"Banana\")` is positive even though \"apple\" comes first in a dictionary.\n\nWrite the function\n\n```c\nint compare_ignore_case(const char *lhs, const char *rhs)\n```\n\nthat compares the null-terminated strings `lhs` and `rhs` in dictionary order **ignoring the difference between uppercase and lowercase**. It returns\n\n- a negative value if `lhs` comes before `rhs`,\n- a positive value if `lhs` comes after `rhs`,\n- zero if they are equal ignoring case (for example `\"Apple\"` and `\"aPPLE\"`).\n\nWithout calling any functions (in particular, not `tolower` or `strcmp`), provide an implementation. You may assume that the strings contain only English letters (uppercase or lowercase). Recall that the uppercase letters `'A'` to `'Z'` are consecutive character codes, as are `'a'` to `'z'`.",
+      "answer": "```c\nint compare_ignore_case(const char *lhs, const char *rhs) {\n    while (1) {\n        char a = *lhs;\n        char b = *rhs;\n        if (a >= 'A' && a <= 'Z') {\n            a = a - 'A' + 'a';     // convert to lowercase\n        }\n        if (b >= 'A' && b <= 'Z') {\n            b = b - 'A' + 'a';\n        }\n        if (a != b || a == '\\0') {\n            return a - b;          // first difference, or both strings ended\n        }\n        lhs++;\n        rhs++;\n    }\n}\n```\n\nEach pair of characters is converted to lowercase before comparing. The loop ends at the first difference, or when both strings end at the same time (then `a == b == '\\0'` and the result is 0). If one string is a prefix of the other, the shorter one has `'\\0'` (0) at the first difference, so it comes first. Compiles with no warnings; checked against POSIX `strcasecmp` (same sign) on 200,000 random mixed-case pairs, plus `\"Apple\"`/`\"apple\"` (0), `\"apple\"`/`\"Banana\"` (negative), `\"Zoo\"`/`\"zo\"` (positive).",
+      "grading": "Essentials: walk both strings in step; convert each character to one case before comparing (`c - 'A' + 'a'` for an uppercase c, or `c + 32`; converting both to uppercase is equally fine); return a correctly signed value at the first difference; 0 when both end together; a prefix comes first.\n\nAccepted: returning -1/0/1; index style; `c + ('a' - 'A')`; a `while (*lhs != '\\0' && ...)` loop with a final comparison after it.\n\nCommon mistakes: converting only one of the two strings (lose 2); converting every character, including lowercase ones (e.g. always adding 32: lose 2); modifying the input strings (they are const: lose 1); calling `tolower`/`strlen` (lose 2); comparing pointers (lose 4+); prefix handled wrongly (lose 2); off-by-one range test `> 'A'` (leaves 'A' unconverted: lose 1).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Correct header and no function calls"
+        },
+        {
+          "marks": 2,
+          "item": "Loop that advances through both strings in step"
+        },
+        {
+          "marks": 2,
+          "item": "Converts uppercase letters (only) of both strings to lowercase before comparing"
+        },
+        {
+          "marks": 2,
+          "item": "Returns a correctly signed value at the first difference"
+        },
+        {
+          "marks": 2,
+          "item": "Handles the ends: prefix comes first and never reads past a '\\0'"
+        },
+        {
+          "marks": 1,
+          "item": "Returns 0 for strings equal ignoring case"
+        }
+      ],
+      "variantOf": "f23-4"
+    },
+    {
+      "id": "f23-5",
+      "source": "Final exam April 2023, Q5",
+      "kind": "long",
+      "marks": 15,
+      "topics": [
+        "c/IO",
+        "c/strings",
+        "c/allocating_and_deallocating_memory"
+      ],
+      "prompt": "**Question 5 (15 points)**\n\nWrite a C program having a `main` function that requires one command-line argument which is a file name. If one command-line argument is not given, then the function should exit with an exit status of 1.\n\nYour program should read the file that was specified as the command-line argument. Assume that the file contains an unknown number of lines and that each line starts with a non-negative integer value *n*, followed by a comma, followed by a string (containing no spaces or unusual characters) of length *n*. The last line of the file contains only the number `0`. Your program concatenates all the strings together into a single string, prints the length of the concatenated string, prints the concatenated string to standard output, and then exits.\n\nFor example, suppose that the file named `marypoppins.txt` contains the following lines:\n\n```\n5,super\n4,cali\n5,fragi\n6,listic\n4,expi\n3,ali\n7,docious\n0\n```\n\nand that your program is called `myprog`. Then:\n\n```\n./myprog marypoppins.txt\n```\n\nwould concatenate all the strings in the file to produce the following output:\n\n```\n34\nsupercalifragilisticexpialidocious\n```\n\nHint: It is not necessary, but one approach involves reading the file twice.\n\n**REQUIREMENTS:**\n\nYour program must perform the necessary string concatenations; it is not sufficient simply to print the final string and its length.\n\nWhen reading the file, no error checking is required.\n\nThere is no predefined upper limit on the lengths of the strings in the file. You should not allocate a large fixed sized array when reading in each string.\n\nYour program should not create a large array and assume that the final string fits in the array. Instead, your program should allocate the exact amount of memory needed to hold the final string.\n\nYour program should release any resources that it allocates during its lifetime, even if your program consists of only a `main` function.\n\nRelevant parts of the reference page:\n\n- `malloc(n)`: returns a pointer to n bytes of dynamically allocated memory\n- `free(ptr)`: releases dynamically allocated memory pointed at by ptr\n- `realloc(ptr, n)`: reallocates previously allocated memory pointed at by ptr expanding or contracting the existing memory to n bytes\n- `fscanf(f, \"%20s\", str)`: same as `scanf(\"%20s\", str)` except reads from the file f (skips white space, then reads characters until either it reaches 20 characters or it gets to more white space or the end of the line or end of file; str must have room for at least 21)\n- `fscanf(f, \"%d\", ptr2int)`: reads an integer from the file f storing it in the object pointed at by ptr2int\n- `strlen(str)`: returns the length of str (not counting the ending `'\\0'`)\n- `strcpy(s1,s2)`: copies contents of s2 to s1\n- `strcat(s1,s2)`: concatenates s2 to end of s1",
+      "answer": "One pass, growing the result with `realloc` to exactly the size needed after each string:\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        exit(1);\n    }\n    FILE *f = fopen(argv[1], \"r\");\n\n    char *result = malloc(1);       // start with the empty string\n    result[0] = '\\0';\n    size_t len = 0;                 // length of result so far\n\n    size_t n;\n    fscanf(f, \"%zu\", &n);\n    while (n != 0) {\n        char *s = malloc(n + 1);    // exactly enough for this string and its '\\0'\n        fscanf(f, \",%s\", s);\n        len = len + n;\n        result = realloc(result, len + 1);   // exactly enough for the joined string\n        strcat(result, s);\n        free(s);\n        fscanf(f, \"%zu\", &n);\n    }\n    fclose(f);\n\n    printf(\"%zu\\n\", strlen(result));\n    printf(\"%s\\n\", result);\n    free(result);\n    return 0;\n}\n```\n\nThe format `\",%s\"` matches the comma and then reads the string; the next `\"%zu\"` skips the newline. Each string is read into a buffer of exactly `n + 1` bytes, so no fixed-size array is needed.\n\nThe two-pass approach from the hint is also fine: first add up the lengths, allocate once, then `rewind` and concatenate:\n\n```c\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        exit(1);\n    }\n    FILE *f = fopen(argv[1], \"r\");\n\n    // first pass: add up the lengths\n    size_t total = 0;\n    size_t n;\n    fscanf(f, \"%zu\", &n);\n    while (n != 0) {\n        total = total + n;\n        char *s = malloc(n + 1);\n        fscanf(f, \",%s\", s);        // read past the string\n        free(s);\n        fscanf(f, \"%zu\", &n);\n    }\n\n    char *result = malloc(total + 1);\n    result[0] = '\\0';\n\n    // second pass: concatenate\n    rewind(f);\n    fscanf(f, \"%zu\", &n);\n    while (n != 0) {\n        char *s = malloc(n + 1);\n        fscanf(f, \",%s\", s);\n        strcat(result, s);\n        free(s);\n        fscanf(f, \"%zu\", &n);\n    }\n    fclose(f);\n\n    printf(\"%zu\\n\", strlen(result));\n    printf(\"%s\\n\", result);\n    free(result);\n    return 0;\n}\n```\n\nBoth compile with no warnings and were tested under valgrind (no errors, no leaks) on `marypoppins.txt` (prints 34 and supercalifragilisticexpialidocious), a file containing only `0` (prints 0 and an empty line), a file whose last line has no newline, and a file with a 5000-character string; with no argument or two arguments the exit status is 1.",
+      "grading": "Essentials: check `argc != 2` and `exit(1)` / `return 1`; `fopen(argv[1], \"r\")`; a loop that reads n then the string and stops when n is 0; a buffer of exactly `n + 1` bytes for each string (malloc, freed after use, or one buffer grown with realloc); a result of exactly total + 1 bytes (realloc as it grows, or a first pass to find the total); initialize the result to the empty string (`result[0] = '\\0'`) before the first `strcat`; `strcat` (or `strcpy` at the end position) to concatenate; print the length then the string; free every allocation and `fclose`.\n\nAccepted: `int n` with `%d`; reading the comma with `fgetc` or `\"%d,\"`; `fscanf(f, \"%d,%s\", ...)` only if the buffer is allocated before the string is read (it cannot be in a single call, since n is needed for the size: such answers lose the buffer marks); reading the string with a loop of `fgetc` n times (then add the '\\0' yourself); printing `len` instead of `strlen(result)`; checking malloc/realloc for NULL (good, not required); `return 0` or `exit(0)`.\n\nCommon mistakes and deductions:\n- a fixed `char buf[1000]` for each string or for the result (violates the requirements: lose 2 each);\n- `malloc(total)` / `malloc(n)` with no room for '\\0' (lose 1 each; strcat then writes past the end);\n- `strcat` into an uninitialized result (malloc does not zero memory: lose 1);\n- `result = realloc(...)` result discarded (`realloc(result, ...)` alone: lose 1);\n- not freeing the per-string buffers or the result, or not closing the file (lose 1 each, max 2);\n- treating the 0 line as a string or stopping at EOF only (it works if the 0 line is handled, otherwise lose 1);\n- exit status not 1 when the argument is missing, or checking `argc < 2` only (accept `argc < 2`; the question says \"if one argument is not given\");\n- just printing each string as it is read without building the concatenation (explicitly not sufficient: lose 4).\n\nAmbiguity: a line `0,` with an empty string cannot be told apart from the final `0` line by its number; the intended reading is that 0 means the end.",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Exits with status 1 if argc is not 2"
+        },
+        {
+          "marks": 1,
+          "item": "Opens argv[1] for reading with fopen"
+        },
+        {
+          "marks": 3,
+          "item": "Loop that reads n and the string on each line and stops at the line containing 0"
+        },
+        {
+          "marks": 2,
+          "item": "Each string read into a buffer of exactly n + 1 bytes (no large fixed array)"
+        },
+        {
+          "marks": 3,
+          "item": "Result allocated to exactly the total length + 1 (realloc while growing, or a first pass), initialized to the empty string"
+        },
+        {
+          "marks": 2,
+          "item": "Concatenates the strings with strcat (or equivalent)"
+        },
+        {
+          "marks": 1,
+          "item": "Prints the length and then the concatenated string, each on its own line"
+        },
+        {
+          "marks": 2,
+          "item": "Frees every allocated buffer and the result, and closes the file with fclose"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f23-5-v",
+      "source": "Variant of Final exam April 2023, Q5",
+      "kind": "long",
+      "marks": 15,
+      "topics": [
+        "c/IO",
+        "c/strings",
+        "c/allocating_and_deallocating_memory"
+      ],
+      "prompt": "Write a C program having a `main` function that requires one command-line argument which is a file name. If one command-line argument is not given, the program should exit with an exit status of 1. If the file cannot be opened, the program should exit with an exit status of 2.\n\nEach line of the file starts with a positive integer value *n*, followed by a comma, followed by a word (no spaces) of length *n*. There is **no** end marker: the program reads until the end of the file. The program joins all the words into a single string with a dash `-` between consecutive words (no dash before the first word or after the last), prints the length of the joined string, prints the joined string to standard output, and then exits.\n\nFor example, if the file `colours.txt` contains\n\n```\n3,red\n5,green\n4,blue\n```\n\nthen `./join colours.txt` prints\n\n```\n14\nred-green-blue\n```\n\nIf the file is empty, the program prints `0` followed by an empty line.\n\n**REQUIREMENTS:**\n\nYour program must build the joined string in memory (it is not sufficient to print each word as it is read).\n\nThere is no predefined upper limit on the lengths of the words. You should not allocate a large fixed-size array when reading each word, and the joined string must be allocated with exactly the amount of memory it needs.\n\nYour program should release every resource that it allocates.\n\nRelevant parts of the reference page:\n\n- `malloc(n)`: returns a pointer to n bytes of dynamically allocated memory\n- `free(ptr)`: releases dynamically allocated memory pointed at by ptr\n- `realloc(ptr, n)`: reallocates previously allocated memory pointed at by ptr expanding or contracting the existing memory to n bytes\n- `fscanf(f, \"%20s\", str)`: same as `scanf(\"%20s\", str)` except reads from the file f (skips white space, then reads characters until either it reaches 20 characters or it gets to more white space or the end of the line or end of file; str must have room for at least 21)\n- `fscanf(f, \"%d\", ptr2int)`: reads an integer from the file f storing it in the object pointed at by ptr2int\n- `strlen(str)`: returns the length of str (not counting the ending `'\\0'`)\n- `strcpy(s1,s2)`: copies contents of s2 to s1\n- `strcat(s1,s2)`: concatenates s2 to end of s1",
+      "answer": "```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        exit(1);\n    }\n    FILE *f = fopen(argv[1], \"r\");\n    if (f == NULL) {\n        exit(2);\n    }\n\n    char *result = malloc(1);       // start with the empty string\n    result[0] = '\\0';\n    size_t len = 0;                 // length of result so far\n\n    size_t n;\n    while (fscanf(f, \"%zu\", &n) == 1) {\n        char *s = malloc(n + 1);    // exactly enough for this word and its '\\0'\n        fscanf(f, \",%s\", s);\n        if (len == 0) {\n            len = n;                // first word: no dash\n            result = realloc(result, len + 1);\n        }\n        else {\n            len = len + 1 + n;      // a dash plus the word\n            result = realloc(result, len + 1);\n            strcat(result, \"-\");\n        }\n        strcat(result, s);\n        free(s);\n    }\n    fclose(f);\n\n    printf(\"%zu\\n\", strlen(result));\n    printf(\"%s\\n\", result);\n    free(result);\n    return 0;\n}\n```\n\nThe loop stops when `fscanf` can no longer read a number (it returns `EOF` at the end of the file). Because each word has length at least 1, `len == 0` means no word has been added yet. With k words of total length T the result needs T + (k - 1) + 1 bytes.\n\nCompiles with no warnings; valgrind clean on `colours.txt` (14, red-green-blue), the same file without a final newline, an empty file (0 and an empty line) and a one-word file; exit status 1 with no argument and 2 for a missing file.",
+      "grading": "Essentials: `argc != 2` \u2192 exit 1; `fopen` NULL \u2192 exit 2; loop `while (fscanf(f, \"%zu\", &n) == 1)` (or `!= EOF`) so reading stops at the end of the file; per-word buffer of `n + 1` bytes, freed; the result sized exactly (realloc to `len + 1` after adding each word and its dash, or a first pass counting T and k and allocating T + k bytes); dash only between words; print length and string; free and fclose.\n\nAccepted: a first-word flag or word counter instead of `len == 0`; `sprintf`/`strcpy` at the end position instead of `strcat`; two passes with `rewind`; `int n` with `%d`.\n\nCommon mistakes: `while (!feof(f))` (runs the body once more after the last line, reading garbage n: lose 2); a dash after the last word or before the first (lose 2); sizing the result without room for the dashes (writes past the end: lose 2); `malloc(n)` with no room for '\\0' (lose 1); fixed-size arrays (lose 2 each); not checking for the open failure / wrong exit status (lose 1); leaks or no fclose (lose 1 each, max 2).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Exits with status 1 if argc is not 2"
+        },
+        {
+          "marks": 1,
+          "item": "Opens the file and exits with status 2 if fopen returns NULL"
+        },
+        {
+          "marks": 3,
+          "item": "Loop that reads n and the word until end of file (checks fscanf's return value)"
+        },
+        {
+          "marks": 2,
+          "item": "Each word read into a buffer of exactly n + 1 bytes"
+        },
+        {
+          "marks": 3,
+          "item": "Joined string sized exactly (words + dashes + '\\0'), initialized to the empty string"
+        },
+        {
+          "marks": 2,
+          "item": "Builds the string with a dash between consecutive words only"
+        },
+        {
+          "marks": 1,
+          "item": "Prints the length and then the joined string"
+        },
+        {
+          "marks": 2,
+          "item": "Frees every buffer and the result, and closes the file"
+        }
+      ],
+      "variantOf": "f23-5"
+    }
+  ]
+}

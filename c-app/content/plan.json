@@ -242,13 +242,17 @@
    "day": 17,
    "date": "2026-12-07",
    "kind": "practice",
-   "title": "Past-exam practice, part 1"
+   "title": "Past-exam practice: April 2023 and April 2022",
+   "goal": "Prof. Ma's two most recent finals, closest to what you'll write: every C question, marked by Claude.",
+   "practiceDesc": "On the practice page, choose the April 2023 and April 2022 papers. Do every original question on paper first, then type it in for marking; do a question's variant only if you lost marks on it."
   },
   {
    "day": 18,
    "date": "2026-12-08",
    "kind": "practice",
-   "title": "Past-exam practice, part 2"
+   "title": "Past-exam practice: 2014 to 2019 finals",
+   "goal": "The older finals on Prof. Ma's list (2019, 2018, 2017, 2016, 2015, 2014), then redo anything you missed yesterday.",
+   "practiceDesc": "Choose the 2019, 2018, 2017, 2016, 2015 and 2014 papers. Originals first; variants of anything you miss. Finish by redoing yesterday's missed questions."
   },
   {
    "day": 19,

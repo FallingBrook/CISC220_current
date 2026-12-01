@@ -56,9 +56,11 @@ Compile `sin.c` and `sumones.c` with `-lm` **after** the source file (`gcc -o si
 
 ## Past-exam practice
 
-`content/practice/` holds the C questions Prof. Ma lists as relevant from the papers available here (2014F Q3, Q4,
-Q6, Q7; 2015F Q4, Q6; 2016F Q3, Q4, Q5; April 2022 Q2–Q6), each followed by a close variant: 50 questions. Papers
-on his list that aren't in the repo yet: 2016F2, 2017F, 2018F, 2019F, April 2023.
+`content/practice/` holds every C question Prof. Ma lists as relevant this term, each followed by a variant:
+122 questions (61 originals) from the 2014–2019 finals and the April 2022 and 2023 finals. The papers and his list
+and clarifications are in `bash/Bash-Past-Tests/` (see `NOTES.md`). Bash questions on his list (2017 Q1 and Q2,
+2018 Q1, 2019 Q2) are left out because this term's final is C only. The second 2016 paper (2016F2: 1B, 5B, 6B, 8B,
+9B) is still to be added. Day 17 practises the April 2023 and 2022 papers; Day 18 the older ones.
 
 ## For maintainers
 
