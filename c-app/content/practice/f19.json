@@ -1,0 +1,227 @@
+{
+  "sourceId": "f19",
+  "source": "Final exam December 2019",
+  "questions": [
+    {
+      "id": "f19-3",
+      "source": "Final exam December 2019, Q3",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/arrays",
+        "c/pointers",
+        "c/allocating_and_deallocating_memory",
+        "c/floats"
+      ],
+      "prompt": "**Question 3 (10 points): Arrays and Heap Use**\n\nWrite a function called `addArrays` that takes three parameters: two arrays of floats and an integer. The integer should be the length of the arrays – meaning that the arrays should be of the same size, although there's no way your function can check this. Your function must create a new array of integers of the same size on the heap and return a pointer to the beginning of the array. Each element of this new array must be the sum of the corresponding elements of the two parameter arrays.\n\nFor example:\n\n```c\nfloat one[] = {1,2,3};\nfloat two[] = {4,5,9};\nfloat *three = addArrays(one, two, 3);\n```\n\nAfter the call in the third line, the variable `three` should be the address of a new array on the heap containing the three floating-point numbers 5, 7 and 12.\n\n(Exam instructions: you don't need to bother with `#include`s; you may use any C library functions.)\n\n*Professor's clarification:* Q3 refers to creating arrays on the heap; this simply means use `malloc` or `calloc` to allocate the array.\n\n*Note:* the paper says \"a new array of integers\", but the example stores the result in a `float *` and expects floating-point sums, so the new array should be an array of `float`.",
+      "answer": "```c\nfloat *addArrays(float a[], float b[], int n) {\n    float *sum = malloc(n * sizeof(float));\n    if (sum == NULL) {\n        return NULL;                 // out of memory\n    }\n    for (int i = 0; i < n; i++) {\n        sum[i] = a[i] + b[i];\n    }\n    return sum;\n}\n```\n\n`calloc(n, sizeof(float))` instead of `malloc` is equally good. The caller is responsible for calling `free(three)` when done. Tested with the example from the paper (prints 5, 7, 12) and with `n == 0`; valgrind reports no errors or leaks.",
+      "grading": "Essentials: return type `float *`; parameters two float arrays (`float a[]` or `float *a`, `const` optional) and an int length (`size_t` also fine); allocate `n * sizeof(float)` bytes with `malloc` (or `calloc(n, sizeof(float))`); loop over all n elements storing `a[i] + b[i]`; return the pointer.\n\nThe paper is internally inconsistent: it says \"a new array of integers\" but the example uses `float *three` and expects floats (5, 7, 12). Accept an answer that follows the example (`float`). If a student builds an `int` array consistently and explains the reading, deduct at most 1 (the example's `float *three = addArrays(...)` would then mix pointer types).\n\nChecking `malloc`'s result for NULL is good practice; don't deduct if missing (the paper doesn't ask for it).\n\nCommon mistakes: declaring a local array `float sum[n];` and returning it (dangling pointer to the stack: lose 4 — this is exactly what the question tests); `malloc(n)` without `sizeof(float)` (allocates too few bytes: lose 2); `malloc(sizeof(sum))` / `sizeof(float *)` instead of `n * sizeof(float)` (lose 2); off-by-one loop `i <= n` (lose 1); returning `*sum` or `&sum` (lose 2); calling `free` on the new array before returning it (lose 3).",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "Correct header: returns float *, takes two float arrays and an int length"
+        },
+        {
+          "marks": 3,
+          "item": "Allocates the new array on the heap with malloc/calloc using n * sizeof(float) (not a local array)"
+        },
+        {
+          "marks": 3,
+          "item": "Loop over exactly n elements storing a[i] + b[i] in the new array"
+        },
+        {
+          "marks": 2,
+          "item": "Returns the pointer to the heap array (not freed, not a local)"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f19-3-v",
+      "source": "Variant of Final exam December 2019, Q3",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/arrays",
+        "c/pointers",
+        "c/allocating_and_deallocating_memory"
+      ],
+      "prompt": "Write a function called `interleave` that takes three parameters: two arrays of `int` and a `size_t` that is the length of each of the two arrays (both arrays have the same length, although your function can't check this). Your function must create a new array of `int` on the heap that is **twice** as long, fill it by alternating elements from the two arrays (first element of the first array, first element of the second, second element of the first, second element of the second, and so on), and return a pointer to the beginning of the new array. The two parameter arrays must not be changed.\n\nFor example:\n\n```c\nint odds[] = {1, 3, 5, 7};\nint evens[] = {2, 4, 6, 8};\nint *both = interleave(odds, evens, 4);\n```\n\nAfter the call in the third line, `both` should be the address of a new array on the heap containing the eight values 1, 2, 3, 4, 5, 6, 7, 8.\n\nIf the heap space cannot be allocated, your function should return `NULL`.",
+      "answer": "```c\nint *interleave(const int *a, const int *b, size_t n) {\n    int *result = malloc(2 * n * sizeof(int));\n    if (result == NULL) {\n        return NULL;                 // out of memory\n    }\n    for (size_t i = 0; i < n; i++) {\n        result[2 * i] = a[i];\n        result[2 * i + 1] = b[i];\n    }\n    return result;\n}\n```\n\nAn equivalent loop uses a second index: `size_t j = 0; ... result[j++] = a[i]; result[j++] = b[i];`. The caller must `free(both)` when done. Tested with the example (prints 1 2 3 4 5 6 7 8); valgrind clean.",
+      "grading": "Essentials: return type `int *`; parameters `const int *a`/`int a[]`, same for b, and a length; allocate `2 * n * sizeof(int)` with `malloc` (or `calloc(2 * n, sizeof(int))`); check for NULL and return NULL; fill positions `2*i` and `2*i + 1` (or use a running second index); return the pointer.\n\nCommon mistakes: allocating only `n * sizeof(int)` (writes past the end of the block: lose 3); returning a local array `int result[2*n];` (dangling pointer: lose 4); wrong index arithmetic such as `result[i]` and `result[i+1]` (overwrites values: lose 2); forgetting the NULL check (lose 1, since the question asks for it); freeing the result before returning it (lose 3).",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "Correct header: returns int *, two int array parameters and a length"
+        },
+        {
+          "marks": 3,
+          "item": "Allocates 2 * n * sizeof(int) on the heap; returns NULL if allocation fails"
+        },
+        {
+          "marks": 3,
+          "item": "Correct alternating placement: a[i] at 2*i and b[i] at 2*i+1 for all i < n"
+        },
+        {
+          "marks": 2,
+          "item": "Returns the pointer to the heap array; parameter arrays unchanged"
+        }
+      ],
+      "variantOf": "f19-3"
+    },
+    {
+      "id": "f19-4",
+      "source": "Final exam December 2019, Q4",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/struct",
+        "c/pointers",
+        "c/allocating_and_deallocating_memory"
+      ],
+      "prompt": "**Question 4 (10 points): Structs and Pointers**\n\nIn class we discussed an example of a linked list of integers implemented with C structs, using these definitions:\n\n```c\nstruct ListNode {\n    int value;\n    struct ListNode *next;\n};\n\ntypedef struct ListNode *ListPtr;\n```\n\nThe `next` attribute in the last node of the list will always have the value `NULL`, to show that there is no next node after it.\n\nWrite a function called `deleteLast` with this header:\n\n```c\nListPtr deleteLast(ListPtr *list);\n```\n\nThe parameter will be a pointer to the first node in a linked list, or NULL for an empty list. The return value must be a pointer to the first node in the modified list – which in most cases will be the same as the first node of the original list. However, if the list had exactly one element the list will be empty after the deletion and in that case the return value of `deleteLast` should be NULL.\n\nIf the list was already empty, the function should print an error message and return NULL.",
+      "answer": "```c\nListPtr deleteLast(ListPtr *list) {\n    if (*list == NULL) {                       // empty list\n        fprintf(stderr, \"error: deleteLast on an empty list\\n\");\n        return NULL;\n    }\n    if ((*list)->next == NULL) {               // exactly one node\n        free(*list);\n        *list = NULL;\n        return NULL;\n    }\n    // find the second-to-last node\n    ListPtr curr = *list;\n    while (curr->next->next != NULL) {\n        curr = curr->next;\n    }\n    free(curr->next);                          // free the last node\n    curr->next = NULL;                         // curr is the new last node\n    return *list;\n}\n```\n\nHere `list` is the address of the caller's head pointer, so `*list` is the first node. In the one-node case the function also sets the caller's head pointer to NULL. Called as `deleteLast(&head)`. Tested on lists of 4, 3, 2, 1 and 0 nodes; valgrind shows no leaks or invalid reads.",
+      "grading": "Essentials: handle the empty list (print an error, return NULL) before dereferencing; handle the one-node list (free the node, return NULL, ideally also set `*list = NULL`); otherwise walk to the second-to-last node (`while (curr->next->next != NULL)`), `free` its `next`, set its `next` to NULL, and return the first node.\n\nThe paper's wording is ambiguous: the header's parameter is `ListPtr *` (a pointer to the head pointer) but the text says \"a pointer to the first node\". Accept either reading if used consistently: with `ListPtr *list`, `*list` is the head (answer above); a student who treats the parameter as the head itself (writing `ListPtr list` or using `list->next` directly) should lose at most 1 for not matching the header. With the `ListPtr *` reading, setting `*list = NULL` in the one-node case is good but don't deduct if missing as long as NULL is returned.\n\nFreeing the deleted node: the paper doesn't say so explicitly, but deleting a node should release its memory; deduct 1 for no `free`.\n\nCommon mistakes: walking to the *last* node and setting it to NULL (`curr = NULL;` changes only the local variable — the previous node still points to the freed node: lose 3); dereferencing `curr->next->next` without first handling the one-node case (crash: lose 2); returning the deleted node or the second-to-last node instead of the first node (lose 2); not printing an error for an empty list (lose 1).",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "Empty list: prints an error message and returns NULL without dereferencing"
+        },
+        {
+          "marks": 2,
+          "item": "One-node list: frees the node and returns NULL (head pointer becomes NULL)"
+        },
+        {
+          "marks": 3,
+          "item": "Correctly finds the second-to-last node by traversing the list"
+        },
+        {
+          "marks": 2,
+          "item": "Sets the new last node's next to NULL and frees the deleted node"
+        },
+        {
+          "marks": 1,
+          "item": "Returns a pointer to the first node of the modified list"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f19-4-v",
+      "source": "Variant of Final exam December 2019, Q4",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/struct",
+        "c/pointers",
+        "c/allocating_and_deallocating_memory"
+      ],
+      "prompt": "A weather station stores its temperature readings in a linked list using these definitions:\n\n```c\nstruct Reading {\n    double temp;\n    struct Reading *link;\n};\n\ntypedef struct Reading *ReadingList;\n```\n\nThe `link` field in the last node of the list is always `NULL`.\n\nWrite a function called `deleteSecondLast` with this header:\n\n```c\nReadingList deleteSecondLast(ReadingList *list);\n```\n\nThe parameter is the address of the caller's pointer to the first node of the list (that pointer is NULL for an empty list). The function must remove the **second-to-last** node from the list and free its memory. The return value must be a pointer to the first node of the modified list. Note that if the list has exactly two nodes, the first node is the one removed, so the list's first node changes: in that case the function must also update the caller's pointer (`*list`) so that it points to the new first node.\n\nIf the list has fewer than two nodes, the function should print an error message to `stderr`, leave the list unchanged and return a pointer to its first node (NULL if the list is empty).\n\nFor example, if `readings` is the list `[1.5, 2.5, 3.5, 4.5]`, then after `deleteSecondLast(&readings)` it is `[1.5, 2.5, 4.5]`; two more calls give `[1.5, 4.5]` and then `[4.5]`, and a fourth call prints an error and leaves `[4.5]` alone.",
+      "answer": "```c\nReadingList deleteSecondLast(ReadingList *list) {\n    if (*list == NULL || (*list)->link == NULL) {   // fewer than two nodes\n        fprintf(stderr, \"error: list has fewer than two readings\\n\");\n        return *list;\n    }\n    if ((*list)->link->link == NULL) {             // exactly two nodes\n        ReadingList old = *list;\n        *list = old->link;                         // second node becomes first\n        free(old);\n        return *list;\n    }\n    // find the node two before the end\n    ReadingList curr = *list;\n    while (curr->link->link->link != NULL) {\n        curr = curr->link;\n    }\n    ReadingList doomed = curr->link;               // second-to-last node\n    curr->link = doomed->link;                     // skip over it\n    free(doomed);\n    return *list;\n}\n```\n\nTested with the example in the question (4, 3, 2 and 1 nodes) and an empty list; valgrind reports no leaks or invalid accesses.",
+      "grading": "Essentials: check for fewer than two nodes first (`*list == NULL || (*list)->link == NULL`), print the error, return `*list` unchanged; handle the two-node case by making `*list` point to the second node and freeing the old first node; otherwise stop at the node *before* the second-to-last (`curr->link->link->link == NULL`), save the node to delete, relink `curr->link = doomed->link`, free it; return `*list`.\n\nAlternative: a trailing \"previous\" pointer walk (prev/curr) is fine, as is a pointer-to-pointer walk (`ReadingList *pp = list; while ((*pp)->link->link != NULL) pp = &(*pp)->link; ...`) which removes the special two-node case.\n\nCommon mistakes: forgetting the two-node case so the first node is never removed or the caller's pointer still points at freed memory (lose 3); removing the last node instead of the second-to-last (lose 3); reading `doomed->link` after `free(doomed)` (lose 2); not freeing the removed node (lose 1); dereferencing `->link->link` before checking the list has two nodes (lose 2).",
+      "rubric": [
+        {
+          "marks": 2,
+          "item": "Fewer than two nodes: error to stderr, list unchanged, returns *list"
+        },
+        {
+          "marks": 3,
+          "item": "Two-node case: updates *list to the second node and frees the old first node"
+        },
+        {
+          "marks": 3,
+          "item": "General case: finds the node before the second-to-last and relinks around it"
+        },
+        {
+          "marks": 1,
+          "item": "Frees the removed node without using it afterwards"
+        },
+        {
+          "marks": 1,
+          "item": "Returns a pointer to the first node of the modified list"
+        }
+      ],
+      "variantOf": "f19-4"
+    },
+    {
+      "id": "f19-5",
+      "source": "Final exam December 2019, Q5",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/IO",
+        "c/integers"
+      ],
+      "prompt": "**Question 5 (10 points): C Programming**\n\nWrite a complete C program that will prompt the user for a positive integer, read an integer, and print all the multiples of 7 that are less than or equal to the integer. If the user enters something that isn't a positive integer, the program should print an error message and exit immediately with a non-zero exit status. Note that if the user enters a number between 1 and 6 it's not an error but the program will print nothing.\n\nHere's a transcript of three runs of my solution:\n\n```\nquiz2:242: cquestion\nenter a positive integer: 28\n7\n14\n21\n28\nquiz2:243: echo $?\n0\nquiz2:244: cquestion\nenter a positive integer: abc\nerror: not an integer\nquiz2:245: echo $?\n1\nquiz2:246: cquestion\nenter a positive integer: -2\nerror: not a positive integer\nquiz2:247: echo $?\n1\nquiz2:248:\n```\n\nWrite your program in your answer book. Please note that we're asking for a complete program, not just a single function.\n\n(Exam instructions: you don't need to bother with `#include`s; you may use any C library functions.)",
+      "answer": "```c\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    printf(\"enter a positive integer: \");\n    if (scanf(\"%d\", &n) != 1) {\n        printf(\"error: not an integer\\n\");\n        exit(1);\n    }\n    if (n <= 0) {\n        printf(\"error: not a positive integer\\n\");\n        exit(1);\n    }\n    for (int m = 7; m <= n; m += 7) {\n        printf(\"%d\\n\", m);\n    }\n    return 0;\n}\n```\n\nTested with the inputs 28, abc, -2, 0, 6, 7 and 30; the output and exit statuses match the transcript.",
+      "grading": "Essentials: a complete program with `main`; print the prompt; read with `scanf(\"%d\", &n)` and check that it returned 1 (otherwise \"not an integer\", non-zero exit); check `n <= 0` (0 is not positive) and exit with a non-zero status; loop printing 7, 14, ... up to and including n, one per line; return 0 / exit successfully.\n\nAcceptable alternatives: `for (i = 1; i <= n; i++) if (i % 7 == 0) printf(...)`; reading a line with `fgets` and converting with `strtol`/`atoi` (but `atoi` alone can't tell \"abc\" from 0 — with `atoi`, \"abc\" gives 0, which would be reported as \"not a positive integer\"; deduct 1 at most since it still exits with an error); `return 1` instead of `exit(1)`; error messages on stderr. Input like `12abc` is accepted as 12 by `scanf`; don't require handling it.\n\nCommon mistakes: not checking `scanf`'s return value, so \"abc\" leaves `n` uninitialised (lose 2); `n < 0` instead of `n <= 0` (0 accepted: lose 1); loop condition `m < n` (misses n itself when n is a multiple of 7: lose 1); exiting with status 0 on errors (lose 1); passing `n` instead of `&n` to `scanf` (lose 2); writing only a function rather than a complete program (lose 1).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Complete program with main; prints the prompt"
+        },
+        {
+          "marks": 2,
+          "item": "Reads an integer with scanf (or equivalent) and checks the conversion succeeded"
+        },
+        {
+          "marks": 2,
+          "item": "Non-integer input: error message and exit with a non-zero status"
+        },
+        {
+          "marks": 2,
+          "item": "Zero or negative input: error message and exit with a non-zero status"
+        },
+        {
+          "marks": 2,
+          "item": "Prints every multiple of 7 from 7 up to and including n, one per line (nothing for 1-6)"
+        },
+        {
+          "marks": 1,
+          "item": "Exits with status 0 on success"
+        }
+      ],
+      "variantOf": null
+    },
+    {
+      "id": "f19-5-v",
+      "source": "Variant of Final exam December 2019, Q5",
+      "kind": "long",
+      "marks": 10,
+      "topics": [
+        "c/IO",
+        "c/integers"
+      ],
+      "prompt": "Write a complete C program that prompts the user for a number from 1 to 1000, reads an integer, and prints all the divisors of that number in increasing order on one line, separated by spaces. If the user enters something that isn't an integer, the program should print an error message and exit immediately with exit status 1. If the user enters an integer that is outside the range 1 to 1000, the program should print a different error message and exit immediately with exit status 2.\n\nHere's a transcript of four runs of a solution called `divisors`:\n\n```\n$ divisors\nenter a number from 1 to 1000: 12\n1 2 3 4 6 12\n$ echo $?\n0\n$ divisors\nenter a number from 1 to 1000: twelve\nerror: not an integer\n$ echo $?\n1\n$ divisors\nenter a number from 1 to 1000: 1001\nerror: out of range\n$ echo $?\n2\n$ divisors\nenter a number from 1 to 1000: 13\n1 13\n$\n```\n\nWrite a complete program, not just a single function.",
+      "answer": "```c\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    printf(\"enter a number from 1 to 1000: \");\n    if (scanf(\"%d\", &n) != 1) {\n        printf(\"error: not an integer\\n\");\n        exit(1);\n    }\n    if (n < 1 || n > 1000) {\n        printf(\"error: out of range\\n\");\n        exit(2);\n    }\n    for (int d = 1; d <= n; d++) {\n        if (n % d == 0) {\n            printf(\"%d \", d);\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```\n\nTested with 12, abc, 0, 1001, 1, 1000 and 13; output and exit statuses match the transcript.",
+      "grading": "Essentials: complete program; prompt; `scanf(\"%d\", &n)` with its return value checked (not 1 → \"not an integer\", exit 1); range check `n < 1 || n > 1000` (exit 2, a different message); loop `d` from 1 to n inclusive printing `d` when `n % d == 0`; a newline at the end; exit 0.\n\nA trailing space after the last divisor is fine. Looping only to n/2 and then printing n separately is fine. Error messages may go to stdout or stderr; exact wording doesn't matter, but the two errors must be distinguishable and the exit statuses must be 1 and 2.\n\nCommon mistakes: not checking `scanf`'s return value (lose 2); using the same exit status for both errors (lose 1); off-by-one range checks such as accepting 0 or rejecting 1000 (lose 1); starting the loop at 0 (`n % 0` is division by zero: lose 2); loop `d < n` so n itself is missing (lose 1); `n / d == 0` instead of `n % d == 0` (lose 2).",
+      "rubric": [
+        {
+          "marks": 1,
+          "item": "Complete program with main; prints the prompt"
+        },
+        {
+          "marks": 2,
+          "item": "Reads with scanf (or equivalent) and checks the conversion; non-integer gives an error and exit status 1"
+        },
+        {
+          "marks": 2,
+          "item": "Out-of-range input (below 1 or above 1000) gives a different error and exit status 2"
+        },
+        {
+          "marks": 3,
+          "item": "Loops d = 1..n inclusive and prints exactly the divisors (n % d == 0) in increasing order"
+        },
+        {
+          "marks": 1,
+          "item": "Divisors on one line separated by spaces, ending with a newline"
+        },
+        {
+          "marks": 1,
+          "item": "Exits with status 0 on success"
+        }
+      ],
+      "variantOf": "f19-5"
+    }
+  ]
+}
