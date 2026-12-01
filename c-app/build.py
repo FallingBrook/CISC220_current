@@ -67,12 +67,14 @@ def build_days(plan):
             tids = [t["id"] for t in lessons[e["lesson"]]["topics"]]
         else:
             tids = e.get("topics", [])
+        extra = e.get("extra", [])  # optional topics: listed on the day, but no cards, quiz or writing from them
         if not tids:
             continue
-        for t in tids:
+        for t in tids + extra:
             last_day_of[topic_lesson[t]] = e["day"]
         src = [lessons[topic_lesson[t]] for t in tids]
-        topics = [dict(next(x for x in lessons[topic_lesson[t]]["topics"] if x["id"] == t), lesson=topic_lesson[t]) for t in tids]
+        topics = [dict(next(x for x in lessons[topic_lesson[t]]["topics"] if x["id"] == t), lesson=topic_lesson[t],
+                       **({"extra": True} if t in extra else {})) for t in tids + extra]
         want = set(tids)
         pick = lambda key: [x for d in {id(d): d for d in src}.values() for x in d.get(key, []) if x["topic"] in want]
         one = "lesson" in e

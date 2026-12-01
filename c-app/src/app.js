@@ -85,6 +85,8 @@
 
   // ---------------------------------------------------------------- the plan
   const planOf = (n) => PLAN[n - 1] || { kind: "learn", title: "Day " + n };
+  const coreTopics = (d) => (d ? d.topics.filter((t) => !t.extra) : []);
+  const extraTopics = (d) => (d ? d.topics.filter((t) => t.extra) : []);
   const A4_DAYS = { 3: "concat2.c", 4: "sin.c", 5: "sumones.c" };
   function dayTitle(n) { return (dayData[n] && dayData[n].title) || planOf(n).title; }
   function dayGoal(n) {
@@ -104,11 +106,11 @@
     const steps = [];
     const p = planOf(n);
     const d = dayData[n];
-    const nt = d ? d.topics.length : 0;
+    const nt = coreTopics(d).length;
     if (p.kind === "learn") {
       if (n > 1) steps.push({ key: "review", title: "Warm-up: spaced review", mins: 10, href: "review",
         desc: "Cards and questions due from earlier days. Recalling yesterday's material first is what makes it stick." });
-      steps.push({ key: "learn", title: d ? "Learn: " + nt + " short lesson" + (nt === 1 ? "" : "s") : "Lessons coming soon", mins: d ? Math.max(25, nt * 9) : 25, href: null, topics: !!d,
+      steps.push({ key: "learn", title: d ? "Learn: " + nt + " short lesson" + (nt === 1 ? "" : "s") : "Lessons coming soon", mins: d ? Math.max(25, nt * 9) : 25, href: null, topics: d ? coreTopics(d) : null,
         desc: "Read actively: answer every orange Check box before you reveal it, and do the green steps at your keyboard." });
       if (d) {
         steps.push({ key: "cards", title: "Flashcards", mins: 8, href: "cards-" + n, desc: "One pass through today's cards. Rate yourself honestly; misses come back sooner." });
@@ -118,6 +120,8 @@
         if (d.labs && d.labs.length) steps.push({ key: "drills", title: "Lab: compile and test", mins: 15, href: "lab-" + n, optional: true,
           desc: "Small programs you write, compile and test with the checker. Optional on busy days." });
       }
+      if (d && extraTopics(d).length) steps.push({ key: "extras", title: "Optional extras: " + extraTopics(d).length + " more lesson" + (extraTopics(d).length === 1 ? "" : "s"), mins: 0, href: null, optional: true, topics: extraTopics(d),
+        desc: "Less likely on the final, so the plan skips them. Read them only if you have spare time; they have no cards or quiz questions." });
       if (A4_DAYS[n]) steps.push({ key: "a4", title: "Assignment 4: write " + A4_DAYS[n], mins: 30, href: "a4",
         desc: "Today's lessons cover everything " + A4_DAYS[n] + " needs. Follow the plan in the last lesson, then check your file with the A4 checker." });
       if (p.assignment) steps.push({ key: "assign", title: p.assignment.title, mins: p.assignment.mins || 60, href: null, desc: p.assignment.desc });
@@ -146,7 +150,8 @@
   function autoDone(n, key) {
     const d = dayData[n];
     switch (key) {
-      case "learn": return !!d && d.topics.every((t) => S.topicsDone[t.id]);
+      case "learn": return !!d && coreTopics(d).every((t) => S.topicsDone[t.id]);
+      case "extras": return !!d && extraTopics(d).every((t) => S.topicsDone[t.id]);
       case "cards": return !!d && d.flashcards.length > 0 && d.flashcards.every((c) => S.srs[c.id]);
       case "quiz": return !!S.quizRuns["d" + n];
       case "write": return !!d && d.write.length > 0 && d.write.every((w) => S.write[w.id]);
@@ -426,14 +431,14 @@
   function stepRow(n, s) {
     const done = stepDone(n, s.key);
     let extra = "";
-    if (s.topics && dayData[n]) {
-      extra = '<div class="topiclist">' + dayData[n].topics.map((t) =>
+    if (s.topics && s.topics.length) {
+      extra = '<div class="topiclist">' + s.topics.map((t) =>
         '<a href="#topic-' + esc(t.id) + '" class="' + (S.topicsDone[t.id] ? "done" : "") + '"><span>' + esc(t.title) + ' <span class="muted small">· Lesson ' + t.lesson + "</span></span>" + prioChip(t.priority) + "</a>").join("") + "</div>";
     }
     let action = "";
     if (s.href) action = '<a class="btn' + (done ? "" : " primary") + '" href="#' + s.href + '">' + (done ? "Open again" : "Start") + "</a>";
-    else if (s.topics && dayData[n]) {
-      const next = dayData[n].topics.find((t) => !S.topicsDone[t.id]) || dayData[n].topics[0];
+    else if (s.topics && s.topics.length) {
+      const next = s.topics.find((t) => !S.topicsDone[t.id]) || s.topics[0];
       action = '<a class="btn' + (done ? "" : " primary") + '" href="#topic-' + esc(next.id) + '">' + (done ? "Review" : "Continue") + "</a>";
     }
     return '<div class="step' + (done ? " done" : "") + '">' +
@@ -448,7 +453,7 @@
     const dd = dayData[n];
     let extra = "";
     if (dd) {
-      const counts = dd.topics.length + " lessons · " + dd.flashcards.length + " flashcards · " + dd.quiz.length + " quiz questions · " + dd.write.length + " writing exercises";
+      const counts = coreTopics(dd).length + " lessons" + (extraTopics(dd).length ? " (+" + extraTopics(dd).length + " optional)" : "") + " · " + dd.flashcards.length + " flashcards · " + dd.quiz.length + " quiz questions · " + dd.write.length + " writing exercises";
       extra = '<p class="small muted">' + counts + "</p>";
     }
     return '<div class="col"><div class="head"><div class="eyebrow">Day ' + n + " · " + esc(fmtDate(dateOfDay(n), { weekday: "long", month: "long", day: "numeric" })) +
@@ -466,8 +471,9 @@
     const t = topics[id];
     if (!t) return notFound();
     const d = dayData[t.day];
-    const idx = d.topics.findIndex((x) => x.id === id);
-    const next = d.topics[idx + 1];
+    const group = t.extra ? extraTopics(d) : coreTopics(d);
+    const idx = group.findIndex((x) => x.id === id);
+    const next = group[idx + 1];
     const blocks = (t.blocks || []).map((b, bi) => {
       switch (b.type) {
         case "md": return '<div class="prose">' + md(b.text) + "</div>";
@@ -482,7 +488,7 @@
       }
     }).join("");
     const done = !!S.topicsDone[id];
-    return '<div class="col"><div class="head"><div class="eyebrow"><a href="#day-' + t.day + '">Day ' + t.day + "</a> · Part " + (idx + 1) + " of " + d.topics.length + " · Lesson " + t.lesson + "</div>" +
+    return '<div class="col"><div class="head"><div class="eyebrow"><a href="#day-' + t.day + '">Day ' + t.day + "</a> · " + (t.extra ? "Optional extra " : "Part ") + (idx + 1) + " of " + group.length + " · Lesson " + t.lesson + "</div>" +
       "<h1>" + esc(t.title) + '</h1><div class="row">' + prioChip(t.priority) +
       (t.notebook ? '<a class="small" href="' + REPO + esc(t.notebook) + '" target="_blank" rel="noopener">Course notebook: ' + esc(t.notebook) + "</a>" : "") + "</div></div>" +
       (t.examNote ? '<div class="callout exam"><div class="lab">On the exam</div><div class="prose">' + md(t.examNote) + "</div></div>" : "") +
@@ -867,12 +873,12 @@
     const rows = [];
     for (let n = 1; n <= LAST_DAY; n++) {
       const d = dayData[n];
-      const what = d ? d.topics.map((t) => esc(t.title)).join(", ") : esc(dayGoal(n));
+      const what = d ? coreTopics(d).map((t) => esc(t.title)).join(", ") + (extraTopics(d).length ? ' <span class="muted small">(+' + extraTopics(d).length + " optional)</span>" : "") : esc(dayGoal(n));
       rows.push('<tr class="' + (n === cur ? "now" : "") + '"><td class="d">Day ' + n + "<br>" + esc(fmtDate(dateOfDay(n))) + '</td><td><a href="#day-' + n + '"><b>' + esc(dayTitle(n)) + "</b></a><br>" + what +
         '</td><td class="d">~' + Math.round(stepsFor(n).reduce((a, s) => a + s.mins, 0) / 5) * 5 + " min</td><td>" + Math.round(dayProgress(n) * 100) + "%</td></tr>");
     }
-    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 10 · re-planned Nov 26</div><h1>The plan</h1>' +
-      '<p class="lede">Days 1 to 6 covered Assignment 4 and Days 7 and 8 Assignment 5. From Thursday, November 26, Days 9 to 11 teach exactly what Assignment 6 needs (structs, linked nodes, void * elements, pointers to functions, fgets), with A6 written alongside on Days 10 to 13 and checked with ./cdrill.sh a6, well before it is due on December 6. The rest of the course follows at four short lessons a day (about 1.5 hours), then two days of past final-exam questions and the exam eve. Lessons keep their course-order numbers (Lesson 23 is linked nodes), so a day can mix lessons.</p></div>' +
+    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 10 · re-planned Dec 1</div><h1>The plan</h1>' +
+      '<p class="lede">Days 1 to 6 covered Assignment 4, Days 7 and 8 Assignment 5, and Days 9 and 10 structs and linked nodes. From Tuesday, December 1 the rest of the course is condensed into six days of the lessons most likely on the final, while you finish Assignment 6 on Days 11 and 12 (due December 6). Twelve lessons that are less likely to be tested (fseek and update modes, 2-D arrays, bit fields, sscanf, the second half of the string type) are optional extras on their day. Then two days of past final-exam questions, the exam eve, and the exam. Lessons keep their course-order numbers, so a day can mix lessons.</p></div>' +
       '<div class="card"><div class="tablewrap"><table class="plan"><thead><tr><th>When</th><th>What</th><th>Time</th><th>Done</th></tr></thead><tbody>' + rows.join("") + "</tbody></table></div></div>" +
       '<div class="card"><h2>Why the days are built this way</h2><div class="prose">' + md(METHOD_MD) + "</div></div></div>";
   }
@@ -907,7 +913,7 @@
     for (let n = 1; n <= LAST_DAY; n++) {
       const d = dayData[n]; if (!d) continue;
       h += '<div class="card"><h3>Day ' + n + ": " + esc(d.title) + '</h3><div class="topiclist">' + d.topics.map((t) =>
-        '<a href="#topic-' + esc(t.id) + '" class="' + (S.topicsDone[t.id] ? "done" : "") + '"><span>' + esc(t.title) + "</span>" + prioChip(t.priority) + "</a>").join("") +
+        '<a href="#topic-' + esc(t.id) + '" class="' + (S.topicsDone[t.id] ? "done" : "") + '"><span>' + esc(t.title) + "</span>" + (t.extra ? '<span class="chip">optional</span>' : prioChip(t.priority)) + "</a>").join("") +
         '</div><div class="row small"><a href="#cards-' + n + '">Flashcards</a><a href="#quiz-' + n + '">Quiz</a><a href="#write-' + n + '">Writing</a>' + (d.labs && d.labs.length ? '<a href="#lab-' + n + '">Lab</a>' : "") + "</div></div>";
     }
     return '<div class="col"><div class="head"><h1>All lessons</h1><p class="lede">Every topic from the course notebooks, grouped by the day the plan teaches it.</p></div>' + (h || '<div class="card empty">No lessons loaded.</div>') + "</div>";

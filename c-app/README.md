@@ -11,25 +11,30 @@ Progress is saved in that browser; move it with *Progress & backup*.
 
 ## The plan
 
-Re-planned on Thursday, November 26, around Assignment 6 (due Sunday, December 6). The lesson files keep their
-course-order numbers (`content/dayN.json` is Lesson N, and its lab is `./cdrill.sh start N`); `content/plan.json`
-says which lessons each calendar day covers, so a day can mix lessons. Progress is stored by lesson and item, so it
-carries over from the old plan.
+Re-planned on Tuesday, December 1, after Day 10. The lesson files keep their course-order numbers
+(`content/dayN.json` is Lesson N, and its lab is `./cdrill.sh start N`); `content/plan.json` says which lessons each
+calendar day covers, so a day can mix lessons. Lessons listed under a day's `extra` are optional: they appear on the
+day page but add no cards, quiz or writing. Progress is stored by lesson and item, so it carries over.
 
 | Day | Date | What (lessons) |
 |---|---|---|
 | 1–6 | Nov 1–6 | First program to binary (1–5); Assignment 4 due |
 | 7–8 | Nov 22–23 | Assignment 5: header files, pointers, walking strings, memcpy/memmove, the heap, realloc |
-| 9 | Thu Nov 26 | Structs and typedef (13, 19) |
-| 10 | Fri Nov 27 | Linked nodes, the stack, push and pop (23, 24); **A6: set up, init2, init3, length** |
-| 11 | Sat Nov 28 | Walking and freeing a list, `void *` elements, pointers to functions (24, 25); **A6: print, print_int, print_str** |
-| 12 | Sun Nov 29 | Removing a node, file I/O with fgets (25, 26); **A6: deepcopy, copy_int, readfile** |
-| 13 | Mon Nov 30 | Scope and lifetime, memory as bytes (7, 12); **A6: full check with `./cdrill.sh a6`** |
-| 14–19 | Dec 1–6 | Pointers and strings (12, 16, 17), arrays (14), integers and bitwise operations (8–10), floats (10), file positions (27), the qstr string type (20–21); **A6 due Dec 6** |
-| 20–21 | Dec 7–8 | Past-exam practice |
-| 22–23 | Dec 9–10 | Summary sheet and early night, then the exam |
+| 9–10 | Nov 26–27 | Structs; linked nodes, push and pop |
+| 11 | Tue Dec 1 | Freeing lists, `void *` elements, pointers to functions, opening files (24–26); **A6: print, print_int, print_str, copy_int** |
+| 12 | Wed Dec 2 | fgetc, fgets and fscanf, removing a node (25, 26); **A6: readfile, `./cdrill.sh a6`, submit early** |
+| 13 | Thu Dec 3 | Scope and lifetime, returning pointers (7, 12) |
+| 14 | Fri Dec 4 | strcat, strcmp, strchr, strstr; arrays and array algorithms (16, 17, 14) |
+| 15 | Sat Dec 5 | Integer types, two's complement, bitwise operators, shifts and masks (8, 9) |
+| 16 | Sun Dec 6 | Floats; the qstr string type (10, 20); **A6 due** |
+| 17–18 | Dec 7–8 | Past-exam practice |
+| 19–20 | Dec 9–10 | Summary sheet and early night, then the exam |
 
-Most days are 4 short lessons, about 1.5 hours, plus assignment time on A6 days. Each lesson day has check questions and hands-on steps,
+Optional extras (less likely on the final): the opaque stack files (24), memory as bytes (12), sscanf (17), 2-D
+arrays (14), shifts in depth and bit fields (10), buffering, fseek and update modes (27), and the second half of the
+string type (21).
+
+Most days are 3–5 short lessons, about 1.5 hours, plus assignment time on A6 days. Each lesson day has check questions and hands-on steps,
 flashcards on a spaced schedule, a quick quiz, handwriting exercises (worked, fill in the blanks, blank page), and
 an optional lab.
 

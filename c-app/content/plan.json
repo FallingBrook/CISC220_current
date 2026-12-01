@@ -1,6 +1,6 @@
 {
  "exam": "2026-12-10",
- "replanned": "2026-11-26",
+ "replanned": "2026-12-01",
  "days": [
   {
    "day": 1,
@@ -123,161 +123,141 @@
   },
   {
    "day": 11,
-   "date": "2026-11-28",
+   "date": "2026-12-01",
    "kind": "learn",
-   "title": "Walking a list, and a stack of anything",
-   "goal": "Walk and free a list, split it into files, store void * elements, and call functions through pointers.",
+   "title": "Freeing lists, a stack of anything, and opening files",
+   "goal": "Walk and free a list, store void * elements, call functions through pointers, and open, write and close files.",
    "topics": [
     "c24-free",
-    "c24-files",
     "c25-generic",
-    "c25-funcptr"
+    "c25-funcptr",
+    "c26-files"
+   ],
+   "extra": [
+    "c24-files"
    ],
    "assignment": {
-    "title": "Assignment 6, part 2: print, print_int and print_str",
-    "mins": 45,
-    "desc": "print: call func(s->elem) for each node, with \", \" BETWEEN elements (none after the last, no newline), and print EMPTY when s is NULL (node.h says so; node.c's comment leaves it out). demo.c: print_int casts val to const int * and prints the int with %d; print_str casts to const char * and prints with %s. Check with: cd ~/CISC220_current/c-app/drills && ./cdrill.sh a6 (it looks in ~/A6_files; give another folder after a6)."
+    "title": "Assignment 6: finish print, then print_int, print_str and copy_int",
+    "mins": 40,
+    "desc": "print: func(p->elem) for each node, \", \" only when p->next is not NULL, and EMPTY when s is NULL. demo.c: print_int casts val to const int * and prints the int with %d; print_str casts to const char * and prints with %s; copy_int mallocs one int, copies the value in, and returns it. Check with: cd ~/CISC220_current/c-app/drills && ./cdrill.sh a6 (it looks in ~/A6_files; give another folder after a6)."
    }
   },
   {
    "day": 12,
-   "date": "2026-11-29",
+   "date": "2026-12-02",
    "kind": "learn",
-   "title": "Removing nodes, and reading files",
-   "goal": "Remove a node from a list, and open, read and close files with fgetc, fgets and fscanf.",
+   "title": "Reading files, and removing a node",
+   "goal": "Read characters with fgetc and lines with fgets, and remove a node from the middle of a list.",
    "topics": [
-    "c25-remove",
-    "c26-files",
     "c26-chars",
-    "c26-lines"
+    "c26-lines",
+    "c25-remove"
+   ],
+   "extra": [
+    "c27-buffer-pos",
+    "c27-seek-update",
+    "c27-together"
    ],
    "assignment": {
-    "title": "Assignment 6, part 3: deepcopy, copy_int and readfile",
+    "title": "Assignment 6: readfile, full check, and submit early",
     "mins": 60,
-    "desc": "deepcopy: NULL gives NULL; for each node of s make a NEW node whose elem is func(s->elem), and link it at the END (keep a pointer to the last node). copy_int (demo.c): malloc a new int, copy the value into it, return it. readfile: fopen and return NULL if it fails; lines are up to 64 characters, so the array needs 64 + '\\n' + '\\0' = 66 chars (pass the array's size to fgets: sizeof works on an array, not on a malloc'd pointer); remove the '\\n'; add copystr(line) at the end; fclose; an empty file gives NULL. Check with: cd ~/CISC220_current/c-app/drills && ./cdrill.sh a6 (it looks in ~/A6_files; give another folder after a6)."
+    "desc": "readfile: fopen and return NULL if it fails; a 66-char array (64 + '\\n' + '\\0') passed to fgets with sizeof; remove the '\\n'; add copystr(line) at the end (keep a tail pointer, like deepcopy); fclose; an empty file gives NULL. Remove any main from node.c, run ./cdrill.sh a6 until everything passes, paste node.c and demo.c to Claude, then submit both on onQ."
    }
   },
   {
    "day": 13,
-   "date": "2026-11-30",
+   "date": "2026-12-03",
    "kind": "learn",
-   "title": "Scope and lifetime",
-   "goal": "Say where a name can be used and how long an object lives, and see memory as bytes.",
+   "title": "Scope, lifetime, and returning pointers",
+   "goal": "Say where a name can be used and how long an object lives, trace exam programs, and return pointers safely.",
    "topics": [
     "c7-scope",
     "c7-lifetime",
     "c7-traces",
-    "c12-bytes"
+    "c12-results"
    ],
-   "assignment": {
-    "title": "Assignment 6, part 4: full check, then send it to Claude",
-    "mins": 30,
-    "desc": "Remove any main from node.c. Build with gcc -o demo node.c demo.c and compare ./demo with the assignment's output. Then run ./cdrill.sh a6: every test should pass, with no valgrind errors, leaks or open files. Then paste node.c and demo.c to Claude for a final review."
-   }
+   "extra": [
+    "c12-bytes"
+   ]
   },
   {
    "day": 14,
-   "date": "2026-12-01",
+   "date": "2026-12-04",
    "kind": "learn",
-   "title": "Finishing pointers and strings",
-   "goal": "Return pointers safely, and use strcat, strcmp, strchr, strstr and sscanf.",
+   "title": "More strings, and arrays in depth",
+   "goal": "Use strcat, strcmp, strchr and strstr, size and copy arrays, and write the standard array algorithms by hand.",
    "topics": [
-    "c12-results",
     "c16-strcat-strcmp",
     "c17-search",
-    "c17-sscanf"
+    "c14-size-init",
+    "c14-algos"
+   ],
+   "extra": [
+    "c17-sscanf",
+    "c14-2d"
    ]
   },
   {
    "day": 15,
-   "date": "2026-12-02",
+   "date": "2026-12-05",
    "kind": "learn",
-   "title": "Arrays in depth, and integer types",
-   "goal": "Size, initialise and copy arrays, use 2-D arrays and the standard algorithms, and know the integer types.",
+   "title": "Integers and bitwise operations",
+   "goal": "Know the integer types and two's complement, and use hex, ~, &, |, ^, shifts and masks.",
    "topics": [
-    "c14-size-init",
-    "c14-2d",
-    "c14-algos",
-    "c8-int-types"
-   ]
-  },
-  {
-   "day": 16,
-   "date": "2026-12-03",
-   "kind": "learn",
-   "title": "Two's complement and bitwise operators",
-   "goal": "Use two's complement, hex, ~, &, |, ^, shifts and masks.",
-   "topics": [
+    "c8-int-types",
     "c8-twos",
     "c9-operators",
     "c9-shifts",
     "c9-masks"
-   ]
-  },
-  {
-   "day": 17,
-   "date": "2026-12-04",
-   "kind": "learn",
-   "title": "Shifts in depth, bit fields, floats and buffering",
-   "goal": "Multiply and divide with shifts, extract and pack bit fields, explain float rounding, and use fflush, ftell and rewind.",
-   "topics": [
+   ],
+   "extra": [
     "c10-shifts",
-    "c10-fields",
-    "c10-floats",
-    "c27-buffer-pos"
+    "c10-fields"
    ]
   },
   {
-   "day": 18,
-   "date": "2026-12-05",
-   "kind": "learn",
-   "title": "File positions, and a string data type",
-   "goal": "Use fseek and the update modes, read records from a file, and start the qstr type.",
-   "topics": [
-    "c27-seek-update",
-    "c27-together",
-    "c20-why",
-    "c20-create"
-   ]
-  },
-  {
-   "day": 19,
+   "day": 16,
    "date": "2026-12-06",
    "kind": "learn",
-   "title": "The string data type, finished (A6 due)",
-   "goal": "Finish the qstr type: copy, remove a range, grow, and hide the struct behind a header.",
+   "title": "Floats, and a string data type (A6 due)",
+   "goal": "Explain float rounding, and build the qstr type: its struct, creating and destroying it, and its first operations.",
    "topics": [
-    "c20-ops",
+    "c10-floats",
+    "c20-why",
+    "c20-create",
+    "c20-ops"
+   ],
+   "extra": [
     "c21-remrange",
     "c21-grow",
     "c21-opaque"
    ],
    "assignment": {
-    "title": "Assignment 6 due: submit node.c and demo.c",
-    "mins": 15,
-    "desc": "Submit node.c and demo.c (not node.h) on onQ, then download them again and run ./cdrill.sh a6 on the downloaded copies. Better: submit right after Day 13's check and only re-check today."
+    "title": "Assignment 6 due today: make sure it's submitted",
+    "mins": 10,
+    "desc": "If you submitted on Day 12, just download node.c and demo.c from onQ and run ./cdrill.sh a6 on them once more. If not, finish and submit now."
    }
   },
   {
-   "day": 20,
+   "day": 17,
    "date": "2026-12-07",
    "kind": "practice",
    "title": "Past-exam practice, part 1"
   },
   {
-   "day": 21,
+   "day": 18,
    "date": "2026-12-08",
    "kind": "practice",
    "title": "Past-exam practice, part 2"
   },
   {
-   "day": 22,
+   "day": 19,
    "date": "2026-12-09",
    "kind": "eve",
    "title": "Exam eve: summary and missed cards"
   },
   {
-   "day": 23,
+   "day": 20,
    "date": "2026-12-10",
    "kind": "exam",
    "title": "Final exam"
