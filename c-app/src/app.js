@@ -5,7 +5,7 @@
 
   const DATA = window.STUDY_DATA || { days: [], plan: { days: [] }, mocks: { exams: [] }, sheet: { sections: [] } };
   const PLAN = (DATA.plan && DATA.plan.days) || [];
-  const EXAM_DATE = (DATA.plan && DATA.plan.exam) || "2026-12-10";
+  const EXAM_DATE = (DATA.plan && DATA.plan.exam) || "2026-12-19";
   const DAY_DATES = PLAN.map((p) => p.date);
   const LAST_DAY = DAY_DATES.length;
   const QUIZ_CAP = 15;
@@ -116,8 +116,9 @@
       if (d) {
         steps.push({ key: "cards", title: "Flashcards", mins: 8, href: "cards-" + n, desc: "One pass through today's cards. Rate yourself honestly; misses come back sooner." });
         steps.push({ key: "quiz", title: "Quick quiz", mins: 10, href: "quiz-" + n, desc: "Mostly \"what does this print?\" questions, mixed with a few from earlier days." });
-        steps.push({ key: "write", title: "Write the code by hand", mins: 12, href: "write-" + n,
-          desc: "A worked example, one with blanks, then one from a blank page. The final exam is handwritten, so practise on paper." });
+        steps.push({ key: "write", title: "Write the code by hand", mins: p.papers ? 40 * nt : 12, href: "write-" + n,
+          desc: p.papers ? "Exam-style questions for each theme: one with blanks, then four from a blank page, ending with a full program. Write each on paper first, then type it in and mark yourself with the rubric." :
+            "A worked example, one with blanks, then one from a blank page. The final exam is handwritten, so practise on paper." });
         if (d.labs && d.labs.length) steps.push({ key: "drills", title: "Lab: compile and test", mins: 15, href: "lab-" + n, optional: true,
           desc: "Small programs you write, compile and test with the checker. Optional on busy days." });
       }
@@ -126,6 +127,11 @@
       if (A4_DAYS[n]) steps.push({ key: "a4", title: "Assignment 4: write " + A4_DAYS[n], mins: 30, href: "a4",
         desc: "Today's lessons cover everything " + A4_DAYS[n] + " needs. Follow the plan in the last lesson, then check your file with the A4 checker." });
       if (p.assignment) steps.push({ key: "assign", title: p.assignment.title, mins: p.assignment.mins || 60, href: null, desc: p.assignment.desc });
+      if (p.papers) steps.push({ key: "papers", title: "Past-paper questions on today's topic", mins: 30, href: "practice",
+        desc: p.papers + " On the practice page, tick those papers and choose \"New questions only\"; tick this step when you've done them." });
+      if (p.sheet) {
+        steps.push({ key: "sheet", title: "Write a one-page summary from memory", mins: 20, href: "sheet", desc: "Every pattern and piece of syntax you can remember, then compare with the reference and fill the gaps in another colour. Then stop and sleep." });
+      }
     } else if (p.kind === "a4due") {
       steps.push({ key: "a4final", title: "Run the A4 checker on all three files", mins: 15, href: "a4", desc: "Every test should pass, with no compiler warnings." });
       steps.push({ key: "a4submit", title: "Zip and submit on onQ", mins: 10, href: "a4", desc: "Then download your submission from onQ and check it contains all three files." });
@@ -878,8 +884,8 @@
       rows.push('<tr class="' + (n === cur ? "now" : "") + '"><td class="d">Day ' + n + "<br>" + esc(fmtDate(dateOfDay(n))) + '</td><td><a href="#day-' + n + '"><b>' + esc(dayTitle(n)) + "</b></a><br>" + what +
         '</td><td class="d">~' + Math.round(stepsFor(n).reduce((a, s) => a + s.mins, 0) / 5) * 5 + " min</td><td>" + Math.round(dayProgress(n) * 100) + "%</td></tr>");
     }
-    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 10 · re-planned Dec 1</div><h1>The plan</h1>' +
-      '<p class="lede">Days 1 to 6 covered Assignment 4, Days 7 and 8 Assignment 5, and Days 9 and 10 structs and linked nodes. From Tuesday, December 1 the rest of the course is condensed into six days of the lessons most likely on the final, while you finish Assignment 6 on Days 11 and 12 (due December 6). Twelve lessons that are less likely to be tested (fseek and update modes, 2-D arrays, bit fields, sscanf, the second half of the string type) are optional extras on their day. Then two days of past final-exam questions, the exam eve, and the exam. Lessons keep their course-order numbers, so a day can mix lessons.</p></div>' +
+    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 19 · final review added Dec 15</div><h1>The plan</h1>' +
+      '<p class="lede">Days 1 to 6 covered Assignment 4, Days 7 and 8 Assignment 5, and Days 9 and 10 structs and linked nodes. From Tuesday, December 1 the rest of the course is condensed into six days of the lessons most likely on the final, while you finish Assignment 6 on Days 11 and 12 (due December 6). Twelve lessons that are less likely to be tested (fseek and update modes, 2-D arrays, bit fields, sscanf, the second half of the string type) are optional extras on their day. Then two days of past final-exam questions. From Tuesday, December 15, four final-review days covering five exam themes (pointers and the heap; strings; files and complete programs; structs and the stack, then integers and traces on the last day): a condensed recap, 24 new flashcards, a quiz, five exam-style questions you write by hand, and the past-paper questions on that theme. Lessons keep their course-order numbers, so a day can mix lessons.</p></div>' +
       '<div class="card"><div class="tablewrap"><table class="plan"><thead><tr><th>When</th><th>What</th><th>Time</th><th>Done</th></tr></thead><tbody>' + rows.join("") + "</tbody></table></div></div>" +
       '<div class="card"><h2>Why the days are built this way</h2><div class="prose">' + md(METHOD_MD) + "</div></div></div>";
   }

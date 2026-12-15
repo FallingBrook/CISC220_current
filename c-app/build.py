@@ -68,6 +68,11 @@ def build_days(plan):
         else:
             tids = e.get("topics", [])
         extra = e.get("extra", [])  # optional topics: listed on the day, but no cards, quiz or writing from them
+        missing = [t for t in tids + extra if t not in topic_lesson]
+        if missing:  # content still being written: build the rest of the plan without it
+            print(f"warning: day {e['day']}: topics not written yet: {', '.join(missing)}", file=sys.stderr)
+            tids = [t for t in tids if t in topic_lesson]
+            extra = [t for t in extra if t in topic_lesson]
         if not tids:
             continue
         for t in tids + extra:

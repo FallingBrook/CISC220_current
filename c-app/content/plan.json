@@ -1,6 +1,6 @@
 {
- "exam": "2026-12-10",
- "replanned": "2026-12-01",
+ "exam": "2026-12-19",
+ "replanned": "2026-12-15",
  "days": [
   {
    "day": 1,
@@ -256,13 +256,53 @@
   },
   {
    "day": 19,
-   "date": "2026-12-09",
-   "kind": "eve",
-   "title": "Exam eve: summary and missed cards"
+   "date": "2026-12-15",
+   "kind": "learn",
+   "title": "Final review 1: pointers and the heap",
+   "goal": "Lock in & and *, passing pointers, pointer arithmetic, arrays as pointers, malloc/calloc/free and lifetimes, then write heap code by hand.",
+   "topics": [
+    "c28-r1"
+   ],
+   "papers": "April 2023 Q1 (the 15 one-mark short answers), April 2022 Q2 and Q3 (searching with pointers; malloc an int, an array, an array of strings), December 2019 Q3 (arrays on the heap)."
   },
   {
    "day": 20,
-   "date": "2026-12-10",
+   "date": "2026-12-16",
+   "kind": "learn",
+   "title": "Final review 2: strings by hand",
+   "goal": "Write strlen, strcmp, strcpy and strcat yourself, check characters with ctype.h, use argv, and move and sort strings in an array of char *.",
+   "topics": [
+    "c28-r2"
+   ],
+   "papers": "April 2023 Q4 (implement strcmp, 10 marks), April 2022 Q6(b) and Q6(c) (shortest to front, sort by length), December 2018 Q5 (is a string a number)."
+  },
+  {
+   "day": 21,
+   "date": "2026-12-17",
+   "kind": "learn",
+   "title": "Final review 3: files and complete programs",
+   "goal": "The biggest share of marks on recent finals: the argc check, fopen and its NULL check, fgets and fscanf loops, fclose, and full programs with error handling.",
+   "topics": [
+    "c28-r3"
+   ],
+   "papers": "April 2023 Q5 (15 marks), April 2022 Q6(a) and Q6(d), December 2016 Q4 (are the lines in alphabetical order), December 2014 Q6 (lineCount)."
+  },
+  {
+   "day": 22,
+   "date": "2026-12-18",
+   "kind": "learn",
+   "title": "Final review 4: structs, lists, the stack, then integers, bits and traces",
+   "goal": "Structs through pointers, linked lists, the generic void * stack and function pointers; then the short-answer and trace questions (integer division, two's complement, masks, printf formats, scope). Finish with your one-page summary and an early night.",
+   "topics": [
+    "c28-r4",
+    "c28-r5"
+   ],
+   "papers": "April 2023 Q2 and Q3, April 2022 Q4 and Q5 (structs; generic stack, count_if), December 2018 Q6 (the car struct) and Q8(a)–(e) (traces). If time is short, skip the rest and do \"Only the ones I got wrong\".",
+   "sheet": true
+  },
+  {
+   "day": 23,
+   "date": "2026-12-19",
    "kind": "exam",
    "title": "Final exam"
   }

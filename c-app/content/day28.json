@@ -1,0 +1,1051 @@
+{
+ "day": 28,
+ "title": "Final review",
+ "goal": "Five condensed recaps of the exam's main themes, with flashcards, quizzes and exam-style writing questions.",
+ "topics": [
+  {
+   "id": "c28-r1",
+   "title": "Pointers and the heap",
+   "notebook": "c/allocating_and_deallocating_memory.ipynb",
+   "priority": "high",
+   "examNote": "Pointers and dynamic memory appear on every C final.\n\n- **April 2023 Q1(b,c,d,f,g,i,j,l,n)** (1 point each, very brief answers): `int *p = &x;`, `*p = 1;`, a missing length parameter, calling through a function pointer, what an array name points at, what a pointer stores, what `p < q` means, the lifetime of an allocated object, `malloc(4)` for `\"abc\"`.\n- **April 2022 Q2** (3 + 7 marks): return a pointer instead of an index; write `ptr2max` with pointer arithmetic and **no `[]`**. **Q3** (4 + 4 + 2 marks): `malloc` a single `int` and an array of `float`; an array of 5 strings (six `malloc` calls); `realloc` one string.\n- **December 2019 Q3** (10 marks): `addArrays` returns a new array on the heap (`malloc` or `calloc`).\n- **December 2016 Q3** and **December 2018 Q3** (10 marks each): write the output of a pointer trace (pointers reassigned, pass by value vs by pointer).\n- **December 2015 Q4** (5 marks): `firstChars` builds a heap string from a `NULL`-terminated array of strings.",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "### `&` and `*`: two meanings of `*`\n\nA **pointer** is a variable that stores an **address** (where an object lives in memory), or `NULL` (\"points at nothing\").\n\n| You write | Where | Meaning |\n|---|---|---|\n| `int *p;` | declaration | `p` is a *pointer to int* (the `*` is part of the type) |\n| `p = &x;` | expression | `&x` is the **address of** `x`; now `p` points at `x` |\n| `*p = 1;` | expression | **dereference**: `*p` *is* the object `x`, so this sets `x` to 1 |\n| `int *p = &x;` | declaration with initializer | sets `p` (not `*p`!) to `&x` |\n| `int *p = NULL;` | | `p` points at nothing; `*p` would be undefined behaviour |\n\n- An `int` stores an integer; an `int *` stores the address of an `int`.\n- `int *p, q;` declares a pointer `p` and a plain `int` `q`. Write `int *p, *q;` for two pointers.\n- Printing: `*p` with `%d`; the address itself with `%p` (cast to `(void *)`).\n- Assigning pointers `p = q;` makes `p` point at **the same object** as `q`; it copies an address, not a value. Copying a value is `*p = *q;`.\n\n### Pass-by-pointer and `int **`\n\nC always passes **copies** of arguments (pass by value). A function that gets `int a` changes only its own copy. To change the **caller's** variable, pass its address and dereference inside. This is also how a C function \"returns\" two or more results: through **out-pointers**.\n\nSame rule one level up: to change a caller's `int x` pass an `int *`; to change a caller's **pointer** `int *p`, pass an `int **` (`&p`) and assign `*pp = ...` inside. With `int **pp = &p;`, `*pp` is `p` and `**pp` is the `int` that `p` points at.\n\n```c\nint make_array(size_t n, int **out) {   // called as make_array(4, &arr)\n    int *a = malloc(n * sizeof *a);\n    if (a == NULL) {\n        return -1;\n    }\n    for (size_t i = 0; i < n; i++) {\n        a[i] = (int) i;\n    }\n    *out = a;                             // changes the caller's pointer\n    return 0;\n}\n```"
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n\nvoid swap(int *a, int *b) {\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}\n\n// two results: the quotient and the remainder\nvoid divide(int x, int y, int *quot, int *rem) {\n    *quot = x / y;\n    *rem = x % y;\n}\n\nint main(void) {\n    int x = 1;\n    int y = 2;\n    swap(&x, &y);\n    printf(\"x = %d, y = %d\\n\", x, y);\n\n    int q, r;\n    divide(17, 5, &q, &r);\n    printf(\"17 / 5 = %d remainder %d\\n\", q, r);\n    return 0;\n}\n\n/* output:\nx = 2, y = 1\n17 / 5 = 3 remainder 2\n*/",
+     "caption": "swap and a function with two results (verified)"
+    },
+    {
+     "type": "check",
+     "q": "`void badswap(int a, int b) { int t = a; a = b; b = t; }` is called as `badswap(x, y);`. Why are `x` and `y` unchanged, and what are the two changes needed?",
+     "a": "`a` and `b` are copies of `x` and `y`; swapping the copies does nothing to the originals. Change the parameters to `int *a, int *b` and swap `*a`/`*b` in the body (`int t = *a; *a = *b; *b = t;`), and call it with addresses: `swap(&x, &y);`."
+    },
+    {
+     "type": "md",
+     "text": "### Arrays and pointers\n\nThe name of an array is (almost everywhere) a pointer to its **first element**: `a` means `&a[0]`, and `*a` is `a[0]`.\n\n**Pointer arithmetic counts in elements, not bytes.** If `p` points into an array of `int`:\n\n| Expression | Meaning |\n|---|---|\n| `p + i` | address of the element `i` places after `*p` (`i * sizeof(int)` bytes further) |\n| `*(p + i)` | that element; **identical to** `p[i]` |\n| `p++` | move `p` to the next element |\n| `q - p` | number of **elements** between them (type `ptrdiff_t`, `%td`) |\n| `p < q` | `p` points at an **earlier** element (says nothing about the values) |\n\nArithmetic and comparisons are only defined for pointers into the **same** array (or one past its end).\n\n`*p + 1` is \"the value plus 1\"; `*(p + 1)` is \"the next element\". Parentheses matter."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n\nint main(void) {\n    int a[] = {10, 20, 30, 40, 50};\n    int *p = a;          // same as &a[0]\n    int *q = &a[3];\n    printf(\"%d %d %d\\n\", *p, *(p + 2), p[2]);\n    printf(\"%d %d\\n\", *q, q[-1]);\n    printf(\"%td %d\\n\", q - p, p < q);\n    p++;\n    printf(\"%d %d\\n\", *p, *p + 1);\n    return 0;\n}\n\n/* output:\n10 30 30\n40 30\n3 1\n20 21\n*/",
+     "caption": "pointer arithmetic (verified)"
+    },
+    {
+     "type": "md",
+     "text": "### Arrays passed to functions\n\nAn array argument is passed as a **pointer to its first element**: `void f(int a[])` and `void f(int *a)` are the same declaration. The function cannot find the length, so:\n\n- **pass the length** as another parameter (`size_t n`), unless the data marks its own end (a string's `'\\0'`, a `NULL` at the end of an array of strings, a `-1` sentinel);\n- write `const int *a` when the function only **reads** the array (a promise checked by the compiler);\n- `sizeof(arr) / sizeof(arr[0])` gives the element count **only where the array was declared**. Inside the function `sizeof(a)` is the size of a pointer (8 on our 64-bit machine). gcc even warns: `'sizeof' on array function parameter 'a' will return size of 'int *'`.\n\n```c\n#include <stdio.h>\n\ndouble sum(const double *a, size_t n) {   // same as const double a[]\n    printf(\"in sum: sizeof(a) = %zu\\n\", sizeof(a));\n    double total = 0.0;\n    for (size_t i = 0; i < n; i++) {\n        total += a[i];                     // a[i] is *(a + i)\n    }\n    return total;\n}\n\nint main(void) {\n    double arr[] = {1.5, 2.5, 3.0, 4.0};\n    size_t n = sizeof(arr) / sizeof(arr[0]);   // works only here\n    printf(\"in main: sizeof(arr) = %zu, n = %zu\\n\", sizeof(arr), n);\n    printf(\"sum = %.1f\\n\", sum(arr, n));\n    return 0;\n}\n\n/* output (64-bit Linux):\nin main: sizeof(arr) = 32, n = 4\nin sum: sizeof(a) = 8\nsum = 11.0\n*/\n```"
+    },
+    {
+     "type": "md",
+     "text": "### The heap: `malloc`, `calloc`, `realloc`, `free` (all in `<stdlib.h>`)\n\n| Call | Gives you | Notes |\n|---|---|---|\n| `malloc(nbytes)` | uninitialized block | `NULL` on failure |\n| `calloc(count, size)` | block of `count * size` bytes, **all zero** | `NULL` on failure |\n| `realloc(p, nbytes)` | block of the new size, old contents kept | may **move**; on failure returns `NULL` and `p` is still valid |\n| `free(p)` | ends the lifetime of the block | `free(NULL)` does nothing |\n\nThe patterns to know by heart (always check for `NULL`):\n\n```c\nint *one = malloc(sizeof(int));              // a single int\ndouble *arr = malloc(n * sizeof(double));    // array of n doubles\nint *zeros = calloc(n, sizeof(int));         // n ints, all 0\nint *q = malloc(n * sizeof *q);              // sizeof *q: the type of what q points at\nchar *copy = malloc(strlen(s) + 1);          // copy of string s: + 1 for '\\0'\nstrcpy(copy, s);\n\nchar *tmp = realloc(copy, 40 + 1);           // grow: never  copy = realloc(copy, ...)\nif (tmp != NULL) {\n    copy = tmp;\n}\n```\n\n`sizeof(char)` is 1 by definition, so `malloc(strlen(s) + 1)` is right for strings. For every other type, multiply by `sizeof`.\n\n### An array of strings on the heap\n\nOne `malloc` for the array of **pointers** (`n * sizeof(char *)`), then one per string (`strlen + 1`). Free in the **reverse** order: each string first, then the array of pointers (after `free(words)` you may no longer read `words[i]`)."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void) {\n    const char *src[] = {\"red\", \"green\", \"blue\"};\n    size_t n = 3;\n\n    // 1 malloc for the array of pointers\n    char **words = malloc(n * sizeof(char *));\n    if (words == NULL) {\n        return 1;\n    }\n    // + 1 malloc per string (strlen + 1 for the '\\0')\n    for (size_t i = 0; i < n; i++) {\n        words[i] = malloc(strlen(src[i]) + 1);\n        if (words[i] == NULL) {\n            return 1;   // (a full answer would free what it already has)\n        }\n        strcpy(words[i], src[i]);\n    }\n    words[0][0] = 'R';\n    printf(\"%s %s %s\\n\", words[0], words[1], words[2]);\n\n    // free the strings FIRST, then the array that holds the pointers\n    for (size_t i = 0; i < n; i++) {\n        free(words[i]);\n    }\n    free(words);\n    return 0;\n}\n\n/* output:\nRed green blue\n*/",
+     "caption": "3 + 1 = 4 mallocs, 4 frees (valgrind clean)"
+    },
+    {
+     "type": "check",
+     "q": "How many calls to `malloc` and `free` does an array of 5 strings of length 10 need, and what size is each `malloc`?",
+     "a": "6 of each. `malloc(5 * sizeof(char *))` for the array of pointers, then 5 times `malloc(10 + 1)` (10 characters + `'\\0'`). Free the 5 strings in a loop, then the array."
+    },
+    {
+     "type": "md",
+     "text": "### Lifetime, dangling pointers, leaks\n\n| Kind | Created | Dies |\n|---|---|---|\n| **automatic** (local variables, parameters) | when the block/function is entered | when the block/function **ends** |\n| **allocated** (heap) | `malloc`/`calloc`/`realloc` | `free` (or the end of the program); **not** tied to any function |\n\n- **Dangling pointer**: a pointer to an object whose lifetime has ended. Using it is undefined behaviour (it may even seem to work).\n  - returning `&local` (or a local array) from a function: the local dies at `return`. gcc warns `function returns address of local variable`.\n  - pushing `&local` onto a stack/list that outlives the function: allocate the element (or a copy) on the heap instead.\n  - using a pointer after `free(p)`. Setting `p = NULL;` after freeing makes the mistake visible.\n- **Memory leak**: losing the last pointer to a block you never freed (`p = malloc(...); p = malloc(...);`, `p = realloc(p, ...)` failing, forgetting to free before `return`).\n- **Double free**: `free(p); free(p);` (or freeing two pointers that point at the same block) is undefined behaviour.\n- Only free what came from `malloc`/`calloc`/`realloc`, never a local array or a string literal.\n\n```c\nint *bad(void) {\n    int x = 5;\n    return &x;            // DANGLING: x dies here\n}\nint *good(void) {\n    int *p = malloc(sizeof *p);\n    if (p != NULL) {\n        *p = 5;\n    }\n    return p;             // caller must free(p)\n}\n```"
+    },
+    {
+     "type": "check",
+     "q": "What is the lifetime of an object made by `malloc` inside a function `f`? Can `f` return its address?",
+     "a": "It lives from the `malloc` until it is `free`d (or the program ends), not until `f` returns. So yes: returning it is the normal way to give the caller a new array, and the **caller** becomes responsible for `free`."
+    },
+    {
+     "type": "pitfall",
+     "text": "`p = realloc(p, newsize);` leaks the old block if `realloc` fails (it returns `NULL` and you have overwritten the only pointer). Use a temporary `tmp`, check it, then `p = tmp;`."
+    },
+    {
+     "type": "pitfall",
+     "text": "Off by one with strings: `malloc(strlen(s))` has no room for the `'\\0'`, and `strcpy` then writes one byte past the block. It is always `strlen(s) + 1`. And `malloc(n)` for `n` ints is `n` **bytes**: write `n * sizeof(int)`."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- `*` in a declaration makes a pointer type; `*` in an expression dereferences; `&x` is the address of `x`.\n- To change a caller's `T`, pass a `T *`; to change a caller's `T *`, pass a `T **`. Out-pointers return several results.\n- `a == &a[0]`, `p[i] == *(p + i)`; arithmetic and `q - p` count **elements**; `p < q` compares positions.\n- An array parameter is a pointer: pass the length (`size_t n`), use `const` for read-only, `sizeof` only works where the array is declared.\n- `malloc(n * sizeof(T))` / `calloc(n, sizeof(T))` / `malloc(strlen(s) + 1)`; check for `NULL`; `realloc` through `tmp`.\n- Array of strings: 1 + n mallocs; free the strings, then the array.\n- Locals die when their function returns (never return or store `&local`); heap objects live until `free`. Every `malloc` gets exactly one `free`."
+    }
+   ]
+  },
+  {
+   "id": "c28-r3",
+   "title": "Files and complete programs",
+   "notebook": "c/IO.ipynb",
+   "priority": "high",
+   "examNote": "This is the biggest single block of marks on recent C finals:\n\n- **April 2023 Q5 (15 marks)**: full program, one file-name argument (exit status 1 otherwise), read `n,string` lines with `fscanf` until 0, join the strings in exactly-sized heap memory, print length and result, free and close.\n- **April 2023 Q1(o) (1 mark)**: what to do after using a file and why (`fclose`: flush, release resources).\n- **April 2022 Q6(a) (10 marks)**: `read_strings`: read every line of a file into `s[i]`, store at most 100 but return the real count. **Q6(d) (8 marks)**: `main` with argc check, storage, calls, printing.\n- **December 2019 Q5 (10 marks)**: complete program, `scanf` an integer, error message and non-zero exit on bad input.\n- **December 2017 Q6 (10 marks)**: add `NULL` checks on `fopen`, `fscanf` return checks, `free` and `fclose` to a leaky function.\n- **December 2016 Q4 (10 marks)**: program checking that lines are in alphabetical order with `strcmp`, error on lines over 100 characters.\n- **December 2015 Q6 (5 marks)**: read the first 5 lines, first and last characters, abort with messages.\n- **December 2014 Q3 and Q6 (5 + 5 marks)**: `scanf` loop; line counter with no line-length limit and full error handling.\n\nMarks go for: the argc check, the `fopen` NULL check with a message on `stderr`, a correct read loop that tests the read's return value, the right buffer size, handling the newline, cleanup (`free`, `fclose`) and the exit status.",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "### The skeleton of every file program\n\nNearly every \"write a complete program\" question on the final has the same five steps. Learn them as one unit and write them from memory:\n\n1. **Check the arguments.** `argc` counts the words on the command line *including the program name*, so one file name means `argc == 2`. If it is wrong, print a **usage message to `stderr`** and exit with a **non-zero** status.\n2. **Open the file and check it.** `fopen` returns `NULL` when it fails (missing file, no permission). Report it with `perror(name)` or `fprintf(stderr, ...)` and exit non-zero.\n3. **Use the file** in a loop that stops at end of file.\n4. **Close it** with `fclose(f)`.\n5. **Report** the result on `stdout` and return `EXIT_SUCCESS` (0).\n\nHeaders: `<stdio.h>` (FILE, fopen, printf, fgets...), `<stdlib.h>` (exit, malloc, free, EXIT_SUCCESS, EXIT_FAILURE, atoi), `<string.h>` (strlen, strcpy, strcmp, strcspn, strstr), `<ctype.h>` (isspace, isdigit...).\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char *argv[]) {\n    if (argc != 2) {                                  // 1. check the arguments\n        fprintf(stderr, \"usage: %s file\\n\", argv[0]);\n        return EXIT_FAILURE;\n    }\n    FILE *f = fopen(argv[1], \"r\");                    // 2. open and check\n    if (f == NULL) {\n        perror(argv[1]);\n        return EXIT_FAILURE;\n    }\n    long count = 0;                                   // 3. use the file\n    int c;\n    while ((c = fgetc(f)) != EOF) {\n        count++;\n    }\n    fclose(f);                                        // 4. close\n    printf(\"%s: %ld characters\\n\", argv[1], count);   // 5. report\n    return EXIT_SUCCESS;\n}\n```\n\n```\n$ ./charcount good.txt\ngood.txt: 16 characters\n$ ./charcount\nusage: ./charcount file\n$ echo $?\n1\n$ ./charcount nope\nnope: No such file or directory\n```\n\n`perror(s)` prints `s`, a colon, and the system's reason for the last error, on `stderr`. Inside `main`, `return EXIT_FAILURE;` and `exit(EXIT_FAILURE);` do the same thing; in any **other** function only `exit(...)` ends the program (a `return` just goes back to the caller). `EXIT_SUCCESS` is 0 and `EXIT_FAILURE` is 1 on Linux; read the status in Bash with `echo $?`."
+    },
+    {
+     "type": "md",
+     "text": "### fopen modes and the three standard streams\n\n```c\nFILE *fopen(const char *filename, const char *mode);   // NULL on failure\nint fclose(FILE *stream);\n```\n\n| Mode | Use | File exists | File does not exist |\n| :-- | :-- | :-- | :-- |\n| `\"r\"` | read | read from the start | **fails** (NULL) |\n| `\"w\"` | write | **contents erased** | created |\n| `\"a\"` | append | writes go at the end | created |\n\n(`\"r+\"`, `\"w+\"`, `\"a+\"` add the other direction; rarely needed on the exam.)\n\nThree streams are already open when `main` starts, all of type `FILE *`: `stdin` (keyboard), `stdout` (screen, normal output) and `stderr` (screen, error messages). So `printf(...)` is `fprintf(stdout, ...)`, `scanf(...)` is `fscanf(stdin, ...)`, and `getchar()` is `fgetc(stdin)`. Errors go to `stderr` so they still show when `stdout` is redirected to a file (`./prog > out.txt`).\n\n**Why `fclose`?** (April 2023 Q1(o)) Output is **buffered**: `fprintf` collects characters in memory and writes them in large chunks. `fclose` **flushes** what is left in the buffer to the file (otherwise data can be lost) and **releases** the operating-system resources of the open file (a program can only have a limited number of files open at once)."
+    },
+    {
+     "type": "check",
+     "q": "A program opens `\"scores.txt\"` with mode `\"w\"`, but the file already holds 500 lines of data. What happens? Which mode would add to the end instead?",
+     "a": "Mode `\"w\"` **erases** the file the moment it is opened (it is truncated to length 0), even if nothing is written. To add to the end use `\"a\"`. To read it use `\"r\"`, which fails (returns `NULL`) if the file does not exist."
+    },
+    {
+     "type": "md",
+     "text": "### Reading one character at a time: fgetc\n\n```c\nint fgetc(FILE *stream);   // the next char as an int, or EOF\n```\n\n`fgetc` returns every possible byte (0 to 255) **plus** one extra value, `EOF` (a negative number, usually -1). A `char` cannot hold all 257 values, so the variable **must be an `int`**. The standard loop puts the assignment inside the test, with **both** sets of parentheses:\n\n```c\nint c;\nwhile ((c = fgetc(f)) != EOF) {\n    // use c\n}\n```\n\nUse `fgetc` when there is **no limit on line length** (December 2014 Q6, April 2022 Q6(a)). Counting lines, words and characters:\n\n```c\nint c;\nint lines = 0, words = 0, chars = 0, inword = 0;\nwhile ((c = fgetc(f)) != EOF) {\n    chars++;\n    if (c == '\\n') {\n        lines++;\n    }\n    if (isspace(c)) {          // <ctype.h>: space, tab, newline...\n        inword = 0;\n    }\n    else if (!inword) {        // first character of a new word\n        inword = 1;\n        words++;\n    }\n}\n```\n\nTo measure line lengths, keep a counter that goes up for each character and is reset to 0 at each `'\\n'`. If the last line has no `'\\n'`, check the counter once more **after** the loop."
+    },
+    {
+     "type": "pitfall",
+     "text": "**`char c` and `while (!feof(f))`.** `char c = fgetc(f)` throws away the difference between the byte 255 and `EOF` (the loop may stop early or never stop, depending on the machine). Always `int c`. And `while (!feof(f)) { fgets(...); count++; }` runs **one time too many**: `feof` only becomes true *after* a read has failed, so the last pass works on a failed read (see quiz). Test the **return value of the read itself**: `!= EOF`, `!= NULL`, `== 1`."
+    },
+    {
+     "type": "md",
+     "text": "### Reading lines: fgets\n\n```c\nchar *fgets(char *buf, int size, FILE *stream);\n```\n\n- Reads **at most `size - 1`** characters, stops **after** a `'\\n'`, and always adds `'\\0'`.\n- The **newline is kept** in `buf` (if the line fit).\n- Returns `buf` on success and **`NULL` at end of file** (or on an error).\n- A line longer than `size - 2` characters comes back in **pieces** over several calls.\n\nSo for lines of up to 100 characters you need `char buf[102];` (100 + `'\\n'` + `'\\0'`). Pass `sizeof buf` as the size, so the two can never disagree.\n\n```c\nchar buf[102];\nwhile (fgets(buf, sizeof buf, f) != NULL) {\n    buf[strcspn(buf, \"\\n\")] = '\\0';   // strip the newline (if any)\n    // use buf\n}\n```\n\n`strcspn(buf, \"\\n\")` is the number of characters before the first `'\\n'`, or `strlen(buf)` if there is none, so the line works on every line, including a last line with no newline. The longer, equally correct version:\n\n```c\nsize_t len = strlen(buf);\nif (len > 0 && buf[len - 1] == '\\n') {\n    buf[len - 1] = '\\0';\n}\n```"
+    },
+    {
+     "type": "check",
+     "q": "A file has lines of at most 60 characters. Declare the buffer for `fgets` and write the loop header that reads every line. How can you tell that a line was too long for the buffer?",
+     "a": "`char buf[62];` (60 + `'\\n'` + `'\\0'`) and `while (fgets(buf, sizeof buf, f) != NULL)`. If the line was too long, the buffer is full and its last character is **not** `'\\n'`: `strlen(buf) == sizeof buf - 1 && buf[strlen(buf) - 1] != '\\n'` (careful: the last line of a file may also lack a newline). A December 2016 Q4 trick: make the buffer 1 bigger than needed and treat a line that still fills it as too long."
+    },
+    {
+     "type": "md",
+     "text": "### Reading numbers: fscanf / scanf and their return value\n\n`fscanf(f, format, &var, ...)` works like `scanf` but on any stream. It returns:\n\n| Return | Meaning |\n| :-- | :-- |\n| number of variables filled (e.g. `1`) | success |\n| `0` | the next text does not match (e.g. letters when `%d` expects digits) |\n| `EOF` | end of file (or error) before anything was converted |\n\nSo the safe loop is `while (fscanf(f, \"%d\", &x) == 1)`: it stops both at end of file **and** at bad input. `!= EOF` is **wrong**: on bad input `fscanf` returns 0 forever without moving, an infinite loop.\n\n```c\nint n;\nprintf(\"how many? \");\nif (scanf(\"%d\", &n) != 1) {\n    fprintf(stderr, \"error: not an integer\\n\");\n    return EXIT_FAILURE;\n}\n```\n\nRemember the `&` for `int`, `double` (`%lf` in scanf!), `char`; **no `&`** for a `char` array with `%s` (its name is already an address), and give `%s` a width: `fscanf(f, \"%19s\", word)` for `char word[20]`. Format specifiers: `%d` int, `%ld` long, `%zu` size_t, `%lf` double (scanf) but `%f` double (printf), `%c` char, `%s` string. `%d` and `%s` skip leading whitespace and newlines; `%c` does not."
+    },
+    {
+     "type": "pitfall",
+     "text": "**Forgetting the `&` or the check.** `fscanf(f, \"%d\", x)` (no `&`) passes the *value* of `x` as an address: undefined behaviour, usually a crash. `scanf(\"%d\", &n);` with no check uses garbage when the user types `abc`. Every exam question that says \"if the input is not an integer, print an error\" (December 2019 Q5) is really asking you to test `!= 1`."
+    },
+    {
+     "type": "md",
+     "text": "### Writing: fprintf, fputs, fputc\n\n| Function | Writes | Argument order |\n| :-- | :-- | :-- |\n| `fprintf(f, \"%d: %s\\n\", n, s)` | formatted text | stream **first** |\n| `fputs(s, f)` | a string, **no newline added** | stream **last** |\n| `fputc(c, f)` | one character | stream **last** |\n\n`puts(s)` (to stdout) **does** add a newline; `fputs` does not. To copy a file while adding line numbers: read with `fgets`, write with `fprintf(out, \"%3d: %s\", n, buf)` (the newline is still in `buf`). If you open **two** files and the second `fopen` fails, `fclose` the first before you leave."
+    },
+    {
+     "type": "md",
+     "text": "### Lines into an array of heap strings\n\n`fgets` reuses **one** buffer, so `lines[n] = buf;` makes every pointer point at the same array (all your lines end up equal to the last one). Each line needs its **own copy** on the heap:\n\n1. `malloc(strlen(buf) + 1)` (the `+ 1` is for `'\\0'`)\n2. check for `NULL`\n3. `strcpy(lines[n], buf)`\n4. `n++`, and stop when `n` reaches the array size **before** calling `fgets` again\n5. at the end, `free(lines[i])` for every `i < n`.\n\nChecking if the lines are in alphabetical order is a loop over neighbours: `strcmp(lines[i - 1], lines[i]) > 0` means the pair is out of order. Duplicates give 0, which is fine. `strcmp` compares character codes, so all uppercase letters (65 to 90) come before all lowercase ones (97 to 122): `\"Zebra\"` is before `\"apple\"`.\n\n```c\n// inorder.c: up to 100 lines into heap copies, check the order, free everything\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n#define MAXLINES 100\n\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        fprintf(stderr, \"usage: %s file\\n\", argv[0]);\n        return EXIT_FAILURE;\n    }\n    FILE *f = fopen(argv[1], \"r\");\n    if (f == NULL) {\n        perror(argv[1]);\n        return EXIT_FAILURE;\n    }\n    char *lines[MAXLINES];\n    char buf[101];                         // lines are at most 99 chars\n    int n = 0;\n    while (n < MAXLINES && fgets(buf, sizeof buf, f) != NULL) {\n        buf[strcspn(buf, \"\\n\")] = '\\0';    // remove the newline\n        lines[n] = malloc(strlen(buf) + 1);// + 1 for the '\\0'\n        if (lines[n] == NULL) {\n            fprintf(stderr, \"out of memory\\n\");\n            exit(EXIT_FAILURE);\n        }\n        strcpy(lines[n], buf);             // copy, do not just point at buf\n        n++;\n    }\n    fclose(f);\n\n    int ok = 1;\n    for (int i = 1; i < n; i++) {\n        if (strcmp(lines[i - 1], lines[i]) > 0) {\n            printf(\"out of order: %s / %s\\n\", lines[i - 1], lines[i]);\n            ok = 0;\n            break;\n        }\n    }\n    if (ok) {\n        printf(\"%d lines in order\\n\", n);\n    }\n    for (int i = 0; i < n; i++) {          // free every copy\n        free(lines[i]);\n    }\n    return ok ? EXIT_SUCCESS : EXIT_FAILURE;\n}\n```\n\n```\n$ cat bad.txt\nant\ncat\nbee\n$ ./inorder bad.txt\nout of order: cat / bee\n$ echo $?\n1\n```\n\nRun under `valgrind --leak-check=full` this reports no leaks and no errors."
+    },
+    {
+     "type": "check",
+     "q": "Why does `inorder.c` test `n < MAXLINES` **before** `fgets` in the `while` condition, not after?",
+     "a": "`&&` stops at the first false part. With `n < MAXLINES && fgets(...)`, once the array is full `fgets` is not called at all, so no line is read and lost, and `lines[MAXLINES]` (past the end) is never written. In the other order `fgets` would read a 101st line that is then thrown away (or worse, stored out of bounds)."
+    },
+    {
+     "type": "check",
+     "q": "List everything a full-marks file program must release before it ends, and when an early `exit` may skip it.",
+     "a": "Every `malloc`ed block (`free`), every `fopen`ed stream (`fclose`), in **every** path that returns normally, including error paths inside a function that returns (e.g. return -1 after the second `fopen` fails: close the first file). When the program ends with `exit(EXIT_FAILURE)` the operating system reclaims memory and closes files, so markers accept no cleanup right before `exit`, but cleaning up anyway is never wrong."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- Skeleton: `#include`s, `int main(int argc, char *argv[])`, `if (argc != 2)` usage to `stderr` + `EXIT_FAILURE`, `fopen` + `NULL` check (`perror`), loop, `fclose`, print, `EXIT_SUCCESS`.\n- Modes: `\"r\"` read (fails if missing), `\"w\"` erase/create, `\"a\"` append/create.\n- `fgetc`: `int c; while ((c = fgetc(f)) != EOF)`. No line-length limit needed.\n- `fgets(buf, sizeof buf, f) != NULL`; buffer = max line + 2; newline kept; strip with `buf[strcspn(buf, \"\\n\")] = '\\0';`.\n- `fscanf(f, \"%d\", &x) == 1` as the loop test; 0 = bad input, `EOF` = end of file.\n- `fprintf(f, ...)` stream first; `fputs(s, f)` / `fputc(c, f)` stream last; `fputs` adds no newline.\n- Never test `feof` before reading; test the read's return value.\n- Heap copies of lines: `malloc(strlen(buf) + 1)`, check, `strcpy`, count; free them all.\n- `fclose` flushes the buffer and releases the open-file resources. Close every file, free every block."
+    }
+   ]
+  }
+ ],
+ "flashcards": [
+  {
+   "id": "c28-r1-fc-01",
+   "topic": "c28-r1",
+   "front": "What does `int *p = &x;` set: `p` or `*p`?",
+   "back": "`p` (the pointer) to the address of `x`. The `*` belongs to the type in a declaration."
+  },
+  {
+   "id": "c28-r1-fc-02",
+   "topic": "c28-r1",
+   "front": "What value does an `int *` variable store?",
+   "back": "The address of an `int` object (or `NULL`)."
+  },
+  {
+   "id": "c28-r1-fc-03",
+   "topic": "c28-r1",
+   "front": "Declare two pointers to `int`, `p` and `q`, in one line.",
+   "back": "`int *p, *q;` (`int *p, q;` makes `q` a plain `int`)."
+  },
+  {
+   "id": "c28-r1-fc-04",
+   "topic": "c28-r1",
+   "front": "Given `int *p = &x;`, set `x` to 1 using `p`.",
+   "back": "`*p = 1;`"
+  },
+  {
+   "id": "c28-r1-fc-05",
+   "topic": "c28-r1",
+   "front": "Difference between `p = q;` and `*p = *q;`?",
+   "back": "`p = q` makes `p` point where `q` points; `*p = *q` copies the int value from `q`'s object into `p`'s object."
+  },
+  {
+   "id": "c28-r1-fc-06",
+   "topic": "c28-r1",
+   "front": "Parameter list for a function that swaps two caller ints, and the call?",
+   "back": "`void swap(int *a, int *b)`, called `swap(&x, &y);`"
+  },
+  {
+   "id": "c28-r1-fc-07",
+   "topic": "c28-r1",
+   "front": "How does a C function give back two results?",
+   "back": "Through out-pointer parameters, e.g. `void minmax(const int *a, size_t n, int *min, int *max)`; the caller passes `&lo, &hi`."
+  },
+  {
+   "id": "c28-r1-fc-08",
+   "topic": "c28-r1",
+   "front": "What does the name of an array point at?",
+   "back": "Its first element: `a` means `&a[0]`."
+  },
+  {
+   "id": "c28-r1-fc-09",
+   "topic": "c28-r1",
+   "front": "`p[i]` is defined as ...?",
+   "back": "`*(p + i)`"
+  },
+  {
+   "id": "c28-r1-fc-10",
+   "topic": "c28-r1",
+   "front": "`int a[5]; int *p = a + 3;` how many bytes after `a` is `p` (4-byte int)?",
+   "back": "12 bytes; pointer arithmetic counts elements (3 × 4)."
+  },
+  {
+   "id": "c28-r1-fc-11",
+   "topic": "c28-r1",
+   "front": "`p` and `q` point into the same array. What is `q - p`, and its printf specifier?",
+   "back": "The number of elements between them (`ptrdiff_t`), printed with `%td`."
+  },
+  {
+   "id": "c28-r1-fc-12",
+   "topic": "c28-r1",
+   "front": "If `p < q` (same array), what do you know?",
+   "back": "`*p` comes earlier in the array (smaller index). Nothing about the values."
+  },
+  {
+   "id": "c28-r1-fc-13",
+   "topic": "c28-r1",
+   "front": "Inside `void f(int a[])`, what is `sizeof(a)`?",
+   "back": "The size of an `int *` (8 on a 64-bit machine), not the array size. Pass the length as a parameter."
+  },
+  {
+   "id": "c28-r1-fc-14",
+   "topic": "c28-r1",
+   "front": "Element count of an array `arr` where it is declared?",
+   "back": "`sizeof(arr) / sizeof(arr[0])`, of type `size_t` (`%zu`)."
+  },
+  {
+   "id": "c28-r1-fc-15",
+   "topic": "c28-r1",
+   "front": "Why write `const int *a` for an array parameter?",
+   "back": "The function promises not to change the elements; the compiler rejects `a[i] = ...`."
+  },
+  {
+   "id": "c28-r1-fc-16",
+   "topic": "c28-r1",
+   "front": "Header for `malloc`, `calloc`, `realloc`, `free`?",
+   "back": "`#include <stdlib.h>`"
+  },
+  {
+   "id": "c28-r1-fc-17",
+   "topic": "c28-r1",
+   "front": "malloc one `int` and an array of `n` `double`s.",
+   "back": "`int *p = malloc(sizeof(int));` and `double *d = malloc(n * sizeof(double));`"
+  },
+  {
+   "id": "c28-r1-fc-18",
+   "topic": "c28-r1",
+   "front": "`calloc` vs `malloc`?",
+   "back": "`calloc(count, size)` takes two arguments and sets every byte to 0; `malloc(bytes)` leaves the block uninitialized."
+  },
+  {
+   "id": "c28-r1-fc-19",
+   "topic": "c28-r1",
+   "front": "What do `malloc`/`calloc`/`realloc` return on failure?",
+   "back": "`NULL`. Check: `if (p == NULL) { ... }`."
+  },
+  {
+   "id": "c28-r1-fc-20",
+   "topic": "c28-r1",
+   "front": "malloc exactly enough for a copy of string `s`.",
+   "back": "`char *c = malloc(strlen(s) + 1);` then `strcpy(c, s);` (+ 1 for `'\\0'`)."
+  },
+  {
+   "id": "c28-r1-fc-21",
+   "topic": "c28-r1",
+   "front": "The `sizeof *p` idiom for n elements?",
+   "back": "`int *p = malloc(n * sizeof *p);` (stays right if `p`'s type changes)."
+  },
+  {
+   "id": "c28-r1-fc-22",
+   "topic": "c28-r1",
+   "front": "Safe way to grow `s` to hold 20 characters with `realloc`?",
+   "back": "`char *tmp = realloc(s, 21); if (tmp != NULL) { s = tmp; }`"
+  },
+  {
+   "id": "c28-r1-fc-23",
+   "topic": "c28-r1",
+   "front": "Order of frees for `char **w` holding n heap strings?",
+   "back": "`for (i...) free(w[i]);` then `free(w);`"
+  },
+  {
+   "id": "c28-r1-fc-24",
+   "topic": "c28-r1",
+   "front": "Lifetime of a local variable vs a malloc'd object?",
+   "back": "Local (automatic): until its block/function ends. Allocated: until `free` (or program end)."
+  },
+  {
+   "id": "c28-r3-fc-01",
+   "topic": "c28-r3",
+   "front": "What is the full header of `main` for a program that takes command-line arguments?",
+   "back": "`int main(int argc, char *argv[])`"
+  },
+  {
+   "id": "c28-r3-fc-02",
+   "topic": "c28-r3",
+   "front": "A program needs exactly one file name argument. What is the test, and what is in `argv[0]`?",
+   "back": "`if (argc != 2)`; `argv[0]` is the program name, the file name is `argv[1]`."
+  },
+  {
+   "id": "c28-r3-fc-03",
+   "topic": "c28-r3",
+   "front": "Write the usage-error lines for a program that needs one file name.",
+   "back": "`fprintf(stderr, \"usage: %s file\\n\", argv[0]);` then `return EXIT_FAILURE;` (or `exit(1);`)"
+  },
+  {
+   "id": "c28-r3-fc-04",
+   "topic": "c28-r3",
+   "front": "Which header declares `exit`, `malloc`, `free`, `EXIT_SUCCESS` and `EXIT_FAILURE`?",
+   "back": "`<stdlib.h>`"
+  },
+  {
+   "id": "c28-r3-fc-05",
+   "topic": "c28-r3",
+   "front": "Header for `strcspn`, `strcmp`, `strstr`, `strlen`? For `isspace`?",
+   "back": "`<string.h>`; `isspace` is in `<ctype.h>`."
+  },
+  {
+   "id": "c28-r3-fc-06",
+   "topic": "c28-r3",
+   "front": "Declaration of `fopen`, and what it returns on failure.",
+   "back": "`FILE *fopen(const char *filename, const char *mode);` returns `NULL` on failure."
+  },
+  {
+   "id": "c28-r3-fc-07",
+   "topic": "c28-r3",
+   "front": "Write the open-and-check lines for reading the file named by `argv[1]`.",
+   "back": "`FILE *f = fopen(argv[1], \"r\");`\n`if (f == NULL) { perror(argv[1]); exit(EXIT_FAILURE); }`"
+  },
+  {
+   "id": "c28-r3-fc-08",
+   "topic": "c28-r3",
+   "front": "What does mode `\"w\"` do to an existing file? What does `\"a\"` do?",
+   "back": "`\"w\"` erases its contents (creates it if missing). `\"a\"` keeps it and every write goes at the end (creates it if missing)."
+  },
+  {
+   "id": "c28-r3-fc-09",
+   "topic": "c28-r3",
+   "front": "What does `perror(\"data.txt\")` print and where?",
+   "back": "On `stderr`: `data.txt: ` followed by the reason, e.g. `data.txt: No such file or directory`."
+  },
+  {
+   "id": "c28-r3-fc-10",
+   "topic": "c28-r3",
+   "front": "Two reasons to call `fclose(f)`.",
+   "back": "It **flushes** buffered output to the file (or it may be lost) and **releases** the open-file resources (a process can only have a limited number open)."
+  },
+  {
+   "id": "c28-r3-fc-11",
+   "topic": "c28-r3",
+   "front": "Name the three standard streams and their type.",
+   "back": "`stdin`, `stdout`, `stderr`, each a `FILE *`, already open when `main` starts."
+  },
+  {
+   "id": "c28-r3-fc-12",
+   "topic": "c28-r3",
+   "front": "What type must the variable holding `fgetc`'s result be, and why?",
+   "back": "`int`: `fgetc` returns 256 byte values **plus** `EOF`; a `char` cannot tell them apart."
+  },
+  {
+   "id": "c28-r3-fc-13",
+   "topic": "c28-r3",
+   "front": "Write the standard character-reading loop.",
+   "back": "`int c;`\n`while ((c = fgetc(f)) != EOF) { ... }`"
+  },
+  {
+   "id": "c28-r3-fc-14",
+   "topic": "c28-r3",
+   "front": "Prototype of `fgets`.",
+   "back": "`char *fgets(char *buf, int size, FILE *stream);`"
+  },
+  {
+   "id": "c28-r3-fc-15",
+   "topic": "c28-r3",
+   "front": "What does `fgets` return at end of file? How many characters does it read at most?",
+   "back": "`NULL`. At most `size - 1` characters (it stops after `'\\n'`) and it always adds `'\\0'`."
+  },
+  {
+   "id": "c28-r3-fc-16",
+   "topic": "c28-r3",
+   "front": "Lines are at most 80 characters. How big must the `fgets` buffer be?",
+   "back": "`char buf[82];` (80 + `'\\n'` + `'\\0'`)"
+  },
+  {
+   "id": "c28-r3-fc-17",
+   "topic": "c28-r3",
+   "front": "One line to remove the newline `fgets` left in `buf`.",
+   "back": "`buf[strcspn(buf, \"\\n\")] = '\\0';`"
+  },
+  {
+   "id": "c28-r3-fc-18",
+   "topic": "c28-r3",
+   "front": "What does `fscanf` (or `scanf`) return?",
+   "back": "The number of variables it filled; `0` if the input does not match; `EOF` if the input ended first."
+  },
+  {
+   "id": "c28-r3-fc-19",
+   "topic": "c28-r3",
+   "front": "Loop that reads every integer from `f` and stops at end of file or bad input.",
+   "back": "`while (fscanf(f, \"%d\", &x) == 1) { ... }`"
+  },
+  {
+   "id": "c28-r3-fc-20",
+   "topic": "c28-r3",
+   "front": "`scanf` format for a `double`? `printf` format for a `double`? For a `size_t`?",
+   "back": "`%lf` in scanf, `%f` in printf; `%zu` for `size_t`."
+  },
+  {
+   "id": "c28-r3-fc-21",
+   "topic": "c28-r3",
+   "front": "Argument order of `fprintf`, `fputs`, `fputc`.",
+   "back": "`fprintf(f, fmt, ...)` stream **first**; `fputs(s, f)` and `fputc(c, f)` stream **last**."
+  },
+  {
+   "id": "c28-r3-fc-22",
+   "topic": "c28-r3",
+   "front": "Does `fputs(s, f)` add a newline? Does `puts(s)`?",
+   "back": "`fputs`: no. `puts` (to stdout): yes."
+  },
+  {
+   "id": "c28-r3-fc-23",
+   "topic": "c28-r3",
+   "front": "Store the line in `buf` as its own heap string `lines[n]`.",
+   "back": "`lines[n] = malloc(strlen(buf) + 1);` check `NULL`, then `strcpy(lines[n], buf);` and `n++`."
+  },
+  {
+   "id": "c28-r3-fc-24",
+   "topic": "c28-r3",
+   "front": "`strcmp(a, b)` returns what, and how do you test that two lines are out of alphabetical order?",
+   "back": "Negative if `a` comes first, 0 if equal, positive if `a` comes after. Out of order: `strcmp(prev, cur) > 0`."
+  }
+ ],
+ "quiz": [
+  {
+   "id": "c28-r1-q-01",
+   "topic": "c28-r1",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nvoid f(int a, int *b) {\n    a = a * 10;\n    *b = *b * 10;\n}\n\nint main(void) {\n    int x = 2;\n    int y = 3;\n    f(x, &y);\n    printf(\"%d %d\\n\", x, y);\n    f(y, &x);\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}",
+   "answer": "2 30\n20 30",
+   "explain": "`a` is a copy, so `x` never changes through `a`; `*b` is the caller's variable. First call: `x` stays 2, `y` becomes 30. Second call `f(y, &x)`: now `x` is the one passed by address, so `x` becomes 20; `y` (passed by value) stays 30."
+  },
+  {
+   "id": "c28-r1-q-02",
+   "topic": "c28-r1",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    int v[] = {4, 8, 15, 16, 23, 42};\n    int *p = v + 1;\n    int *q = &v[5];\n    printf(\"%d %d %d\\n\", *p, p[2], *(q - 1));\n    printf(\"%d\\n\", *p + *q);\n    printf(\"%td\\n\", q - p);\n    *(p + 1) = 0;\n    p = q - 3;\n    printf(\"%d %d\\n\", *p, v[2]);\n    return 0;\n}",
+   "answer": "8 16 23\n50\n4\n0 0",
+   "explain": "`p` points at `v[1]` (8), `q` at `v[5]` (42). `p[2]` is `v[3]` = 16, `*(q - 1)` is `v[4]` = 23. `*p + *q` = 8 + 42 = 50. `q - p` = 5 - 1 = 4 elements. `*(p + 1) = 0` sets `v[2]` to 0; `q - 3` is `&v[2]`, so both print 0."
+  },
+  {
+   "id": "c28-r1-q-03",
+   "topic": "c28-r1",
+   "type": "output",
+   "q": "What does this program print on a 64-bit Linux machine (`int` is 4 bytes, pointers are 8 bytes)?",
+   "code": "#include <stdio.h>\n\nvoid show(const int *a, size_t n) {\n    printf(\"%zu %zu %d\\n\", sizeof(a), n, a[n - 1]);\n}\n\nint main(void) {\n    int data[6] = {1, 2, 3};\n    size_t n = sizeof(data) / sizeof(data[0]);\n    printf(\"%zu %zu\\n\", sizeof(data), n);\n    show(data, n);\n    show(data + 1, 2);\n    return 0;\n}",
+   "answer": "24 6\n8 6 0\n8 2 3",
+   "explain": "In `main`, `data` is a real array of 6 ints: 24 bytes, 6 elements (the last three are 0 because a partly initialized array is filled with zeros). In `show`, `a` is a pointer, so `sizeof(a)` is 8 whatever is passed. `data + 1` is a pointer to `data[1]`, so with `n = 2`, `a[1]` is `data[2]` = 3."
+  },
+  {
+   "id": "c28-r1-q-04",
+   "topic": "c28-r1",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nvoid skip_spaces(const char **pp) {\n    while (**pp == ' ') {\n        (*pp)++;\n    }\n}\n\nint main(void) {\n    const char *s = \"   go  team\";\n    const char *t = s;\n    skip_spaces(&t);\n    printf(\"[%s]\\n\", t);\n    printf(\"%td\\n\", t - s);\n    t += 2;\n    skip_spaces(&t);\n    printf(\"[%s] [%c]\\n\", t, *s);\n    return 0;\n}",
+   "answer": "[go  team]\n3\n[team] [ ]",
+   "explain": "`skip_spaces` gets the **address** of `t` (a `const char **`), so `(*pp)++` moves the caller's pointer `t` itself. It skips the 3 leading spaces: `t - s` is 3. `t += 2` skips `go`, then the 2 spaces are skipped, leaving `team`. `s` never moved, so `*s` is still the first character, a space."
+  },
+  {
+   "id": "c28-r1-q-05",
+   "topic": "c28-r1",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void) {\n    const char *orig = \"pointer\";\n    char *copy = malloc(strlen(orig) + 1);\n    if (copy == NULL) {\n        return 1;\n    }\n    strcpy(copy, orig);\n    char *alias = copy;\n    alias[0] = 'P';\n    copy[5] = '\\0';\n    printf(\"%s %s %s\\n\", orig, copy, alias);\n    printf(\"%zu %zu\\n\", strlen(copy), strlen(orig));\n    free(copy);\n    return 0;\n}",
+   "answer": "pointer Point Point\n5 7",
+   "explain": "`copy` is a separate heap array of 8 bytes holding `pointer`. `alias = copy` copies the **address**, so `alias` and `copy` are the same array: changing `alias[0]` changes what `copy` shows. `copy[5] = '\\0'` ends the string after 5 characters. The literal `orig` is untouched."
+  },
+  {
+   "id": "c28-r1-q-06",
+   "topic": "c28-r1",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint *grow(int *a, size_t n) {\n    int *b = calloc(2 * n, sizeof(int));\n    if (b == NULL) {\n        return NULL;\n    }\n    for (size_t i = 0; i < n; i++) {\n        b[i] = a[i];\n        b[2 * n - 1 - i] = -a[i];\n    }\n    free(a);\n    return b;\n}\n\nint main(void) {\n    int *a = malloc(3 * sizeof(int));\n    if (a == NULL) {\n        return 1;\n    }\n    a[0] = 1;\n    a[1] = 2;\n    a[2] = 3;\n    a = grow(a, 3);\n    if (a == NULL) {\n        return 1;\n    }\n    for (int i = 0; i < 6; i++) {\n        printf(\"%d \", a[i]);\n    }\n    printf(\"\\n\");\n    free(a);\n    return 0;\n}",
+   "answer": "1 2 3 -3 -2 -1 ",
+   "explain": "`calloc` makes 6 zeroed ints. Element `i` is copied to `b[i]` and its negative to `b[5 - i]`: `b[5] = -1`, `b[4] = -2`, `b[3] = -3`. The old block is freed inside `grow` and `main` keeps only the new pointer, so there is no leak and no double free (valgrind clean). The program prints a space after every number, including the last."
+  },
+  {
+   "id": "c28-r1-q-07",
+   "topic": "c28-r1",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    int a = 1, b = 2;\n    int *p = &a;\n    int *q = &b;\n    int **pp = &p;\n    *pp = q;\n    **pp = 7;\n    *p += 1;\n    p = &a;\n    *q = *p + **pp;\n    printf(\"%d %d\\n\", a, b);\n    return 0;\n}",
+   "answer": "1 2",
+   "explain": "`pp` points at `p`. `*pp = q` makes `p` point at `b`; `**pp = 7` sets `b` to 7; `*p += 1` makes `b` 8. Then `p = &a`, so `*pp` is now `&a` too and `**pp` is `a` (1). `*q = *p + **pp` sets `b` to 1 + 1 = 2. `a` was never changed."
+  },
+  {
+   "id": "c28-r1-q-08",
+   "topic": "c28-r1",
+   "type": "short",
+   "q": "What is wrong with this function, and how do you fix it so the caller gets an array of `n` zeros?\n\n```c\nint *zeros(size_t n) {\n    int arr[100] = {0};\n    return arr;\n}\n```",
+   "answer": "`arr` is a local (automatic) array: its lifetime ends when `zeros` returns, so the caller gets a **dangling pointer** (undefined behaviour; gcc warns that the function returns the address of a local variable). It also ignores `n`. Fix: allocate on the heap, `int *arr = calloc(n, sizeof(int)); return arr;` (it returns `NULL` on failure), and the caller must `free` it.",
+   "explain": "Only allocated objects outlive the function that created them. `calloc` gives the zeros for free."
+  },
+  {
+   "id": "c28-r1-q-09",
+   "topic": "c28-r1",
+   "type": "mcq",
+   "q": "`int *p = malloc(n * sizeof(int));` succeeded. Later the program needs room for `2 * n` ints. Which is correct?",
+   "options": [
+    "`p = realloc(p, 2 * n * sizeof(int));`",
+    "`int *tmp = realloc(p, 2 * n * sizeof(int)); if (tmp != NULL) { p = tmp; }`",
+    "`int *tmp = realloc(p, 2 * n * sizeof(int)); free(p); p = tmp;`",
+    "`int *tmp = malloc(2 * n * sizeof(int)); p = tmp;`"
+   ],
+   "answer": 1,
+   "explain": "(a) leaks the old block when `realloc` fails, because `p` is overwritten with `NULL`. (c) frees `p` after `realloc` already released or moved it (double free / freeing a dead block). (d) loses the old contents and leaks the old block. (b) keeps `p` valid on failure and uses the new block on success."
+  },
+  {
+   "id": "c28-r1-q-10",
+   "topic": "c28-r1",
+   "type": "mcq",
+   "q": "`char **w` holds `n` strings, each allocated with its own `malloc`, in an array allocated with `malloc(n * sizeof(char *))`. Which code frees everything correctly?",
+   "options": [
+    "`free(w);`",
+    "`free(w); for (size_t i = 0; i < n; i++) free(w[i]);`",
+    "`for (size_t i = 0; i < n; i++) free(w[i]); free(w);`",
+    "`for (size_t i = 0; i < n; i++) free(w[i]);`"
+   ],
+   "answer": 2,
+   "explain": "There are `n + 1` blocks, so there must be `n + 1` frees, and the strings must be freed while `w` is still alive (you read `w[i]` to find them). (a) leaks the strings, (b) reads `w[i]` after `w` was freed (use after free), (d) leaks the array of pointers."
+  },
+  {
+   "id": "c28-r3-q-01",
+   "topic": "c28-r3",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    FILE *f = fopen(\"log.txt\", \"w\");\n    if (f == NULL) {\n        perror(\"log.txt\");\n        return EXIT_FAILURE;\n    }\n    fprintf(f, \"start\\n\");\n    fputs(\"one\\n\", f);\n    fclose(f);\n\n    f = fopen(\"log.txt\", \"w\");\n    if (f == NULL) {\n        perror(\"log.txt\");\n        return EXIT_FAILURE;\n    }\n    fputs(\"two\\n\", f);\n    fclose(f);\n\n    f = fopen(\"log.txt\", \"a\");\n    if (f == NULL) {\n        perror(\"log.txt\");\n        return EXIT_FAILURE;\n    }\n    fprintf(f, \"%d\\n\", 3);\n    fclose(f);\n\n    f = fopen(\"log.txt\", \"r\");\n    if (f == NULL) {\n        perror(\"log.txt\");\n        return EXIT_FAILURE;\n    }\n    char buf[50];\n    int n = 0;\n    while (fgets(buf, sizeof buf, f) != NULL) {\n        n++;\n        printf(\"%d %s\", n, buf);\n    }\n    fclose(f);\n    return 0;\n}",
+   "answer": "1 two\n2 3",
+   "explain": "The first `\"w\"` writes `start` and `one`. The second `fopen(..., \"w\")` **erases** the file, so it then holds only `two`. Mode `\"a\"` adds `3` at the end. Reading back gives two lines; each `buf` still ends with `'\\n'`, so `printf(\"%d %s\", ...)` needs no `\\n` of its own."
+  },
+  {
+   "id": "c28-r3-q-02",
+   "topic": "c28-r3",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    FILE *f = fopen(\"q2.txt\", \"w\");\n    if (f == NULL) {\n        return EXIT_FAILURE;\n    }\n    fputs(\"hello\\nhi\\n\", f);\n    fclose(f);\n\n    f = fopen(\"q2.txt\", \"r\");\n    if (f == NULL) {\n        return EXIT_FAILURE;\n    }\n    char buf[4];\n    while (fgets(buf, sizeof buf, f) != NULL) {\n        printf(\"[%s]\", buf);\n    }\n    printf(\"\\n\");\n    fclose(f);\n    return 0;\n}",
+   "answer": "[hel][lo\n][hi\n]",
+   "explain": "`buf` has 4 bytes, so `fgets` reads at most 3 characters per call. `hello\\n` comes back as `hel`, then `lo\\n` (stops after the newline). `hi\\n` fits in one call. The newlines are inside the brackets because `fgets` keeps them. A line too long for the buffer is returned in pieces."
+  },
+  {
+   "id": "c28-r3-q-03",
+   "topic": "c28-r3",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    FILE *f = fopen(\"q3.txt\", \"w\");\n    if (f == NULL) {\n        return EXIT_FAILURE;\n    }\n    fprintf(f, \"10 20\\n30 x 40\\n\");\n    fclose(f);\n\n    f = fopen(\"q3.txt\", \"r\");\n    if (f == NULL) {\n        return EXIT_FAILURE;\n    }\n    int n;\n    int sum = 0;\n    int r;\n    while ((r = fscanf(f, \"%d\", &n)) == 1) {\n        sum += n;\n    }\n    printf(\"sum %d, last r %d\\n\", sum, r);\n    char word[20];\n    r = fscanf(f, \"%19s\", word);\n    printf(\"r %d, word %s\\n\", r, word);\n    r = fscanf(f, \"%d\", &n);\n    printf(\"r %d, n %d\\n\", r, n);\n    r = fscanf(f, \"%d\", &n);\n    printf(\"r is EOF: %d\\n\", r == EOF);\n    fclose(f);\n    return 0;\n}",
+   "answer": "sum 60, last r 0\nr 1, word x\nr 1, n 40\nr is EOF: 1",
+   "explain": "The loop reads 10, 20, 30 (sum 60). At `x`, `%d` fails and returns **0** without consuming the `x`, so the loop ends. `%19s` then reads the word `x` (returns 1), `%d` reads 40, and the next `fscanf` hits end of file and returns `EOF`. A loop written `!= EOF` would spin forever at the `x`."
+  },
+  {
+   "id": "c28-r3-q-04",
+   "topic": "c28-r3",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[] = \"pear\\n\";\n    char b[] = \"plum\";\n    printf(\"%zu %zu\\n\", strlen(a), strlen(b));\n    printf(\"%zu %zu\\n\", strcspn(a, \"\\n\"), strcspn(b, \"\\n\"));\n    a[strcspn(a, \"\\n\")] = '\\0';\n    b[strcspn(b, \"\\n\")] = '\\0';\n    printf(\"%zu %zu\\n\", strlen(a), strlen(b));\n    printf(\"[%s][%s]\\n\", a, b);\n    return 0;\n}",
+   "answer": "5 4\n4 4\n4 4\n[pear][plum]",
+   "explain": "`strlen(\"pear\\n\")` is 5: the newline counts. `strcspn(s, \"\\n\")` is the number of characters before the first `'\\n'`, or the whole length if there is none (4 for `plum`). Writing `'\\0'` at that index removes the newline, and does nothing harmful when there is no newline (it overwrites the existing `'\\0'`)."
+  },
+  {
+   "id": "c28-r3-q-05",
+   "topic": "c28-r3",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <ctype.h>\n\nint main(void) {\n    FILE *f = fopen(\"q5.txt\", \"w\");\n    if (f == NULL) {\n        return EXIT_FAILURE;\n    }\n    fputs(\"go  team\\n\\n Gaels win\", f);\n    fclose(f);\n\n    f = fopen(\"q5.txt\", \"r\");\n    if (f == NULL) {\n        return EXIT_FAILURE;\n    }\n    int chars = 0;\n    int lines = 0;\n    int words = 0;\n    int inword = 0;\n    int c;\n    while ((c = fgetc(f)) != EOF) {\n        chars++;\n        if (c == '\\n') {\n            lines++;\n        }\n        if (isspace(c)) {\n            inword = 0;\n        }\n        else if (!inword) {\n            inword = 1;\n            words++;\n        }\n    }\n    fclose(f);\n    printf(\"%d %d %d\\n\", lines, words, chars);\n    return 0;\n}",
+   "answer": "2 4 20",
+   "explain": "The file is `go  team\\n\\n Gaels win` (no newline at the end). Characters: 8 + 1 + 1 + 10 = 20. Lines are counted by `'\\n'`, so 2 (the last line has none, like `wc -l`). Words start when a non-space follows a space: `go`, `team`, `Gaels`, `win` = 4. Extra spaces and the empty line do not add words."
+  },
+  {
+   "id": "c28-r3-q-06",
+   "topic": "c28-r3",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    FILE *f = fopen(\"q6.txt\", \"w\");\n    if (f == NULL) {\n        return EXIT_FAILURE;\n    }\n    fputs(\"red\\ngreen\\n\", f);\n    fclose(f);\n\n    f = fopen(\"q6.txt\", \"r\");\n    if (f == NULL) {\n        return EXIT_FAILURE;\n    }\n    char buf[20];\n    int count = 0;\n    while (!feof(f)) {\n        fgets(buf, sizeof buf, f);\n        count++;\n        printf(\"%d: %s\", count, buf);\n    }\n    fclose(f);\n    return 0;\n}",
+   "answer": "1: red\n2: green\n3: green",
+   "explain": "`feof(f)` is only true **after** a read has hit the end. After reading `green\\n` it is still false, so the loop runs a third time: `fgets` returns `NULL` and leaves `buf` unchanged, so `green` is printed again and the count is one too many. Fix: `while (fgets(buf, sizeof buf, f) != NULL)`."
+  },
+  {
+   "id": "c28-r3-q-07",
+   "topic": "c28-r3",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <string.h>\n\nint sign(int x) {\n    if (x < 0) {\n        return -1;\n    }\n    if (x > 0) {\n        return 1;\n    }\n    return 0;\n}\n\nint main(void) {\n    printf(\"%d\\n\", sign(strcmp(\"apple\", \"banana\")));\n    printf(\"%d\\n\", sign(strcmp(\"Zebra\", \"apple\")));\n    printf(\"%d\\n\", sign(strcmp(\"cat\", \"car\")));\n    printf(\"%d\\n\", sign(strcmp(\"tea\", \"team\")));\n    printf(\"%d\\n\", sign(strcmp(\"Ma\", \"Ma\")));\n    return 0;\n}",
+   "answer": "-1\n-1\n1\n-1\n0",
+   "explain": "`strcmp` compares character codes until two differ. `a` < `b`. `Z` (90) < `a` (97), so `\"Zebra\"` comes first. `cat` vs `car`: `t` > `r`. `tea` is a prefix of `team`, and its `'\\0'` (0) is less than `m`, so the shorter string comes first. Equal strings give 0. Only the **sign** is guaranteed, which is why the program prints `sign(...)`."
+  },
+  {
+   "id": "c28-r3-q-08",
+   "topic": "c28-r3",
+   "type": "mcq",
+   "q": "Why is `int c; while ((c = fgetc(f)) != EOF)` correct but `char c;` in its place is wrong?",
+   "options": [
+    "`fgetc` returns 256 possible byte values plus `EOF`, and a `char` cannot hold 257 different values",
+    "`char` variables cannot be compared with `!=`",
+    "`fgetc` returns a pointer, so it needs a bigger type",
+    "`EOF` is a string, and only an `int` can be compared with a string"
+   ],
+   "answer": 0,
+   "explain": "`EOF` is a negative `int` (usually -1). With `char c`, either the byte 255 looks like `EOF` (the loop stops early) or `EOF` never matches (an infinite loop), depending on whether `char` is signed. `int` holds all 257 values."
+  },
+  {
+   "id": "c28-r3-q-09",
+   "topic": "c28-r3",
+   "type": "short",
+   "q": "A program is run as `./merge a.txt b.txt -v`. What are `argc`, `argv[0]` and `argv[2]`? Write the test that rejects any other number of arguments.",
+   "answer": "`argc` is 4, `argv[0]` is `\"./merge\"`, `argv[2]` is `\"b.txt\"`. Test: `if (argc != 4) { fprintf(stderr, \"usage: %s file1 file2 -v\\n\", argv[0]); exit(EXIT_FAILURE); }`",
+   "explain": "`argc` counts the program name too, so 3 extra words give 4. `argv[argc]` is `NULL`. The usage message goes to `stderr` and the exit status is non-zero."
+  },
+  {
+   "id": "c28-r3-q-10",
+   "topic": "c28-r3",
+   "type": "short",
+   "q": "Give the two reasons, in one sentence each, why a program should always `fclose` a file it opened (April 2023 Q1(o)).",
+   "answer": "1. `fclose` flushes output that is still in the stream's buffer to the file; without it written data can be lost. 2. It releases the operating-system resources of the open file; a process can only have a limited number of open files, so not closing is a resource leak.",
+   "explain": "Output functions like `fprintf` write into a memory buffer first and the buffer is sent to the file in chunks. Reading files also uses resources, so close input files too."
+  }
+ ],
+ "write": [
+  {
+   "id": "c28-r1-w-01",
+   "topic": "c28-r1",
+   "stage": "faded",
+   "marks": 6,
+   "prompt": "A function cannot `return` two values, but it can store them through pointers. Complete `minmax` so that it stores the smallest element of `a[0..n-1]` in the caller's variable pointed at by `min` and the largest in the one pointed at by `max` (assume `n >= 1`), and complete the call in `main` so that it prints `min = -8, max = 12`.",
+   "starter": "#include <stdio.h>\n\n// stores the smallest and largest of a[0..n-1] in *min and *max (n >= 1)\nvoid minmax(const int *a, size_t n, ____ min, ____ max) {\n    ____ = a[0];\n    ____ = a[0];\n    for (size_t i = 1; i < n; i++) {\n        if (a[i] < ____) {\n            ____ = a[i];\n        }\n        if (a[i] > ____) {\n            ____ = a[i];\n        }\n    }\n}\n\nint main(void) {\n    int temps[] = {3, -8, 12, 0, 7};\n    int lo, hi;\n    minmax(temps, 5, ____, ____);\n    printf(\"min = %d, max = %d\\n\", lo, hi);\n    return 0;\n}",
+   "solution": "#include <stdio.h>\n\n// stores the smallest and largest of a[0..n-1] in *min and *max (n >= 1)\nvoid minmax(const int *a, size_t n, int *min, int *max) {\n    *min = a[0];\n    *max = a[0];\n    for (size_t i = 1; i < n; i++) {\n        if (a[i] < *min) {\n            *min = a[i];\n        }\n        if (a[i] > *max) {\n            *max = a[i];\n        }\n    }\n}\n\nint main(void) {\n    int temps[] = {3, -8, 12, 0, 7};\n    int lo, hi;\n    minmax(temps, 5, &lo, &hi);\n    printf(\"min = %d, max = %d\\n\", lo, hi);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "parameters `int *min, int *max`"
+    },
+    {
+     "marks": 1,
+     "item": "initialize through the pointers: `*min = a[0]; *max = a[0];`"
+    },
+    {
+     "marks": 2,
+     "item": "comparisons and updates all use `*min` / `*max` (not `min` / `max`)"
+    },
+    {
+     "marks": 2,
+     "item": "call passes addresses: `minmax(temps, 5, &lo, &hi)`"
+    }
+   ],
+   "pitfalls": [
+    "Writing `min = a[i];` changes only the local copy of the pointer, never the caller's variable.",
+    "Calling with `minmax(temps, 5, lo, hi)`: passes uninitialized int values where addresses are needed (gcc warns: makes pointer from integer).",
+    "Starting `*min` at 0 instead of `a[0]`: wrong when every element is positive (or negative)."
+   ]
+  },
+  {
+   "id": "c28-r1-w-02",
+   "topic": "c28-r1",
+   "stage": "blank",
+   "marks": 8,
+   "prompt": "Write a function `running_sums` that takes an array of `int` that it does not change and its length `n` (a `size_t`), and returns a pointer to a **new array on the heap** of `n` ints where element `i` is the sum of `a[0]` to `a[i]`. Return `NULL` if the memory cannot be allocated.\n\nThen show the lines a caller would write to use it on `int pts[] = {4, 1, 0, 5, 2};`: call it, handle a `NULL` result with a message on standard error, print the result (`4 5 5 10 12`), and release the memory.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint *running_sums(const int *a, size_t n) {\n    int *sums = malloc(n * sizeof(int));\n    if (sums == NULL) {\n        return NULL;\n    }\n    int total = 0;\n    for (size_t i = 0; i < n; i++) {\n        total += a[i];\n        sums[i] = total;\n    }\n    return sums;\n}\n\nint main(void) {\n    int pts[] = {4, 1, 0, 5, 2};\n    int *rs = running_sums(pts, 5);\n    if (rs == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return 1;\n    }\n    for (size_t i = 0; i < 5; i++) {\n        printf(\"%d \", rs[i]);\n    }\n    printf(\"\\n\");\n    free(rs);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "header `int *running_sums(const int *a, size_t n)` (or `const int a[]`)"
+    },
+    {
+     "marks": 2,
+     "item": "`malloc(n * sizeof(int))` (or `calloc(n, sizeof(int))`), result stored in an `int *`"
+    },
+    {
+     "marks": 1,
+     "item": "returns `NULL` when the allocation fails"
+    },
+    {
+     "marks": 2,
+     "item": "correct running total loop, returns the new array"
+    },
+    {
+     "marks": 1,
+     "item": "caller checks for `NULL` and reports on `stderr`"
+    },
+    {
+     "marks": 1,
+     "item": "caller calls `free` on the returned pointer"
+    }
+   ],
+   "pitfalls": [
+    "Declaring `int sums[n];` inside the function and returning it: a local array dies at `return` (dangling pointer).",
+    "`malloc(n)` allocates n bytes, not n ints.",
+    "Freeing the array inside `running_sums` before returning it, or forgetting to free it in the caller."
+   ]
+  },
+  {
+   "id": "c28-r1-w-03",
+   "topic": "c28-r1",
+   "stage": "blank",
+   "marks": 10,
+   "prompt": "Write the exact output of the following program.\n\n```c\n#include <stdio.h>\n\nvoid tweak(int *p, int q, int **pp) {\n    printf(\"A: %d %d %d\\n\", *p, q, **pp);\n    *p = q * 2;\n    q = **pp + 1;\n    *pp = p;\n    **pp += q;\n    printf(\"B: %d %d %d\\n\", *p, q, **pp);\n}\n\nint main(void) {\n    int a = 3;\n    int b = 5;\n    int c = 7;\n    int arr[] = {2, 4, 6, 8, 10};\n    int *x = &a;\n    int *y = &c;\n    int *z = arr + 1;\n    printf(\"1: %d %d %d\\n\", *x, *y, *z);\n    x = y;\n    y = &b;\n    *x = *y + *z;\n    z += 2;\n    printf(\"2: %d %d %d %d\\n\", a, b, c, *z);\n    tweak(&a, b, &x);\n    printf(\"3: %d %d %d %d\\n\", a, b, c, *x);\n    *z = z[-1] + *(arr + 4);\n    printf(\"4: %d %d %d\\n\", arr[3], *(z - 2), *arr + 4);\n    return 0;\n}\n```",
+   "starter": "",
+   "solution": "1: 3 7 4\n2: 3 5 9 8\nA: 3 5 9\nB: 20 10 20\n3: 20 5 9 20\n4: 16 4 6\n\nTrace: x = &a, y = &c, z = &arr[1].\n- Line 1: a = 3, c = 7, arr[1] = 4.\n- `x = y` makes x point at c; `y = &b`; `*x = *y + *z` sets c = 5 + 4 = 9. `z += 2` moves z to arr[3] (8).\n- In tweak: p = &a, q is a copy of b (5), pp = &x (main's x, which points at c). Line A: 3 5 9.\n- `*p = q * 2` sets a = 10. `q = **pp + 1` = c + 1 = 10 (local copy only). `*pp = p` changes **main's x** to &a. `**pp += q` sets a = 20. Line B: 20 10 20.\n- Back in main: b is unchanged (passed by value), x now points at a. Line 3: 20 5 9 20.\n- `*z = z[-1] + *(arr + 4)` sets arr[3] = arr[2] + arr[4] = 6 + 10 = 16. `*(z - 2)` is arr[1] = 4; `*arr + 4` is arr[0] + 4 = 6.",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "line 1: `1: 3 7 4`"
+    },
+    {
+     "marks": 2,
+     "item": "line 2: `2: 3 5 9 8` (c changed through x; z moved by 2 elements)"
+    },
+    {
+     "marks": 1,
+     "item": "line A: `A: 3 5 9`"
+    },
+    {
+     "marks": 2,
+     "item": "line B: `B: 20 10 20`"
+    },
+    {
+     "marks": 2,
+     "item": "line 3: `3: 20 5 9 20` (b unchanged, main's x redirected through pp)"
+    },
+    {
+     "marks": 2,
+     "item": "line 4: `4: 16 4 6` (`*arr + 4` is a value plus 4, not `arr[4]`)"
+    }
+   ],
+   "pitfalls": [
+    "Forgetting that `*pp = p` changes main's own pointer `x` (that is what an `int **` parameter is for).",
+    "Thinking `q = **pp + 1` changes `b`: `q` is a copy.",
+    "Reading `*arr + 4` as `*(arr + 4)`."
+   ]
+  },
+  {
+   "id": "c28-r1-w-04",
+   "topic": "c28-r1",
+   "stage": "blank",
+   "marks": 10,
+   "prompt": "Write two functions.\n\n1. `char **dup_strings(char *strs[], size_t n)` returns a **deep copy** of the `n` strings in `strs` (`n >= 1`): a new array of `n` pointers on the heap, where element `i` points at a new heap copy of `strs[i]` (exactly the right size). Changing the copy must not change the original strings. If any allocation fails, free everything this call already allocated and return `NULL`.\n2. `void free_strings(char **s, size_t n)` releases all the memory of such a copy.\n\nExample: with `char *names[] = {\"ada\", \"\", \"grace hopper\"};`, `char **c = dup_strings(names, 3);` then `c[0][0] = 'A';` leaves `names[0]` as `ada` while `c[0]` is `Ada`; `free_strings(c, 3);` frees everything (valgrind clean).",
+   "starter": "#include <stdlib.h>\n#include <string.h>",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nvoid free_strings(char **s, size_t n) {\n    for (size_t i = 0; i < n; i++) {\n        free(s[i]);\n    }\n    free(s);\n}\n\nchar **dup_strings(char *strs[], size_t n) {\n    char **copy = malloc(n * sizeof(char *));\n    if (copy == NULL) {\n        return NULL;\n    }\n    for (size_t i = 0; i < n; i++) {\n        copy[i] = malloc(strlen(strs[i]) + 1);\n        if (copy[i] == NULL) {\n            free_strings(copy, i);     // free the i strings already copied\n            return NULL;\n        }\n        strcpy(copy[i], strs[i]);\n    }\n    return copy;\n}",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "`malloc(n * sizeof(char *))` for the array of pointers, NULL check"
+    },
+    {
+     "marks": 2,
+     "item": "one `malloc(strlen(strs[i]) + 1)` per string"
+    },
+    {
+     "marks": 1,
+     "item": "`strcpy` (or a copy loop including the `'\\0'`) into each new string"
+    },
+    {
+     "marks": 2,
+     "item": "on a failed string allocation, frees the strings already made and the array, returns `NULL`"
+    },
+    {
+     "marks": 2,
+     "item": "`free_strings` frees every `s[i]` first, then `s`"
+    },
+    {
+     "marks": 1,
+     "item": "returns the new `char **`"
+    }
+   ],
+   "pitfalls": [
+    "`copy[i] = strs[i];` is a shallow copy: both arrays share the same strings.",
+    "`malloc(strlen(strs[i]))` has no room for the `'\\0'`.",
+    "`malloc(n * sizeof(char))` for the array of pointers: each element is a `char *` (8 bytes), not a `char`.",
+    "Freeing `s` before the strings (use after free and a leak)."
+   ]
+  },
+  {
+   "id": "c28-r1-w-05",
+   "topic": "c28-r1",
+   "stage": "blank",
+   "marks": 12,
+   "prompt": "Write a complete C program `tri.c`. It is run as `./tri n` and prints the first `n` triangular numbers 1, 3, 6, 10, ... (each is the previous one plus its position: 1, 1+2, 3+3, 6+4, ...) on one line separated by single spaces, then their sum.\n\n- If there is not exactly one command line argument, print `usage: tri n` to standard error and exit with a failure status.\n- If `n` is less than 1 (`atoi` returns 0 for text that is not a number), print an error message to standard error and exit with a failure status.\n- Store the numbers in an array of `long` allocated with `calloc`; handle allocation failure.\n- Compute the sum with a function `long total(const long *a, size_t n)` that **must not use `[]`** (use a pointer, dereferencing and pointer arithmetic).\n- Release the memory and exit successfully.\n\n```\n$ ./tri 6\n1 3 6 10 15 21\nsum = 56\n$ ./tri\nusage: tri n\n$ ./tri 0\ntri: n must be a positive integer\n```",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\n// sum of a[0..n-1], using pointers only (no [])\nlong total(const long *a, size_t n) {\n    long sum = 0;\n    for (const long *p = a; p < a + n; p++) {\n        sum += *p;\n    }\n    return sum;\n}\n\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        fprintf(stderr, \"usage: tri n\\n\");\n        return EXIT_FAILURE;\n    }\n    int n = atoi(argv[1]);\n    if (n < 1) {\n        fprintf(stderr, \"tri: n must be a positive integer\\n\");\n        return EXIT_FAILURE;\n    }\n    long *t = calloc(n, sizeof(long));\n    if (t == NULL) {\n        fprintf(stderr, \"tri: out of memory\\n\");\n        return EXIT_FAILURE;\n    }\n    t[0] = 1;\n    for (int i = 1; i < n; i++) {\n        t[i] = t[i - 1] + (i + 1);\n    }\n    printf(\"%ld\", t[0]);\n    for (int i = 1; i < n; i++) {\n        printf(\" %ld\", t[i]);\n    }\n    printf(\"\\n\");\n    printf(\"sum = %ld\\n\", total(t, n));\n    free(t);\n    return EXIT_SUCCESS;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`#include <stdio.h>` and `<stdlib.h>`, `int main(int argc, char *argv[])`"
+    },
+    {
+     "marks": 2,
+     "item": "checks `argc != 2` and `n < 1`, messages with `fprintf(stderr, ...)`, `EXIT_FAILURE` (or `return 1`)"
+    },
+    {
+     "marks": 1,
+     "item": "`n = atoi(argv[1])`"
+    },
+    {
+     "marks": 2,
+     "item": "`calloc(n, sizeof(long))` with a `NULL` check"
+    },
+    {
+     "marks": 2,
+     "item": "fills the array correctly (`t[i] = t[i - 1] + (i + 1)`)"
+    },
+    {
+     "marks": 1,
+     "item": "prints with `%ld`, single spaces, newline (no trailing space)"
+    },
+    {
+     "marks": 2,
+     "item": "`total` uses only pointer arithmetic and dereference, takes the length, `const`"
+    },
+    {
+     "marks": 1,
+     "item": "`free(t)` and successful exit"
+    }
+   ],
+   "pitfalls": [
+    "Using `argv[0]` (the program name) instead of `argv[1]`.",
+    "Using `sizeof(a) / sizeof(a[0])` inside `total` to find the length: `a` is a pointer there.",
+    "`%d` for a `long` (use `%ld`).",
+    "Returning before `free` on a later error path: a leak."
+   ]
+  },
+  {
+   "id": "c28-r3-w-01",
+   "topic": "c28-r3",
+   "stage": "faded",
+   "marks": 6,
+   "prompt": "Fill in the blanks in\n\n```c\nint count_long_lines(const char *filename, size_t k)\n```\n\nwhich returns the number of lines in the file named `filename` that are **longer than `k` characters** (the `'\\n'` is not counted), or `-1` if the file cannot be opened. There is **no limit** on the length of a line, so read the file one character at a time. The last line may or may not end with `'\\n'`.\n\nFor example, if `poem.txt` contains\n\n```\nroses\nare red\n\nviolets are blue\nC\n```\n\nthen `count_long_lines(\"poem.txt\", 5)` returns 2, `count_long_lines(\"poem.txt\", 0)` returns 4, and `count_long_lines(\"missing.txt\", 5)` returns -1.",
+   "starter": "#include <stdio.h>\n#include <stdlib.h>\n\nint count_long_lines(const char *filename, size_t k) {\n    FILE *f = ____;\n    if (____) {\n        return -1;\n    }\n    int count = 0;\n    size_t len = 0;              // length of the current line so far\n    ____ c;\n    while ((c = ____) != ____) {\n        if (c == ____) {\n            if (len > k) {\n                count++;\n            }\n            len = ____;\n        }\n        else {\n            len++;\n        }\n    }\n    if (____) {               // last line had no '\\n'\n        count++;\n    }\n    ____;\n    return count;\n}",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint count_long_lines(const char *filename, size_t k) {\n    FILE *f = fopen(filename, \"r\");\n    if (f == NULL) {\n        return -1;\n    }\n    int count = 0;\n    size_t len = 0;              // length of the current line so far\n    int c;\n    while ((c = fgetc(f)) != EOF) {\n        if (c == '\\n') {\n            if (len > k) {\n                count++;\n            }\n            len = 0;\n        }\n        else {\n            len++;\n        }\n    }\n    if (len > k) {               // last line had no '\\n'\n        count++;\n    }\n    fclose(f);\n    return count;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`fopen(filename, \"r\")` and `return -1` when it is `NULL`"
+    },
+    {
+     "marks": 2,
+     "item": "`int c` and the loop `(c = fgetc(f)) != EOF`"
+    },
+    {
+     "marks": 1,
+     "item": "At `'\\n'`: count the line if `len > k`, then reset `len` to 0"
+    },
+    {
+     "marks": 1,
+     "item": "After the loop: counts a last line without `'\\n'` (`len > k`)"
+    },
+    {
+     "marks": 1,
+     "item": "`fclose(f)` before returning the count"
+    }
+   ],
+   "pitfalls": [
+    "`char c` instead of `int c`: cannot tell the byte 255 from `EOF`.",
+    "Forgetting the last line when the file does not end with `'\\n'` (`len > k` after the loop; an empty last part has `len == 0`, which is never `> k`).",
+    "Using `fgets` with a fixed buffer: a long line comes back in pieces and is counted wrong."
+   ]
+  },
+  {
+   "id": "c28-r3-w-02",
+   "topic": "c28-r3",
+   "stage": "blank",
+   "marks": 7,
+   "prompt": "Write the function\n\n```c\nint int_stats(const char *filename)\n```\n\nthat reads integers (separated by spaces and/or newlines) from the file named `filename` until the end of the file or the first thing that is not an integer, and prints one line to standard output:\n\n```\ncount N min A max B average X\n```\n\nwith the average printed to 2 decimal places. It returns 0 on success. If the file cannot be opened, or it does not start with an integer, the function prints an informative message to **standard error**, and returns 1 (it does not exit the program). Do not use an array: there is no limit on how many integers the file holds.\n\nFor example, if `temps.txt` contains\n\n```\n12 -3 7\n25\n  0 4\n```\n\nthen `int_stats(\"temps.txt\")` prints `count 6 min -3 max 25 average 7.50` and returns 0.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint int_stats(const char *filename) {\n    FILE *f = fopen(filename, \"r\");\n    if (f == NULL) {\n        fprintf(stderr, \"cannot open %s\\n\", filename);\n        return 1;\n    }\n    int x;\n    if (fscanf(f, \"%d\", &x) != 1) {\n        fprintf(stderr, \"%s: no integers\\n\", filename);\n        fclose(f);\n        return 1;\n    }\n    int min = x;\n    int max = x;\n    long sum = x;\n    int n = 1;\n    while (fscanf(f, \"%d\", &x) == 1) {\n        if (x < min) {\n            min = x;\n        }\n        if (x > max) {\n            max = x;\n        }\n        sum += x;\n        n++;\n    }\n    fclose(f);\n    printf(\"count %d min %d max %d average %.2f\\n\", n, min, max, (double) sum / n);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Opens with `fopen(filename, \"r\")`; on `NULL` prints to `stderr` and returns 1"
+    },
+    {
+     "marks": 1,
+     "item": "Handles a file with no integer: message to `stderr`, closes the file, returns 1 (no division by zero)"
+    },
+    {
+     "marks": 2,
+     "item": "Loop `while (fscanf(f, \"%d\", &x) == 1)` (correct `&`, stops at end of file and at bad input)"
+    },
+    {
+     "marks": 1,
+     "item": "min and max start at the first value (not 0) and are updated correctly"
+    },
+    {
+     "marks": 1,
+     "item": "Average computed in floating point (`(double) sum / n`), printed with `%.2f` in the required format"
+    },
+    {
+     "marks": 1,
+     "item": "`fclose(f)` and returns 0 on success"
+    }
+   ],
+   "pitfalls": [
+    "Starting `min` and `max` at 0: wrong when all the numbers are positive (or all negative).",
+    "`sum / n` with two ints truncates (7 instead of 7.50); cast one side to `double`.",
+    "Looping with `!= EOF`: on text like `oops`, `fscanf` returns 0 forever.",
+    "Calling `exit` instead of returning 1: the question asks for a return value."
+   ]
+  },
+  {
+   "id": "c28-r3-w-03",
+   "topic": "c28-r3",
+   "stage": "blank",
+   "marks": 8,
+   "prompt": "Write the function\n\n```c\nint number_lines(const char *src, const char *dst)\n```\n\nthat copies the text file named `src` to a new file named `dst` (replacing it if it exists), putting the line number in front of every line: the number right-aligned in 3 columns, then a colon and a space. Every output line ends with `'\\n'`, even if the last line of `src` did not. Lines in `src` are at most 200 characters long.\n\nThe function returns the number of lines copied. If either file cannot be opened, it prints an error message to standard error with `perror`, closes anything it already opened, and returns -1.\n\nFor example, if `recipe.txt` contains (no newline after the last line)\n\n```\nPreheat oven to 180 C\n\nMix flour and sugar\nBake 25 minutes\n```\n\nthen `number_lines(\"recipe.txt\", \"out.txt\")` returns 4 and `out.txt` contains\n\n```\n  1: Preheat oven to 180 C\n  2: \n  3: Mix flour and sugar\n  4: Bake 25 minutes\n```",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint number_lines(const char *src, const char *dst) {\n    FILE *in = fopen(src, \"r\");\n    if (in == NULL) {\n        perror(src);\n        return -1;\n    }\n    FILE *out = fopen(dst, \"w\");\n    if (out == NULL) {\n        perror(dst);\n        fclose(in);\n        return -1;\n    }\n    char line[202];              // 200 chars + '\\n' + '\\0'\n    int n = 0;\n    while (fgets(line, sizeof line, in) != NULL) {\n        line[strcspn(line, \"\\n\")] = '\\0';\n        n++;\n        fprintf(out, \"%3d: %s\\n\", n, line);\n    }\n    fclose(in);\n    fclose(out);\n    return n;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Opens `src` with `\"r\"`; on `NULL` uses `perror` and returns -1"
+    },
+    {
+     "marks": 2,
+     "item": "Opens `dst` with `\"w\"`; on `NULL` uses `perror`, **closes `src`**, returns -1"
+    },
+    {
+     "marks": 1,
+     "item": "Buffer of at least 202 chars and `fgets(buf, sizeof buf, in) != NULL` loop"
+    },
+    {
+     "marks": 1,
+     "item": "Strips the newline so the last line also ends with exactly one `'\\n'` in the output"
+    },
+    {
+     "marks": 2,
+     "item": "Writes `fprintf(out, \"%3d: %s\\n\", n, buf)` to the output file (not stdout) with the right numbering from 1"
+    },
+    {
+     "marks": 1,
+     "item": "Closes both files and returns the line count"
+    }
+   ],
+   "pitfalls": [
+    "Leaving the first file open when the second `fopen` fails.",
+    "`printf` instead of `fprintf(out, ...)`: the numbered text goes to the screen, not the file.",
+    "Not stripping the newline and also printing `\\n`: blank lines between every line.",
+    "`char buf[200]`: a 200-character line plus `'\\n'` and `'\\0'` needs 202."
+   ]
+  },
+  {
+   "id": "c28-r3-w-04",
+   "topic": "c28-r3",
+   "stage": "blank",
+   "marks": 10,
+   "prompt": "Write the two functions\n\n```c\nint load_lines(const char *filename, char *lines[], int max);\nvoid free_lines(char *lines[], int n);\n```\n\n`load_lines` opens the file named `filename`, reads **at most `max`** lines, stores each line **without its newline** as a separate string on the heap using exactly the memory it needs (`lines[0]` is the first line, and so on), closes the file, and returns the number of lines stored. Lines are at most 80 characters long. Lines after the first `max` are not read. If the file cannot be opened it returns -1. If `malloc` fails, it frees the lines it already stored, closes the file and returns -1.\n\n`free_lines` frees the first `n` strings of `lines` and sets each pointer to `NULL`.\n\nFor example, if `cities.txt` contains\n\n```\nKingston\nOttawa\n\nMontreal\nToronto\n```\n\nthen with `char *a[3];` the call `load_lines(\"cities.txt\", a, 3)` returns 3 and `a` holds `\"Kingston\"`, `\"Ottawa\"` and `\"\"`; with `char *b[10];` it returns 5.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nvoid free_lines(char *lines[], int n) {\n    for (int i = 0; i < n; i++) {\n        free(lines[i]);\n        lines[i] = NULL;\n    }\n}\n\nint load_lines(const char *filename, char *lines[], int max) {\n    FILE *f = fopen(filename, \"r\");\n    if (f == NULL) {\n        return -1;\n    }\n    char buf[82];                // 80 chars + '\\n' + '\\0'\n    int n = 0;\n    while (n < max && fgets(buf, sizeof buf, f) != NULL) {\n        buf[strcspn(buf, \"\\n\")] = '\\0';\n        lines[n] = malloc(strlen(buf) + 1);\n        if (lines[n] == NULL) {\n            free_lines(lines, n);\n            fclose(f);\n            return -1;\n        }\n        strcpy(lines[n], buf);\n        n++;\n    }\n    fclose(f);\n    return n;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Opens with `\"r\"` and returns -1 on `NULL`"
+    },
+    {
+     "marks": 2,
+     "item": "Loop `n < max && fgets(buf, sizeof buf, f) != NULL` with a buffer of at least 82 chars (count tested first)"
+    },
+    {
+     "marks": 1,
+     "item": "Removes the newline before copying"
+    },
+    {
+     "marks": 2,
+     "item": "`malloc(strlen(buf) + 1)` for each line and `strcpy` into it (not `lines[n] = buf`)"
+    },
+    {
+     "marks": 1,
+     "item": "On `malloc` failure frees the stored lines, closes the file, returns -1"
+    },
+    {
+     "marks": 1,
+     "item": "`fclose` and returns the number stored"
+    },
+    {
+     "marks": 2,
+     "item": "`free_lines`: frees `lines[0..n-1]` and sets each to `NULL`"
+    }
+   ],
+   "pitfalls": [
+    "`lines[n] = buf;` stores the same address every time: all the lines end up as the last one read (and point to a local array).",
+    "`malloc(strlen(buf))` forgets the byte for `'\\0'`; `strcpy` then writes past the block.",
+    "Calling `fgets` before testing `n < max`: one extra line is read and lost (or written to `lines[max]`).",
+    "`malloc(sizeof(buf))` wastes memory: the question asks for exactly what each line needs."
+   ]
+  },
+  {
+   "id": "c28-r3-w-05",
+   "topic": "c28-r3",
+   "stage": "blank",
+   "marks": 14,
+   "prompt": "Write a complete C program `grab` that is run as\n\n```\n./grab INFILE WORD OUTFILE\n```\n\n- If it is not given exactly three command-line arguments, it prints a usage message to standard error and exits with status 1.\n- If `INFILE` cannot be opened for reading, or `OUTFILE` cannot be opened for writing, it prints an informative error message to standard error and exits with status 1 (close anything already opened).\n- It reads `INFILE` line by line (each line is at most 255 characters). For each line that **contains** `WORD` anywhere (case-sensitive, so `bathe` contains `the`), it prints the line number (starting at 1), a colon, a space and the line to **standard output**, and writes the line by itself to `OUTFILE`.\n- At the end it prints `F of T lines contain \"WORD\"` to standard output, where `F` is the number of matching lines and `T` the total number of lines.\n- The exit status is 0 if at least one line matched and 1 otherwise. All files must be closed.\n\nYou may use any C library function. With `story.txt`:\n\n```\n$ cat story.txt\nthe cat sat\non the mat\nA dog\nThe end\nbathe daily\n$ ./grab story.txt the hits.txt\n1: the cat sat\n2: on the mat\n5: bathe daily\n3 of 5 lines contain \"the\"\n$ echo $?\n0\n$ cat hits.txt\nthe cat sat\non the mat\nbathe daily\n$ ./grab story.txt zebra none.txt\n0 of 5 lines contain \"zebra\"\n$ echo $?\n1\n$ ./grab story.txt the\nusage: ./grab infile word outfile\n$ ./grab nope.txt the h.txt\nnope.txt: No such file or directory\n```",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(int argc, char *argv[]) {\n    if (argc != 4) {\n        fprintf(stderr, \"usage: %s infile word outfile\\n\", argv[0]);\n        exit(EXIT_FAILURE);\n    }\n    FILE *in = fopen(argv[1], \"r\");\n    if (in == NULL) {\n        perror(argv[1]);\n        exit(EXIT_FAILURE);\n    }\n    FILE *out = fopen(argv[3], \"w\");\n    if (out == NULL) {\n        perror(argv[3]);\n        fclose(in);\n        exit(EXIT_FAILURE);\n    }\n    char line[257];              // 255 chars + '\\n' + '\\0'\n    int total = 0;\n    int found = 0;\n    while (fgets(line, sizeof line, in) != NULL) {\n        line[strcspn(line, \"\\n\")] = '\\0';\n        total++;\n        if (strstr(line, argv[2]) != NULL) {\n            found++;\n            printf(\"%d: %s\\n\", total, line);\n            fprintf(out, \"%s\\n\", line);\n        }\n    }\n    fclose(in);\n    fclose(out);\n    printf(\"%d of %d lines contain \\\"%s\\\"\\n\", found, total, argv[2]);\n    if (found > 0) {\n        return EXIT_SUCCESS;\n    }\n    return EXIT_FAILURE;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`#include`s and `int main(int argc, char *argv[])`"
+    },
+    {
+     "marks": 2,
+     "item": "`argc != 4`: usage message on `stderr`, exit status 1"
+    },
+    {
+     "marks": 1,
+     "item": "Opens `argv[1]` with `\"r\"`; on `NULL` message on `stderr`, exit 1"
+    },
+    {
+     "marks": 2,
+     "item": "Opens `argv[3]` with `\"w\"`; on `NULL` message on `stderr`, closes the input file, exit 1"
+    },
+    {
+     "marks": 2,
+     "item": "Buffer of at least 257 chars and loop `while (fgets(line, sizeof line, in) != NULL)`; strips the newline"
+    },
+    {
+     "marks": 2,
+     "item": "`strstr(line, argv[2]) != NULL` to test the line; counts total lines and matches"
+    },
+    {
+     "marks": 2,
+     "item": "Prints `N: line` to stdout and writes the line plus `'\\n'` to the output file with `fprintf`/`fputs`"
+    },
+    {
+     "marks": 1,
+     "item": "Prints the summary `F of T lines contain \"WORD\"` (escaped quotes)"
+    },
+    {
+     "marks": 1,
+     "item": "Closes both files; exit status 0 if a match, 1 otherwise"
+    }
+   ],
+   "pitfalls": [
+    "Counting `argc` without the program name: three arguments means `argc == 4`.",
+    "Using `strcmp(line, argv[2]) == 0`: that tests the whole line is equal, not that it contains the word.",
+    "Writing the error messages with `printf` (stdout) instead of `fprintf(stderr, ...)` or `perror`.",
+    "Forgetting `\\\"` inside the format string for the quotes around the word."
+   ]
+  }
+ ]
+}

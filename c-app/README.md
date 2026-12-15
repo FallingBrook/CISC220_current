@@ -2,7 +2,7 @@
 
 A study app built from the course's C notebooks in `c/`, Assignment 4, and the past finals in
 `bash/Bash-Past-Tests/`. It starts from no C knowledge on November 1, gets you through Assignment 4 (due
-November 6), and prepares you for the closed-book, handwritten **C final on Thursday, December 10**.
+November 6), and prepares you for the closed-book, handwritten **C final** (Saturday, December 19).
 
 ## Open the app
 
@@ -11,7 +11,7 @@ Progress is saved in that browser; move it with *Progress & backup*.
 
 ## The plan
 
-Re-planned on Tuesday, December 1, after Day 10. The lesson files keep their course-order numbers
+Re-planned on Tuesday, December 1, after Day 10; the final-review days were added on December 15. The lesson files keep their course-order numbers
 (`content/dayN.json` is Lesson N, and its lab is `./cdrill.sh start N`); `content/plan.json` says which lessons each
 calendar day covers, so a day can mix lessons. Lessons listed under a day's `extra` are optional: they appear on the
 day page but add no cards, quiz or writing. Progress is stored by lesson and item, so it carries over.
@@ -28,7 +28,15 @@ day page but add no cards, quiz or writing. Progress is stored by lesson and ite
 | 15 | Sat Dec 5 | Integer types, two's complement, bitwise operators, shifts and masks (8, 9) |
 | 16 | Sun Dec 6 | Floats; the qstr string type (10, 20); **A6 due** |
 | 17–18 | Dec 7–8 | Past-exam practice |
-| 19–20 | Dec 9–10 | Summary sheet and early night, then the exam |
+| 19 | Tue Dec 15 | **Final review 1:** pointers and the heap |
+| 20 | Wed Dec 16 | **Final review 2:** strings by hand, argv, arrays of strings |
+| 21 | Thu Dec 17 | **Final review 3:** files and complete programs |
+| 22 | Fri Dec 18 | **Final review 4:** structs, linked lists, the generic stack, function pointers; integers, bits, floats, traces; one-page summary, early night |
+| 23 | Sat Dec 19 | Final exam |
+
+The four final-review days (Lesson 28, five themes, `content/day28.json`) have, per theme, a condensed recap, 24 flashcards, a 10-question
+quiz, five exam-style writing questions with rubrics (one with blanks, four from a blank page), and that theme's
+past-paper questions.
 
 Optional extras (less likely on the final): the opaque stack files (24), memory as bytes (12), sscanf (17), 2-D
 arrays (14), shifts in depth and bit fields (10), buffering, fseek and update modes (27), and the second half of the
