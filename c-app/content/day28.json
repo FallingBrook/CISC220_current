@@ -75,6 +75,78 @@
    ]
   },
   {
+   "id": "c28-r2",
+   "title": "Strings and arrays of strings, by hand",
+   "notebook": "c/strings.ipynb",
+   "priority": "high",
+   "examNote": "Strings appear on every final, usually as a 5–10 mark write-it-by-hand question:\n\n- **April 2023 Q4 (10 marks):** implement `strcmp` without calling any functions. **Q1(a)** (1 mark): `int x = atoi(argv[1]);`. **Q1(k)** (1 mark): the loop condition of a hand-written `strlen` (`*s != '\\0'`).\n- **April 2022 Q6(b) (10 marks):** `shortest_to_front`: find the shortest string in `char *s[]` with `strlen` and swap pointers; **Q6(c) (2 marks):** `sort_by_length` by calling it on `s + i`; **Q6(d) (8 marks):** a `main` with the `argc` check.\n- **December 2018 Q5 (10 marks):** decide whether a string is a number (digits and `.`), reading it from the user.\n- **December 2014 Q4 (5 marks):** `strcat` that returns a new heap string (`malloc(strlen(a) + strlen(b) + 1)`).\n- **December 2015 Q4 (5 marks):** build a heap string from the first character of each string of a `NULL`-terminated `char *[]`.\n\nThe marks go for: stopping at `'\\0'`, the `+ 1` for the terminator, comparing characters (not pointers), swapping pointers with a temporary, and checking `argc` before using `argv`.",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "### 1. A string is a `char` array that ends in `'\\0'`\n\nC has no string type. A **string** is a sequence of `char`s that ends with the **null terminator** `'\\0'` (the character whose code is 0). Every string function walks the characters until it meets `'\\0'`; that is the only way it knows where the string ends.\n\n```\n\"cat\" in memory:   'c'  'a'  't'  '\\0'\nindex:              0    1    2    3\n```\n\n- `strlen(\"cat\")` is **3**: it counts the characters *before* the `'\\0'`.\n- Storing `\"cat\"` needs **4** bytes. So a copy needs `malloc(strlen(s) + 1)`, and an array needs at least `strlen + 1` elements.\n- `'\\0'` (code 0) is not `'0'` (the digit, code 48) and not `NULL` (a pointer).\n\n### Array or pointer to a literal?\n\n| Declaration | What you get | `sizeof` | Can you change `s[0]`? |\n|---|---|---|---|\n| `char s[] = \"cat\";` | your own array of 4 chars, a copy of the literal | 4 | yes |\n| `char s[10] = \"cat\";` | 10 chars: `cat` then six more `'\\0'` | 10 | yes |\n| `const char *s = \"cat\";` | a pointer to the literal, which lives in read-only memory | 8 (a pointer) | **no**: undefined behaviour |\n\n`sizeof` measures the array (or the pointer), `strlen` measures the string. They are different questions."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[] = \"cat\";          // array of 4 chars: 'c' 'a' 't' '\\0'\n    const char *p = \"cat\";     // pointer to a read-only literal\n    char b[10] = \"cat\";        // 10 chars, the rest are '\\0'\n\n    printf(\"%zu %zu %zu\\n\", sizeof a, sizeof p, sizeof b);\n    printf(\"%zu %zu %zu\\n\", strlen(a), strlen(p), strlen(b));\n    a[0] = 'b';                // fine: a is our own array\n    printf(\"%s %s\\n\", a, p);\n    b[1] = '\\0';               // cut the string short\n    printf(\"[%s] %zu\\n\", b, strlen(b));\n    return 0;\n}",
+     "caption": "Output:\n```\n4 8 10\n3 3 3\nbat cat\n[c] 1\n```\nWriting `'\\0'` into the middle of an array cuts the string there."
+    },
+    {
+     "type": "pitfall",
+     "text": "**Changing a string literal is undefined behaviour.** `char *p = \"hello\"; p[0] = 'j';` compiles (without `const`), but the literal is usually in read-only memory and the program typically crashes with a segmentation fault. If you need to change the characters, use an array (`char p[] = \"hello\";`) or a `malloc`ed copy. Writing `const char *` for literals makes the compiler catch the mistake.\n\n**No room for the terminator:** `char s[5] = \"hello\";` is accepted by C, but the array has no `'\\0'`, so `printf(\"%s\", s)` and `strlen(s)` run past the end (undefined behaviour). Use `char s[6]` or `char s[]`."
+    },
+    {
+     "type": "md",
+     "text": "### 2. `<string.h>`: what each function needs and returns\n\n| Call | Does | Returns | You must make sure |\n|---|---|---|---|\n| `strlen(s)` | counts chars before `'\\0'` | `size_t` (print with `%zu`) | `s` is terminated |\n| `strcpy(dst, src)` | copies `src` **and its `'\\0'`** into `dst` | `dst` | `dst` has room for `strlen(src) + 1` |\n| `strncpy(dst, src, n)` | copies at most `n` chars | `dst` | add `'\\0'` yourself: if `src` has `n` or more chars none is written |\n| `strcat(dst, src)` | appends `src` at `dst`'s `'\\0'` | `dst` | `dst` is already a string and has room for `strlen(dst) + strlen(src) + 1` |\n| `strcmp(a, b)` | compares in dictionary (character code) order | `< 0` if `a` comes first, `0` if equal, `> 0` if `a` comes after | never test for exactly `-1` or `1` |\n| `strchr(s, c)` | finds the first `c` | pointer to it, or `NULL` | check for `NULL`; the index is `p - s` |\n| `strstr(hay, needle)` | finds the first copy of `needle` | pointer to it, or `NULL` | check for `NULL` |\n\nArgument order is always **destination first** (like an assignment `dst = src`).\n\n**`strcmp` order** is by character code: digits < uppercase < lowercase (`'Z'` is 90, `'a'` is 97), so `strcmp(\"Zoo\", \"ant\") < 0`. A **prefix comes first**: `strcmp(\"car\", \"cart\") < 0`, because at index 3 `'\\0'` (0) meets `'t'`.\n\n### Writing them by hand (a favourite exam question)\n\nEvery one is a loop that stops at `'\\0'`. Use an index (`s[i]`) or move a pointer (`s++`); both are fine on the exam."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stddef.h>\n\nsize_t my_strlen(const char *s) {\n    size_t n = 0;\n    while (s[n] != '\\0') {\n        n++;\n    }\n    return n;\n}\n\nchar *my_strcpy(char *dst, const char *src) {\n    char *d = dst;\n    while (*src != '\\0') {\n        *d = *src;\n        d++;\n        src++;\n    }\n    *d = '\\0';                 // copy the terminator too\n    return dst;\n}\n\nchar *my_strcat(char *dst, const char *src) {\n    my_strcpy(dst + my_strlen(dst), src);   // copy src over dst's '\\0'\n    return dst;\n}\n\nint my_strcmp(const char *a, const char *b) {\n    while (*a != '\\0' && *a == *b) {\n        a++;\n        b++;\n    }\n    return *a - *b;             // sign of the first difference\n}\n\nint main(void) {\n    char buf[20];\n    my_strcpy(buf, \"snow\");\n    my_strcat(buf, \"ball\");\n    printf(\"%s %zu\\n\", buf, my_strlen(buf));\n    printf(\"%d %d %d\\n\", my_strcmp(\"ab\", \"abc\") < 0,\n           my_strcmp(\"b\", \"abc\") > 0, my_strcmp(\"ab\", \"ab\"));\n    return 0;\n}",
+     "caption": "Output:\n```\nsnowball 8\n1 1 0\n```\n`my_strcmp` skips the common prefix, then subtracts the first pair of different characters. If both strings end together, it subtracts `'\\0' - '\\0'` = 0."
+    },
+    {
+     "type": "check",
+     "q": "In `my_strcmp`, the loop condition is `*a != '\\0' && *a == *b`. Why is there no test `*b != '\\0'`?",
+     "a": "If `*b` is `'\\0'` while `*a` is not, then `*a == *b` is false and the loop stops anyway. If both are `'\\0'`, the first test stops it. So the loop never reads past either terminator, and the subtraction gives the right sign: when `b` is a prefix of `a`, the result is `*a - 0 > 0`."
+    },
+    {
+     "type": "md",
+     "text": "### 3. Characters are small integers\n\nA `char` holds a character code, so you can do arithmetic and comparisons with it. The digits `'0'`..`'9'`, the letters `'a'`..`'z'` and `'A'`..`'Z'` each have consecutive codes.\n\n| Idiom | Meaning | Example |\n|---|---|---|\n| `c - '0'` | value of a digit character | `'7' - '0'` is `7` |\n| `'0' + d` | digit character for `d` (0..9) | `'0' + 4` is `'4'` |\n| `'a' + i` | the i-th letter (0-based) | `'a' + 2` is `'c'` |\n| `c >= 'a' && c <= 'z'` | is a lowercase letter | |\n| `c - 'A' + 'a'` | uppercase letter to lowercase, by hand | `'G'` gives `'g'` |\n\n`<ctype.h>` functions take one character and return an `int`: `isdigit`, `isalpha`, `isalnum`, `isspace` (space, `\\t`, `\\n`, ...), `isupper`, `islower` return non-zero for true; `toupper`, `tolower` **return** the converted character (other characters come back unchanged). They do not change anything in place: write `s[i] = toupper((unsigned char) s[i]);`.\n\nPass `(unsigned char) c`: these functions are only defined for values of `unsigned char` (and `EOF`); a `char` holding a non-ASCII byte can be negative, which is undefined behaviour.\n\n### Checking a whole string\n\nPattern: handle the special first part (a sign, a prefix), make sure something is left, then loop to `'\\0'` and **return false at the first bad character**; return true only after the loop."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stdbool.h>\n#include <ctype.h>\n\n// true if s is an optional '+' or '-' followed by one or more digits\nbool is_integer(const char *s) {\n    size_t i = 0;\n    if (s[i] == '+' || s[i] == '-') {\n        i++;\n    }\n    if (s[i] == '\\0') {\n        return false;              // \"\" or just a sign\n    }\n    while (s[i] != '\\0') {\n        if (!isdigit((unsigned char) s[i])) {\n            return false;\n        }\n        i++;\n    }\n    return true;\n}\n\nint main(void) {\n    const char *tests[] = {\"42\", \"-7\", \"+0\", \"\", \"-\", \"4x2\", \" 5\"};\n    for (int i = 0; i < 7; i++) {\n        printf(\"\\\"%s\\\" %s\\n\", tests[i], is_integer(tests[i]) ? \"yes\" : \"no\");\n    }\n    return 0;\n}",
+     "caption": "Output:\n```\n\"42\" yes\n\"-7\" yes\n\"+0\" yes\n\"\" no\n\"-\" no\n\"4x2\" no\n\" 5\" no\n```"
+    },
+    {
+     "type": "check",
+     "q": "A student writes `is_integer` with `return true;` *inside* the loop, in an `else` after the `isdigit` test. Which input above gives the wrong answer?",
+     "a": "`\"4x2\"`: the first character `'4'` is a digit, so the function returns true without looking at `'x'`. A whole-string check can only say yes **after** the loop has seen every character. (It also gets `\"\"` and `\"-\"` wrong if the empty check is missing, since the loop never runs.)"
+    },
+    {
+     "type": "md",
+     "text": "### 4. Command-line arguments\n\n```c\nint main(int argc, char *argv[])\n```\n\n- `argc` counts the words on the command line **including the program name**. `./prog 12 abc` gives `argc == 3`.\n- `argv[0]` is the program name (`\"./prog\"`), `argv[1]` the first argument, ..., `argv[argc - 1]` the last; `argv[argc]` is `NULL`.\n- Every `argv[i]` is a **string**, even `\"12\"`. Convert it: `atoi(argv[1])` (`<stdlib.h>`, no error checking: `atoi(\"12abc\")` is 12, `atoi(\"abc\")` is 0) or `strtol`, which tells you where it stopped:\n\n```c\nchar *end;\nlong n = strtol(argv[1], &end, 10);       // base 10\nif (end == argv[1] || *end != '\\0') {      // no digits, or junk after them\n    fprintf(stderr, \"%s: not an integer: %s\\n\", argv[0], argv[1]);\n    return 1;\n}\n```\n\n- **Check `argc` first**, before touching `argv[1]`: `if (argc != 2) { fprintf(stderr, \"usage: %s count\\n\", argv[0]); return 1; }`\n\n### 5. Arrays of strings: `char *s[]`\n\n`char *s[] = {\"kiwi\", \"fig\", \"banana\"};` is an array of **pointers**; each `s[i]` points at a string, and `s[i][j]` is one character. `argv` is exactly this kind of array.\n\n- Find the shortest / longest: keep the **index** of the best so far, compare with `strlen(s[i]) < strlen(s[best])`.\n- Alphabetical: compare with `strcmp(s[i], s[best]) < 0`.\n- Move a string: **swap the two pointers** with a `char *tmp`. No characters are copied, and strings of different lengths swap fine.\n- Sort: repeat \"move the best of the rest into place\" (selection sort). A function that works on the first `n` strings can be given a later part of the array: `f(n - i, s + i)`.\n\n### 6. Printing and building strings\n\n- `%s` takes the **pointer** (`printf(\"%s\", s)` or `printf(\"%s\", argv[1])`), not `*s` (that is one `char`, printed with `%c`).\n- `sprintf(buf, \"%s-%d\", name, n)` prints into `buf` instead of the screen; it does not check the size. `snprintf(buf, sizeof buf, ...)` writes at most `sizeof buf - 1` characters plus `'\\0'`, so it is the safe one."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n// sorts the n strings of s alphabetically by swapping pointers\nvoid sort_strings(int n, char *s[]) {\n    for (int i = 0; i < n - 1; i++) {\n        int min = i;\n        for (int j = i + 1; j < n; j++) {\n            if (strcmp(s[j], s[min]) < 0) {\n                min = j;\n            }\n        }\n        char *tmp = s[i];          // swap the pointers, not the characters\n        s[i] = s[min];\n        s[min] = tmp;\n    }\n}\n\nint main(int argc, char *argv[]) {\n    if (argc < 2) {\n        fprintf(stderr, \"usage: %s word...\\n\", argv[0]);\n        return EXIT_FAILURE;\n    }\n    sort_strings(argc - 1, argv + 1);   // skip argv[0], the program name\n    for (int i = 1; i < argc; i++) {\n        printf(\"%s\\n\", argv[i]);\n    }\n    return EXIT_SUCCESS;\n}",
+     "caption": "Sorts its command-line words alphabetically by swapping pointers (`argv + 1` skips the program name):\n```\n$ ./sortargs pear Apple fig apple\nApple\napple\nfig\npear\n$ ./sortargs\nusage: ./sortargs word...\n$ echo $?\n1\n```"
+    },
+    {
+     "type": "pitfall",
+     "text": "**Classic string mistakes that cost marks**\n\n- `if (s == \"yes\")` or `if (a == b)` compares two **addresses**, not the characters. Use `strcmp(s, \"yes\") == 0`.\n- `name = \"Bob\";` when `name` is a `char` array does not compile (arrays cannot be assigned). Use `strcpy(name, \"Bob\")`.\n- `malloc(strlen(s))` is one byte short; `malloc(sizeof s)` when `s` is a `char *` gives 8 bytes. Use `malloc(strlen(s) + 1)`, and check for `NULL`.\n- Building a string by hand and forgetting `result[k] = '\\0';` at the end.\n- `strcat(result, ...)` on fresh `malloc` memory: it is not a string yet (no `'\\0'`). Start with `strcpy`, or set `result[0] = '\\0'` first.\n- `strlen(s) - 1` on `\"\"` is a huge `size_t` (it wraps around), not -1.\n- Calling `strlen(s)` in the loop condition (`i < strlen(s)`) works but recounts every time; compute it once, or test `s[i] != '\\0'`."
+    },
+    {
+     "type": "check",
+     "q": "The program is run as `./prog 5 apples`. What are `argc`, `argv[1][0]` and `atoi(argv[1]) + 1`? Why is `argv[1] + 1` not 6?",
+     "a": "`argc` is 3, `argv[1][0]` is the character `'5'` (code 53), `atoi(argv[1]) + 1` is 6. `argv[1] + 1` is pointer arithmetic: it points at the second character of the string `\"5\"` (its `'\\0'`), it is not a number."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- A string ends at `'\\0'`; `strlen` does not count it, so storage is `strlen(s) + 1`.\n- `char s[] = \"...\"` is your own modifiable copy; `const char *s = \"...\"` points at a read-only literal (changing it is undefined behaviour).\n- `strcpy`/`strcat`: destination first, and the destination must already have room. `strncpy` may leave no `'\\0'`.\n- `strcmp` returns negative / 0 / positive (not exactly -1 / 1); equal means `strcmp(a, b) == 0`, never `a == b`.\n- By hand: loop until `'\\0'`, copy the terminator, compare characters (not pointers), return `*a - *b` at the first difference.\n- Characters are numbers: `c - '0'`, `'a' + i`, ranges like `c >= 'A' && c <= 'Z'`; `<ctype.h>` with `(unsigned char) c`; `toupper` returns, it does not modify.\n- Whole-string checks: reject `\"\"`, return false at the first bad character, true only after the loop.\n- `argc` includes the program name; check it first; `argv[i]` are strings, convert with `atoi` or `strtol` (check `end`).\n- `char *s[]`: find the best index, swap **pointers** with a `tmp`, sort with `strlen` or `strcmp`.\n- `%s` takes the pointer; `snprintf(buf, sizeof buf, ...)` is the safe `sprintf`."
+    }
+   ]
+  },
+  {
    "id": "c28-r3",
    "title": "Files and complete programs",
    "notebook": "c/IO.ipynb",
@@ -140,6 +212,70 @@
     {
      "type": "md",
      "text": "### Key points\n\n- Skeleton: `#include`s, `int main(int argc, char *argv[])`, `if (argc != 2)` usage to `stderr` + `EXIT_FAILURE`, `fopen` + `NULL` check (`perror`), loop, `fclose`, print, `EXIT_SUCCESS`.\n- Modes: `\"r\"` read (fails if missing), `\"w\"` erase/create, `\"a\"` append/create.\n- `fgetc`: `int c; while ((c = fgetc(f)) != EOF)`. No line-length limit needed.\n- `fgets(buf, sizeof buf, f) != NULL`; buffer = max line + 2; newline kept; strip with `buf[strcspn(buf, \"\\n\")] = '\\0';`.\n- `fscanf(f, \"%d\", &x) == 1` as the loop test; 0 = bad input, `EOF` = end of file.\n- `fprintf(f, ...)` stream first; `fputs(s, f)` / `fputc(c, f)` stream last; `fputs` adds no newline.\n- Never test `feof` before reading; test the read's return value.\n- Heap copies of lines: `malloc(strlen(buf) + 1)`, check, `strcpy`, count; free them all.\n- `fclose` flushes the buffer and releases the open-file resources. Close every file, free every block."
+    }
+   ]
+  },
+  {
+   "id": "c28-r5",
+   "title": "Review day 5: types, integers, bits, floats and code tracing",
+   "notebook": "c/integers.ipynb",
+   "priority": "high",
+   "examNote": "Every past final opens with short answers and output traces, worth 10-25 marks together:\n\n- **April 2023 Q1(e)** (1 mark): which numeric values C treats as true (every non-zero value). **Q1(h)** (1 mark): compute -x for the 4-bit two's complement `1001` (flip the bits, add 1).\n- **December 2018 Q3** (10 marks): write the exact output of a program with pass-by-value parameters and pointers. **Q8(a-e)** (10 marks, 5 multiple choice): the sum of the even elements in a loop, an `int` expression with precedence, `x = 7/5;` stored in a `float` printed with `%f` (`1.000000`), a non-`static` local printed in three calls (`000`), and an `extern` global.\n- **December 2016 Q3** (10 marks): output of a pointer trace with labelled lines (`line 1: ...`).\n- **December 2014 Q3** (5 marks): a whole program reading integers with `scanf` until a sentinel and printing results.\n\nExpect integer division, `%`, `static`, shadowing, two's complement and `printf` formats in the short questions, and at least one trace where every character of the output counts.",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "Tomorrow's paper always opens with short answers and \"write the output\" traces. They are cheap marks if you trace **slowly and literally**, one line at a time, writing every variable's value in a little table. This recap covers every rule those questions test.\n\n### Integer types and sizes\n\nC only promises *minimum* widths and the order `1 == sizeof(char) <= sizeof(short) <= sizeof(int) <= sizeof(long)`. On the course's 64-bit Linux machine the sizes are:\n\n| type | bytes | `printf` | typical range |\n|---|---|---|---|\n| `char` | 1 | `%c` (as a character) or `%d` | -128 to 127 |\n| `unsigned char` | 1 | `%d` / `%u` | 0 to 255 |\n| `short` | 2 | `%d` | -32768 to 32767 |\n| `int` | 4 | `%d` or `%i` | -2147483648 to 2147483647 (`INT_MIN`, `INT_MAX`) |\n| `unsigned int` | 4 | `%u` (or `%x` in hex) | 0 to 4294967295 (`UINT_MAX`) |\n| `long` | 8 | `%ld` | about ±9.2 × 10^18 |\n| `size_t` | 8 | `%zu` | unsigned; the type of `sizeof` and `strlen` |\n| `float` / `double` | 4 / 8 | `%f` | about 7 / 15-16 significant digits |\n\nThe limits are in `<limits.h>`. An **unsigned** type has no negative values: all its bits count towards the size of the number. A **signed** type uses two's complement (below).\n\n```c\n#include <stdio.h>\n#include <limits.h>\n\nint main(void) {\n    printf(\"%zu %zu %zu %zu %zu %zu %zu\\n\", sizeof(char), sizeof(short), sizeof(int),\n           sizeof(long), sizeof(size_t), sizeof(float), sizeof(double));\n    printf(\"%d %d %u\\n\", INT_MIN, INT_MAX, UINT_MAX);\n    unsigned int u = 0;\n    u = u - 1;\n    printf(\"%u\\n\", u);\n    unsigned char c = 250;\n    c = c + 10;\n    printf(\"%d\\n\", c);\n    return 0;\n}\n```\n\nOutput:\n\n```\n1 2 4 8 8 4 8\n-2147483648 2147483647 4294967295\n4294967295\n4\n```"
+    },
+    {
+     "type": "md",
+     "text": "### Integer division, `%`, and mixing `int` with `double`\n\n- `int / int` is **integer division**: the fraction is thrown away, **truncating toward zero**. `7 / 2` is 3 and `-7 / 2` is **-3** (not -4).\n- `a % b` is the remainder and always satisfies `(a / b) * b + a % b == a`. So its sign follows the **left** operand: `-7 % 2` is -1, `7 % -2` is 1.\n- If **either** operand is a `double`, the other is converted first and the division is real: `5 / 2.0` is 2.5.\n- A cast applies to the value right after it: `(double) 5 / 2` converts 5 first, so 2.5; `(double) (5 / 2)` divides first, so 2.0.\n- Operators of equal precedence go left to right: `5 / 2 * 1.0` is `(5 / 2) * 1.0` = 2.0.\n- Storing a `double` in an `int` (or casting with `(int)`) drops the fraction, again toward zero: `(int) -3.99` is -3.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"%d %d\\n\", 7 / 2, 7 % 2);\n    printf(\"%d %d\\n\", -7 / 2, -7 % 2);\n    printf(\"%d %d\\n\", 7 / -2, 7 % -2);\n    printf(\"%f %f\\n\", 5 / 2.0, (double) 5 / 2);\n    printf(\"%f %f\\n\", (double) (5 / 2), 5 / 2 * 1.0);\n    int n = 3.99;          // double to int: fraction dropped\n    printf(\"%d %d\\n\", n, (int) -3.99);\n    return 0;\n}\n```\n\nOutput:\n\n```\n3 1\n-3 -1\n-3 1\n2.500000 2.500000\n2.000000 2.000000\n3 -3\n```"
+    },
+    {
+     "type": "check",
+     "q": "What do these print? `printf(\"%d %d\\n\", -17 / 4, -17 % 4);` and `double h = 9 / 4; printf(\"%.2f %.2f\\n\", h, 9 / 4.0);`",
+     "a": "`-4 -1` and `2.00 2.25`. -17 / 4 is -4.25 truncated toward zero, so -4; the remainder satisfies (-4) × 4 + r = -17, so r = -1. `9 / 4` is integer division (2) **before** it is stored in the `double`, so `h` is 2.00; `9 / 4.0` is real division."
+    },
+    {
+     "type": "md",
+     "text": "### Overflow\n\n- **Unsigned** arithmetic wraps around modulo 2^n: `unsigned int u = 0; u = u - 1;` gives 4294967295, and an `unsigned char` holding 250 + 10 becomes 260 - 256 = 4.\n- **Signed** overflow (for example `INT_MAX + 1`) is **undefined behaviour**: the standard says nothing about the result, so on an exam the answer is \"undefined\", never a number.\n- Converting a negative `int` to `unsigned` is well defined: `(unsigned int) -1` is `UINT_MAX`. Comparing a signed and an unsigned value converts the signed one, so `-1 < 1u` is **false** (gcc warns with `-Wextra`).\n\n### Truth, comparisons and operators\n\n- **Any non-zero value is true** (`1`, `-3`, `0.5`, `'0'`, a non-NULL pointer). Only zero (`0`, `0.0`, `'\\0'`, `NULL`) is false.\n- Comparisons (`< <= > >= == !=`) and logical operators (`! && ||`) always **produce** the `int` 0 or 1. So `(3 > 2) + (4 > 1)` is 2, and `!-3` is 0.\n- `=` assigns, `==` compares. `if (x = 0)` stores 0 and is always false.\n- `&&` and `||` **short-circuit**: the right side is evaluated only if it can change the answer. `b != 0 && a / b > 1` is safe; in `a > 0 || ++k` the `++k` never runs when `a > 0`.\n- `i++` gives the **old** value then increments; `++i` increments then gives the **new** value.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int a = 5, b = 0;\n    printf(\"%d %d %d %d\\n\", a > 2, a == 2, !a, !b);\n    int i = 3;\n    int x = i++;      // x gets the old value\n    int y = ++i;      // i is incremented first\n    printf(\"%d %d %d\\n\", x, y, i);\n    int k = 0;\n    if (b != 0 && a / b > 1) {   // a / b never runs: && stops at false\n        k = 1;\n    }\n    if (a > 0 || ++k) {          // ++k never runs: || stops at true\n        printf(\"k = %d\\n\", k);\n    }\n    int arr[] = {10, 20, 30};\n    int *p = arr;\n    int v = *p++;     // v = arr[0], then p moves to arr[1]\n    printf(\"%d %d\\n\", v, *p);\n    return 0;\n}\n```\n\nOutput:\n\n```\n1 0 0 1\n3 5 5\nk = 0\n10 20\n```"
+    },
+    {
+     "type": "pitfall",
+     "text": "**Precedence traps** (the operators bind in this order, tightest first: `++ -- ! ~ * (deref) (cast)`, then `* / %`, `+ -`, `<< >>`, `< <= > >=`, `== !=`, `&`, `^`, `|`, `&&`, `||`, `?:`, `= += ...`):\n\n- `c = getchar() != EOF` means `c = (getchar() != EOF)`, so `c` is 0 or 1. Write `(c = getchar()) != EOF`.\n- `x & 1 == 0` means `x & (1 == 0)`, which is always 0. Write `(x & 1) == 0`.\n- `*p++` means `*(p++)`: it reads the element `p` points at, then moves **the pointer**. To increment the value, write `(*p)++`.\n- `1 << 2 + 1` is `1 << 3` = 8, because `+` binds tighter than `<<`."
+    },
+    {
+     "type": "md",
+     "text": "### Two's complement, binary and hex\n\nIn n-bit two's complement the leftmost bit has weight **-2^(n-1)** and every other bit its usual positive weight. So the range is **-2^(n-1) to 2^(n-1) - 1**: 4 bits gives -8 to 7, 8 bits gives -128 to 127.\n\n| 4-bit pattern | unsigned | signed |\n|---|---|---|\n| `0111` | 7 | 7 |\n| `1000` | 8 | -8 |\n| `1001` | 9 | -7 |\n| `1100` | 12 | -4 |\n| `1111` | 15 | -1 |\n\n**To negate:** flip every bit, then add 1. `0101` (5) → flip `1010` → add 1 → `1011` (-5). Check: `0101 + 1011 = 1 0000`, which is `0000` in 4 bits. Shortcut for reading a negative pattern: signed value = unsigned value - 2^n (e.g. 8-bit `11110110` = 246 - 256 = -10).\n\n**Hex ↔ binary:** each hex digit is exactly 4 bits. `0xB7` = `1011 0111` = 11 × 16 + 7 = 183. Going the other way, group the bits in fours from the right: `1 1010 0011` = `0x1A3`. Useful values: `0xF` = 15 = `1111`, `0xFF` = 255, `0x80` = 128 = `1000 0000`."
+    },
+    {
+     "type": "check",
+     "q": "(a) What decimal value is the 8-bit two's complement pattern `1110 1000`? (b) Show how to compute -x for the 4-bit `x = 0011`. (c) Write `0x2C` in binary and decimal.",
+     "a": "(a) Unsigned it is 232, so signed it is 232 - 256 = **-24** (or: flip → `0001 0111` = 23, add 1 → 24, so the value is -24).\n\n(b) Flip: `1100`; add 1: `1101`. So -3 is `1101`.\n\n(c) `0010 1100` = 32 + 8 + 4 = **44**."
+    },
+    {
+     "type": "md",
+     "text": "### Bitwise operators and masks\n\n| op | meaning | example with `x = 0x5A` (`0101 1010`) |\n|---|---|---|\n| `&` | 1 where **both** are 1 | `x & 0x0F` = `0xa` (keeps the low 4 bits) |\n| `\\|` | 1 where **either** is 1 | `x \\| 0x81` = `0xdb` |\n| `^` | 1 where they **differ** | `x ^ 0xFF` = `0xa5` (flips the low 8 bits) |\n| `~` | flips every bit | `~x & 0xFF` = `0xa5` |\n| `<<` k | shift left, 0s come in on the right; × 2^k | `x << 1` = `0xb4` |\n| `>>` k | shift right, low bits fall off; ÷ 2^k for unsigned | `x >> 4` = `0x5` |\n\nBits are numbered from 0 at the right. The **mask** `1u << k` has only bit k set. The four idioms:\n\n```c\nint bit = (x >> k) & 1u;    // test bit k: 0 or 1\nx = x | (1u << k);          // set bit k\nx = x & ~(1u << k);         // clear bit k\nx = x ^ (1u << k);          // toggle bit k\n```\n\n**Count the 1 bits:** `while (x != 0) { count += x & 1u; x = x >> 1; }`. Use **unsigned** types for bit work: shifting a negative signed value right, or shifting a 1 into the sign bit, is not portable.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    unsigned int x = 0x5A;        // 0101 1010\n    printf(\"%x %x %x\\n\", x & 0x0F, x | 0x81, x ^ 0xFF);\n    printf(\"%x %x\\n\", x << 1, x >> 4);\n    printf(\"%x\\n\", ~x & 0xFF);\n    unsigned int k = 3;\n    printf(\"%u\\n\", (x >> k) & 1u);       // test bit 3\n    printf(\"%x\\n\", x | (1u << 0));        // set bit 0\n    printf(\"%x\\n\", x & ~(1u << 1));       // clear bit 1\n    printf(\"%x\\n\", x ^ (1u << 7));        // toggle bit 7\n    return 0;\n}\n```\n\nOutput (`%x` prints hex without `0x`):\n\n```\na db a5\nb4 5\na5\n1\n5b\n58\nda\n```"
+    },
+    {
+     "type": "md",
+     "text": "### Floating point and `printf`\n\n`double` (8 bytes, about 15-16 significant digits) is the default; `3.5` is a `double` literal and `3.5f` a `float` (4 bytes, about 7 digits). Most decimal fractions (0.1, 0.2, 0.3) have no exact binary form, so **never compare doubles with `==`**: compare with a tolerance, `fabs(a - b) < 1e-9` (`fabs` is in `<math.h>`; link with `-lm` after the source file).\n\n```c\n#include <math.h>\n#include <stdio.h>\n\nint main(void) {\n    double a = 0.1 + 0.2;\n    printf(\"%d\\n\", a == 0.3);\n    printf(\"%.17f\\n\", a);\n    printf(\"%d\\n\", fabs(a - 0.3) < 1e-9);\n    float f = 1.0f / 3;\n    double d = 1.0 / 3;\n    printf(\"%.10f %.10f\\n\", f, d);\n    return 0;\n}\n```\n\n```\n$ gcc -std=c17 -Wall -Wextra -o float float.c -lm\n$ ./float\n0\n0.30000000000000004\n1\n0.3333333433 0.3333333333\n```\n\n| spec | prints | spec | prints |\n|---|---|---|---|\n| `%d` / `%i` | `int` | `%u` | `unsigned int` |\n| `%ld` | `long` | `%zu` | `size_t` |\n| `%f` | `double` (or `float`), 6 decimals | `%.2f` | 2 decimals, rounded |\n| `%e` | `1.234500e+03` | `%x` / `%X` | hex `ff` / `FF` |\n| `%c` | one character | `%s` | a string (`char *`) |\n| `%p` | an address; pass `(void *) p` | `%%` | a literal `%` |\n\n**Field widths:** `%5d` right-aligns in 5 columns, `%-5d` left-aligns, `%05d` pads with zeros, `%8.3f` is 8 columns with 3 decimals (the point counts as a column). A width is a *minimum*: longer values are never cut.\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"[%5d][%-5d][%05d][%i]\\n\", 42, 42, 42, -42);\n    printf(\"[%8.3f][%.2f][%e]\\n\", 3.14159, 2.675, 1234.5);\n    printf(\"[%c][%s][%x][%X]\\n\", 'A' + 2, \"hi\", 255, 255);\n    printf(\"[%u][%ld][%zu]\\n\", 7u, 123456789012L, sizeof(int));\n    printf(\"[%6s][%-6s]\\n\", \"abc\", \"abc\");\n    return 0;\n}\n```\n\nOutput:\n\n```\n[   42][42   ][00042][-42]\n[   3.142][2.67][1.234500e+03]\n[C][hi][ff][FF]\n[7][123456789012][4]\n[   abc][abc   ]\n```"
+    },
+    {
+     "type": "pitfall",
+     "text": "- Printing with the wrong specifier is undefined behaviour: `printf(\"%d\", 2.5)` or `printf(\"%f\", 3)` does **not** convert the value. `printf(\"%f\", 3)` is not 3.000000.\n- `%d` for a `size_t` gives a `-Wformat` warning; use `%zu`. `%d` for a `long`: use `%ld`.\n- `scanf` needs `%lf` for a `double` (and `&x`), while `printf` uses `%f` for both `float` and `double`.\n- `%.2f` rounds the stored binary value: `2.675` is really 2.67499999..., so `%.2f` prints `2.67`."
+    },
+    {
+     "type": "md",
+     "text": "### Scope and lifetime in traces; `switch`; loops\n\n- A variable declared in a block `{ }` hides (shadows) any outer variable with the same name until the block ends. A function can see only its own locals, its parameters, and globals.\n- A **global** (file scope) lives for the whole program. A **`static` local** is initialised **once** and keeps its value between calls (its scope is still the function). An ordinary local is created fresh on every call.\n- Parameters are **copies**: changing `q` in a function does not change the caller's variable; changing `*p` does.\n- In a `switch`, execution starts at the matching `case` and **falls through** into the following cases until a `break` (or the end). `default` runs when no case matches.\n- To trace a loop, make a table with one row per iteration: the loop variable, each changed variable, and what is printed. Watch `<` vs `<=`, and whether the update is `i++` or `i += 2`.\n\n```c\n#include <stdio.h>\n\nint g = 100;                  // global: file scope, lives for the whole program\n\nint next(void) {\n    static int count = 0;     // initialised once; keeps its value between calls\n    count++;\n    return count;\n}\n\nint main(void) {\n    int g = 1;                // hides the global g inside main\n    {\n        int g = 2;            // hides main's g inside this block\n        printf(\"%d \", g);\n    }\n    printf(\"%d \", g);\n    next();\n    next();\n    printf(\"%d\\n\", next());\n    for (int i = 0; i < 4; i++) {\n        switch (i) {\n        case 0:\n            printf(\"zero \");\n            // fall through - no break\n        case 1:\n            printf(\"one \");\n            break;\n        default:\n            printf(\"other \");\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```\n\nOutput:\n\n```\n2 1 3\nzero one one other other \n```"
+    },
+    {
+     "type": "check",
+     "q": "In the program above, why does the first line print `2 1 3`, and why does `i == 0` print both `zero` and `one`?",
+     "a": "The inner block's `g` (2) hides `main`'s `g`; after the block `main`'s `g` (1) is visible again (the global 100 is never printed). `count` is `static`, so the three calls of `next` return 1, 2, 3 and the third is printed. For `i == 0` there is no `break` after `printf(\"zero \")`, so execution falls into `case 1` and stops at its `break`. `i == 2` and `i == 3` match no case, so `default` runs."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- `int / int` truncates toward zero; `%` has the sign of the left operand. One `double` operand makes the division real. A cast converts only the value right after it.\n- Unsigned wraps modulo 2^n; signed overflow is undefined. `size_t` is unsigned and printed with `%zu`.\n- Non-zero is true; comparisons and `! && ||` give 0 or 1; `&&`/`||` short-circuit. `i++` gives the old value, `++i` the new.\n- Precedence: `==`/`!=` bind tighter than `&`, `^`, `|` and `=`; `*p++` is `*(p++)`. When in doubt, parenthesise.\n- Two's complement: range -2^(n-1) to 2^(n-1) - 1; negate = flip the bits and add 1; signed value = unsigned value - 2^n when the top bit is 1.\n- Masks with `1u << k`: test `(x >> k) & 1u`, set `|`, clear `& ~`, toggle `^`.\n- Never `==` on doubles: `fabs(a - b) < tol`. Know `%d %i %u %ld %zu %f %.2f %e %c %s %p %x` and widths `%5d %-5d %05d %8.3f`.\n- In traces: shadowing by blocks, `static` locals remember, globals are shared, parameters are copies, `switch` falls through without `break`."
     }
    ]
   }
@@ -290,6 +426,150 @@
    "back": "Local (automatic): until its block/function ends. Allocated: until `free` (or program end)."
   },
   {
+   "id": "c28-r2-fc-01",
+   "topic": "c28-r2",
+   "front": "How many bytes does the string `\"hello\"` occupy, and what is `strlen(\"hello\")`?",
+   "back": "6 bytes (5 chars + `'\\0'`); `strlen` is 5."
+  },
+  {
+   "id": "c28-r2-fc-02",
+   "topic": "c28-r2",
+   "front": "How many bytes do you `malloc` for a copy of the string `s`?",
+   "back": "`malloc(strlen(s) + 1)`: `strlen` does not count the `'\\0'`."
+  },
+  {
+   "id": "c28-r2-fc-03",
+   "topic": "c28-r2",
+   "front": "What is `'\\0'`, and how is it different from `'0'` and `NULL`?",
+   "back": "The char with code 0 that ends every string. `'0'` is the digit (code 48); `NULL` is a null pointer."
+  },
+  {
+   "id": "c28-r2-fc-04",
+   "topic": "c28-r2",
+   "front": "`char s[] = \"hi\";` vs `const char *s = \"hi\";`: what is `sizeof s` for each?",
+   "back": "Array: 3 (its own copy, `h i \\0`). Pointer: 8 (the size of a pointer on our system)."
+  },
+  {
+   "id": "c28-r2-fc-05",
+   "topic": "c28-r2",
+   "front": "What happens if you change a character of a string literal (`char *p = \"hat\"; p[0] = 'c';`)?",
+   "back": "Undefined behaviour (usually a segmentation fault). Use `char p[] = \"hat\";` to get a modifiable copy."
+  },
+  {
+   "id": "c28-r2-fc-06",
+   "topic": "c28-r2",
+   "front": "`char name[20];` How do you put `\"Ann\"` into it?",
+   "back": "`strcpy(name, \"Ann\");` (`name = \"Ann\";` does not compile: arrays cannot be assigned)."
+  },
+  {
+   "id": "c28-r2-fc-07",
+   "topic": "c28-r2",
+   "front": "What does `strcmp(a, b)` return?",
+   "back": "Negative if `a` comes first, 0 if equal, positive if `a` comes after (by character codes). Not necessarily -1 / 1."
+  },
+  {
+   "id": "c28-r2-fc-08",
+   "topic": "c28-r2",
+   "front": "How do you test whether strings `a` and `b` are equal?",
+   "back": "`strcmp(a, b) == 0`. `a == b` compares the addresses."
+  },
+  {
+   "id": "c28-r2-fc-09",
+   "topic": "c28-r2",
+   "front": "Is `strcmp(\"car\", \"cart\")` negative, zero or positive? Why?",
+   "back": "Negative: a prefix comes first (`'\\0'` = 0 is less than `'t'`)."
+  },
+  {
+   "id": "c28-r2-fc-10",
+   "topic": "c28-r2",
+   "front": "Order of arguments of `strcpy` and `strcat`, and their return value?",
+   "back": "Destination first: `strcpy(dst, src)`, `strcat(dst, src)`. Both return `dst`."
+  },
+  {
+   "id": "c28-r2-fc-11",
+   "topic": "c28-r2",
+   "front": "What must be true of `dst` before `strcat(dst, src)`?",
+   "back": "It is already a terminated string, with room for `strlen(dst) + strlen(src) + 1` chars."
+  },
+  {
+   "id": "c28-r2-fc-12",
+   "topic": "c28-r2",
+   "front": "What is the trap with `strncpy(dst, src, n)`?",
+   "back": "If `src` has `n` or more chars, no `'\\0'` is written. Safe use: `strncpy(dst, src, size - 1); dst[size - 1] = '\\0';`"
+  },
+  {
+   "id": "c28-r2-fc-13",
+   "topic": "c28-r2",
+   "front": "What do `strchr(s, c)` and `strstr(s, t)` return when found / not found?",
+   "back": "A pointer to the first match inside `s`; `NULL` if not found. Index = `p - s`."
+  },
+  {
+   "id": "c28-r2-fc-14",
+   "topic": "c28-r2",
+   "front": "Header for: `strlen`/`strcmp`; `isdigit`/`toupper`; `atoi`/`strtol`/`malloc`?",
+   "back": "`<string.h>`; `<ctype.h>`; `<stdlib.h>`."
+  },
+  {
+   "id": "c28-r2-fc-15",
+   "topic": "c28-r2",
+   "front": "The loop condition for a hand-written `strlen` with `const char *s` and `s++`?",
+   "back": "`while (*s != '\\0')` (or `while (*s)`)."
+  },
+  {
+   "id": "c28-r2-fc-16",
+   "topic": "c28-r2",
+   "front": "Hand-written `strcmp` in two lines of logic?",
+   "back": "`while (*a != '\\0' && *a == *b) { a++; b++; }` then `return *a - *b;`"
+  },
+  {
+   "id": "c28-r2-fc-17",
+   "topic": "c28-r2",
+   "front": "Value of the digit character `c`? The i-th lowercase letter?",
+   "back": "`c - '0'`; `'a' + i`."
+  },
+  {
+   "id": "c28-r2-fc-18",
+   "topic": "c28-r2",
+   "front": "Convert uppercase `c` to lowercase without `tolower`?",
+   "back": "`if (c >= 'A' && c <= 'Z') c = c - 'A' + 'a';`"
+  },
+  {
+   "id": "c28-r2-fc-19",
+   "topic": "c28-r2",
+   "front": "Why `isdigit((unsigned char) s[i])` and not `isdigit(s[i])`?",
+   "back": "`<ctype.h>` functions need an `unsigned char` value or `EOF`; a negative `char` is undefined behaviour."
+  },
+  {
+   "id": "c28-r2-fc-20",
+   "topic": "c28-r2",
+   "front": "Does `toupper(s[i]);` change the string?",
+   "back": "No, it returns the result. Write `s[i] = toupper((unsigned char) s[i]);`"
+  },
+  {
+   "id": "c28-r2-fc-21",
+   "topic": "c28-r2",
+   "front": "`./prog a b`: what are `argc`, `argv[0]`, `argv[2]`, `argv[3]`?",
+   "back": "`argc` = 3, `argv[0]` = `\"./prog\"`, `argv[2]` = `\"b\"`, `argv[3]` = `NULL`."
+  },
+  {
+   "id": "c28-r2-fc-22",
+   "topic": "c28-r2",
+   "front": "Convert `argv[1]` to an `int`, and check it with `strtol`?",
+   "back": "`int x = atoi(argv[1]);` or `char *end; long x = strtol(argv[1], &end, 10);` valid if `end != argv[1] && *end == '\\0'`."
+  },
+  {
+   "id": "c28-r2-fc-23",
+   "topic": "c28-r2",
+   "front": "Swap the strings `s[i]` and `s[j]` of `char *s[]`?",
+   "back": "Swap the pointers: `char *tmp = s[i]; s[i] = s[j]; s[j] = tmp;`"
+  },
+  {
+   "id": "c28-r2-fc-24",
+   "topic": "c28-r2",
+   "front": "`printf` a string `s`; print its first char. Safe way to print into `char buf[32]`?",
+   "back": "`printf(\"%s\", s)` (the pointer); `printf(\"%c\", s[0])`; `snprintf(buf, sizeof buf, \"...\", ...)`."
+  },
+  {
    "id": "c28-r3-fc-01",
    "topic": "c28-r3",
    "front": "What is the full header of `main` for a program that takes command-line arguments?",
@@ -432,6 +712,150 @@
    "topic": "c28-r3",
    "front": "`strcmp(a, b)` returns what, and how do you test that two lines are out of alphabetical order?",
    "back": "Negative if `a` comes first, 0 if equal, positive if `a` comes after. Out of order: `strcmp(prev, cur) > 0`."
+  },
+  {
+   "id": "c28-r5-fc-01",
+   "topic": "c28-r5",
+   "front": "On the course's 64-bit Linux, what does `sizeof` give for `char`, `short`, `int`, `long`, `size_t`, `double`?",
+   "back": "1, 2, 4, 8, 8, 8 bytes. Only `sizeof(char) == 1` is guaranteed by C; the rest are minimums."
+  },
+  {
+   "id": "c28-r5-fc-02",
+   "topic": "c28-r5",
+   "front": "Which `printf` specifiers print a `size_t`, a `long`, an `unsigned int` in decimal and in hex, and a pointer?",
+   "back": "`%zu`, `%ld`, `%u`, `%x`, `%p` (pass `(void *) p`)."
+  },
+  {
+   "id": "c28-r5-fc-03",
+   "topic": "c28-r5",
+   "front": "What are `-7 / 2` and `-7 % 2` in C?",
+   "back": "`-3` and `-1`. Division truncates toward zero, and `(a / b) * b + a % b == a`, so `%` has the sign of the left operand."
+  },
+  {
+   "id": "c28-r5-fc-04",
+   "topic": "c28-r5",
+   "front": "What are `5 / 2`, `5 / 2.0`, `(double) 5 / 2` and `(double) (5 / 2)`?",
+   "back": "`2`, `2.5`, `2.5`, `2.0`. The cast converts only the value right after it."
+  },
+  {
+   "id": "c28-r5-fc-05",
+   "topic": "c28-r5",
+   "front": "What does `float x = 7 / 5; printf(\"%f\\n\", x);` print?",
+   "back": "`1.000000`: `7 / 5` is integer division (1) before the conversion to `float`."
+  },
+  {
+   "id": "c28-r5-fc-06",
+   "topic": "c28-r5",
+   "front": "What happens on signed overflow (`INT_MAX + 1`) vs unsigned overflow (`0u - 1`)?",
+   "back": "Signed: undefined behaviour. Unsigned: wraps modulo 2^n, so `0u - 1` is `UINT_MAX` (4294967295 for 32 bits)."
+  },
+  {
+   "id": "c28-r5-fc-07",
+   "topic": "c28-r5",
+   "front": "Which values does `if (v)` treat as true?",
+   "back": "Every non-zero value: negatives, `0.5`, `'0'` (code 48), any non-NULL pointer. Only `0`, `0.0`, `'\\0'` and `NULL` are false."
+  },
+  {
+   "id": "c28-r5-fc-08",
+   "topic": "c28-r5",
+   "front": "What values do `a < b`, `a == b`, `!x`, `a && b` produce?",
+   "back": "The `int` `0` or `1`. E.g. `(5 > 2) + (3 == 3)` is 2, `!7` is 0."
+  },
+  {
+   "id": "c28-r5-fc-09",
+   "topic": "c28-r5",
+   "front": "What does `if (x = 0) { ... }` do?",
+   "back": "Assigns 0 to `x`; the condition is 0, so the body never runs. Compare with `==`."
+  },
+  {
+   "id": "c28-r5-fc-10",
+   "topic": "c28-r5",
+   "front": "When is the right operand of `&&` / `||` evaluated?",
+   "back": "`&&`: only if the left is true. `||`: only if the left is false (short-circuit). So `p != NULL && *p > 0` is safe."
+  },
+  {
+   "id": "c28-r5-fc-11",
+   "topic": "c28-r5",
+   "front": "With `i = 3`: what are `x` and `i` after `x = i++;`, and after `x = ++i;` (starting again from 3)?",
+   "back": "`x = i++`: x = 3, i = 4. `x = ++i`: x = 4, i = 4."
+  },
+  {
+   "id": "c28-r5-fc-12",
+   "topic": "c28-r5",
+   "front": "What does `*p++` mean, and how do you increment the value `p` points at?",
+   "back": "`*(p++)`: read `*p`, then move the pointer. Increment the value with `(*p)++`."
+  },
+  {
+   "id": "c28-r5-fc-13",
+   "topic": "c28-r5",
+   "front": "How does `c = getchar() != EOF` parse, and the fix?",
+   "back": "`c = (getchar() != EOF)` because `!=` binds tighter than `=`. Write `(c = getchar()) != EOF`."
+  },
+  {
+   "id": "c28-r5-fc-14",
+   "topic": "c28-r5",
+   "front": "How does `x & 1 == 0` parse, and the fix?",
+   "back": "`x & (1 == 0)`, always 0. Write `(x & 1) == 0`."
+  },
+  {
+   "id": "c28-r5-fc-15",
+   "topic": "c28-r5",
+   "front": "Range of an n-bit two's complement integer? For 4 and 8 bits?",
+   "back": "-2^(n-1) to 2^(n-1) - 1. 4 bits: -8 to 7. 8 bits: -128 to 127."
+  },
+  {
+   "id": "c28-r5-fc-16",
+   "topic": "c28-r5",
+   "front": "How do you compute -x in two's complement?",
+   "back": "Flip every bit (`~x`), then add 1. `0101` (5) → `1010` → `1011` (-5)."
+  },
+  {
+   "id": "c28-r5-fc-17",
+   "topic": "c28-r5",
+   "front": "Value of the 4-bit two's complement pattern `1010`? Of the 8-bit `11111111`?",
+   "back": "-8 + 2 = **-6** (or 10 - 16). `11111111` is **-1**."
+  },
+  {
+   "id": "c28-r5-fc-18",
+   "topic": "c28-r5",
+   "front": "Convert `0xB7` to binary and decimal; `110100` to hex.",
+   "back": "`1011 0111` = 183. `11 0100` = `0x34`."
+  },
+  {
+   "id": "c28-r5-fc-19",
+   "topic": "c28-r5",
+   "front": "Expression that tests bit k of `x` (gives 0 or 1)?",
+   "back": "`(x >> k) & 1u`"
+  },
+  {
+   "id": "c28-r5-fc-20",
+   "topic": "c28-r5",
+   "front": "Statements that set, clear and toggle bit k of `x`?",
+   "back": "`x |= 1u << k;` `x &= ~(1u << k);` `x ^= 1u << k;`"
+  },
+  {
+   "id": "c28-r5-fc-21",
+   "topic": "c28-r5",
+   "front": "Loop that counts the 1 bits of `unsigned int x`?",
+   "back": "`while (x != 0) { count += x & 1u; x >>= 1; }`"
+  },
+  {
+   "id": "c28-r5-fc-22",
+   "topic": "c28-r5",
+   "front": "Why is `0.1 + 0.2 == 0.3` false, and what is the correct test?",
+   "back": "0.1, 0.2, 0.3 have no exact binary form. Use `fabs(a - b) < 1e-9` (`<math.h>`, link with `-lm` after the source file)."
+  },
+  {
+   "id": "c28-r5-fc-23",
+   "topic": "c28-r5",
+   "front": "What do `%5d`, `%-5d`, `%05d` and `%8.3f` print for 42 and 3.14159?",
+   "back": "`   42`, `42   `, `00042`, `   3.142` (8 columns, 3 decimals)."
+  },
+  {
+   "id": "c28-r5-fc-24",
+   "topic": "c28-r5",
+   "front": "What is special about a `static` local variable?",
+   "back": "Initialised once (before the first call) and keeps its value between calls for the whole program; its scope is still only the function."
   }
  ],
  "quiz": [
@@ -535,6 +959,105 @@
    "explain": "There are `n + 1` blocks, so there must be `n + 1` frees, and the strings must be freed while `w` is still alive (you read `w[i]` to find them). (a) leaks the strings, (b) reads `w[i]` after `w` was freed (use after free), (d) leaks the array of pointers."
   },
   {
+   "id": "c28-r2-q-01",
+   "topic": "c28-r2",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[] = \"hi\\0there\";\n    char t[10] = \"hey\";\n    printf(\"%zu %zu\\n\", sizeof s, strlen(s));\n    printf(\"%zu %zu\\n\", sizeof t, strlen(t));\n    return 0;\n}",
+   "answer": "9 2\n10 3",
+   "explain": "`\"hi\\0there\"` has 8 written characters plus the automatic `'\\0'`, so the array has 9 bytes, but `strlen` stops at the first `'\\0'`: 2. `t` is declared with 10 elements; the string in it is 3 long."
+  },
+  {
+   "id": "c28-r2-q-02",
+   "topic": "c28-r2",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    printf(\"%d\\n\", strcmp(\"apple\", \"apricot\") < 0);\n    printf(\"%d\\n\", strcmp(\"Zoo\", \"ant\") < 0);\n    printf(\"%d\\n\", strcmp(\"car\", \"cart\") > 0);\n    printf(\"%d\\n\", strcmp(\"dog\", \"dog\") == 0);\n    return 0;\n}",
+   "answer": "1\n1\n0\n1",
+   "explain": "`apple` vs `apricot`: first difference `'p'` < `'r'`, negative. `'Z'` (90) < `'a'` (97), so `Zoo` comes first: negative. `car` is a prefix of `cart`, so it comes first: the result is negative, `> 0` is false (0). Equal strings give 0."
+  },
+  {
+   "id": "c28-r2-q-03",
+   "topic": "c28-r2",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <ctype.h>\n\nint main(void) {\n    char d = '7';\n    int v = d - '0';\n    printf(\"%d %c %c\\n\", v * 2, 'a' + 2, toupper('q'));\n    const char *s = \"R2-d2\";\n    int count = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (isdigit((unsigned char) s[i])) {\n            count += s[i] - '0';\n        }\n    }\n    printf(\"%d\\n\", count);\n    return 0;\n}",
+   "answer": "14 c Q\n4",
+   "explain": "`'7' - '0'` is 7, times 2 is 14. `'a' + 2` is `'c'`. `toupper('q')` returns `'Q'`. The loop adds the digit values of `'2'` and `'2'`: 4 (letters and `-` are skipped)."
+  },
+  {
+   "id": "c28-r2-q-04",
+   "topic": "c28-r2",
+   "type": "output",
+   "q": "What does this program print when it is run as `./prog 12 hello 30`?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(int argc, char *argv[]) {\n    printf(\"%d\\n\", argc);\n    printf(\"%c %zu\\n\", argv[1][0], strlen(argv[2]));\n    printf(\"%d\\n\", atoi(argv[1]) + atoi(argv[3]));\n    return 0;\n}",
+   "answer": "4\n1 5\n42",
+   "explain": "`argc` counts the program name: 4. `argv[1][0]` is the first character of `\"12\"`, the character `'1'`. `strlen(\"hello\")` is 5. `atoi` converts the strings: 12 + 30 = 42."
+  },
+  {
+   "id": "c28-r2-q-05",
+   "topic": "c28-r2",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char *w[] = {\"kiwi\", \"fig\", \"banana\", \"plum\"};\n    int n = 4;\n    int big = 0;\n    for (int i = 1; i < n; i++) {\n        if (strlen(w[i]) > strlen(w[big])) {\n            big = i;\n        }\n    }\n    char *tmp = w[n - 1];\n    w[n - 1] = w[big];\n    w[big] = tmp;\n    for (int i = 0; i < n; i++) {\n        printf(\"%s\\n\", w[i]);\n    }\n    printf(\"%c\\n\", w[1][2]);\n    return 0;\n}",
+   "answer": "kiwi\nfig\nplum\nbanana\ng",
+   "explain": "The longest string is `banana` (index 2). It is swapped with the last element `plum`, so only those two pointers change places. `w[1]` is still `\"fig\"`, and `w[1][2]` is `'g'`."
+  },
+  {
+   "id": "c28-r2-q-06",
+   "topic": "c28-r2",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    const char *s = \"mississippi\";\n    const char *p = strchr(s, 's');\n    const char *q = strstr(s, \"sip\");\n    printf(\"%td %td\\n\", p - s, q - s);\n    printf(\"%s\\n\", q);\n    printf(\"%d\\n\", strchr(s, 'z') == NULL);\n    return 0;\n}",
+   "answer": "2 6\nsippi\n1",
+   "explain": "The first `'s'` is at index 2 (`m i s`), and `\"sip\"` starts at index 6. Subtracting pointers into the same string gives the index (`%td` prints a `ptrdiff_t`). `printf(\"%s\", q)` prints from `q` to the end: `sippi`. No `'z'`, so `strchr` returns `NULL`."
+  },
+  {
+   "id": "c28-r2-q-07",
+   "topic": "c28-r2",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char buf[20] = \"ab\";\n    strcat(buf, \"cd\");\n    printf(\"%s %zu\\n\", buf, strlen(buf));\n    strcpy(buf + 1, \"XY\");\n    printf(\"%s %zu\\n\", buf, strlen(buf));\n    buf[2] = '\\0';\n    printf(\"%s\\n\", buf);\n    return 0;\n}",
+   "answer": "abcd 4\naXY 3\naX",
+   "explain": "`strcat` appends at the `'\\0'`: `abcd`. `strcpy(buf + 1, \"XY\")` writes `X`, `Y`, `'\\0'` starting at index 1, so the string is now `aXY` (the old `d` is after the terminator and is ignored). Putting `'\\0'` at index 2 cuts it to `aX`."
+  },
+  {
+   "id": "c28-r2-q-08",
+   "topic": "c28-r2",
+   "type": "short",
+   "q": "A student checks the user's answer with `if (answer == \"yes\")`, where `char answer[10]` was filled by `scanf(\"%9s\", answer)`. The user types `yes`, but the `if` is false. Why, and what is the fix?",
+   "answer": "`==` compares two addresses (the array `answer` and the literal `\"yes\"`), which are never the same, not the characters. Fix: `if (strcmp(answer, \"yes\") == 0)` with `#include <string.h>`.",
+   "explain": "A string name used in an expression becomes a pointer to its first character, so `==` on strings is a pointer comparison. Only `strcmp` (or a loop) compares the contents."
+  },
+  {
+   "id": "c28-r2-q-09",
+   "topic": "c28-r2",
+   "type": "mcq",
+   "q": "Which statement about this code is true?\n\n```c\nchar *p = \"hello\";\np[0] = 'j';\nprintf(\"%s\\n\", p);\n```",
+   "options": [
+    "It prints `jello`",
+    "It prints `hello`, because literals cannot change",
+    "It has undefined behaviour: it modifies a string literal",
+    "It does not compile, because `p` is not `const`"
+   ],
+   "answer": 2,
+   "explain": "`p` points at a string literal, and changing a literal is undefined behaviour (on Linux it usually crashes with a segmentation fault). It compiles because the literal's type is `char[6]`, not `const`. `char p[] = \"hello\";` would make a modifiable copy and print `jello`."
+  },
+  {
+   "id": "c28-r2-q-10",
+   "topic": "c28-r2",
+   "type": "mcq",
+   "q": "Which function correctly returns a new heap copy of the string `s`?",
+   "options": [
+    "```c\nchar *copy(const char *s) {\n    char *r = malloc(strlen(s));\n    strcpy(r, s);\n    return r;\n}\n```",
+    "```c\nchar *copy(const char *s) {\n    char *r = malloc(sizeof s + 1);\n    strcpy(r, s);\n    return r;\n}\n```",
+    "```c\nchar *copy(const char *s) {\n    char r[strlen(s) + 1];\n    strcpy(r, s);\n    return r;\n}\n```",
+    "```c\nchar *copy(const char *s) {\n    char *r = malloc(strlen(s) + 1);\n    if (r != NULL) {\n        strcpy(r, s);\n    }\n    return r;\n}\n```"
+   ],
+   "answer": 3,
+   "explain": "(a) is one byte short: `strcpy` also writes the `'\\0'`. (b) `sizeof s` is the size of a pointer (8), not the string length. (c) returns the address of a local array, which no longer exists after the return. (d) allocates `strlen + 1` bytes, checks for `NULL` and copies."
+  },
+  {
    "id": "c28-r3-q-01",
    "topic": "c28-r3",
    "type": "output",
@@ -626,6 +1149,94 @@
    "q": "Give the two reasons, in one sentence each, why a program should always `fclose` a file it opened (April 2023 Q1(o)).",
    "answer": "1. `fclose` flushes output that is still in the stream's buffer to the file; without it written data can be lost. 2. It releases the operating-system resources of the open file; a process can only have a limited number of open files, so not closing is a resource leak.",
    "explain": "Output functions like `fprintf` write into a memory buffer first and the buffer is sent to the file in chunks. Reading files also uses resources, so close input files too."
+  },
+  {
+   "id": "c28-r5-q-01",
+   "topic": "c28-r5",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    int a = 17;\n    int b = 5;\n    printf(\"%d %d\\n\", a / b, a % b);\n    printf(\"%d %d\\n\", -a / b, -a % b);\n    printf(\"%.2f\\n\", a / b * 1.0);\n    printf(\"%.2f\\n\", (double) a / b);\n    printf(\"%d\\n\", a / 2 * 2 == a);\n    return 0;\n}",
+   "answer": "3 2\n-3 -2\n3.00\n3.40\n0",
+   "explain": "`17 / 5` is 3 and `17 % 5` is 2. `-17 / 5` is -3.4 truncated **toward zero**, so -3, and the remainder has the sign of the left operand: -3 × 5 + (-2) = -17. `a / b * 1.0` is `(17 / 5) * 1.0` = 3.00 because `/` runs first (left to right) on two `int`s; `(double) a / b` converts 17 first, so 3.40. `17 / 2 * 2` is 16, which is not 17, so the comparison prints 0."
+  },
+  {
+   "id": "c28-r5-q-02",
+   "topic": "c28-r5",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    float x = 7 / 2;\n    double y = 7 / 2.0;\n    int z = (int) (y * 3);\n    int w = 10 / 4 * 4;\n    double v = 1 / 4 + 1.0 / 4;\n    printf(\"%f %.1f %d %d %.3f\\n\", x, y, z, w, v);\n    return 0;\n}",
+   "answer": "3.000000 3.5 10 8 0.250",
+   "explain": "`7 / 2` is integer division (3) and is only then stored in the `float`: `%f` prints `3.000000`. `7 / 2.0` is 3.5. `(int) (3.5 * 3)` = `(int) 10.5` drops the fraction: 10. `10 / 4 * 4` = `2 * 4` = 8. `1 / 4` is 0 (integer division) and `1.0 / 4` is 0.25, so v is 0.250."
+  },
+  {
+   "id": "c28-r5-q-03",
+   "topic": "c28-r5",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint total = 0;\n\nint bump(int n) {\n    static int calls = 0;\n    int local = 0;\n    calls++;\n    local++;\n    total = total + n;\n    return calls * 10 + local;\n}\n\nvoid show(void) {\n    printf(\"global %d\\n\", total);\n}\n\nint main(void) {\n    int total = 5;\n    printf(\"%d\\n\", bump(3));\n    printf(\"%d\\n\", bump(4));\n    {\n        int total = 50;\n        printf(\"%d\\n\", total + bump(1));\n    }\n    printf(\"%d\\n\", total);\n    show();\n    return 0;\n}",
+   "answer": "11\n21\n81\n5\nglobal 8",
+   "explain": "`calls` is `static`, so it counts across calls (1, 2, 3); `local` is recreated as 0 each call, so it is always 1: the calls return 11, 21, 31. In the inner block, `total` is the block's 50, so 50 + 31 = 81. `bump` always changes the **global** `total` (3 + 4 + 1 = 8), because it cannot see `main`'s locals. Back in `main`, its own `total` is still 5, while `show` prints the global 8."
+  },
+  {
+   "id": "c28-r5-q-04",
+   "topic": "c28-r5",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    int i = 0;\n    int j = 5;\n    int k;\n    k = i++ && j++;\n    printf(\"%d %d %d\\n\", i, j, k);\n    k = ++i || j--;\n    printf(\"%d %d %d\\n\", i, j, k);\n    k = (i == 2) + (j != 5) + (i < j);\n    printf(\"%d\\n\", k);\n    printf(\"%d %d\\n\", -3 && 0.5, !-3);\n    return 0;\n}",
+   "answer": "1 5 0\n2 5 1\n2\n1 0",
+   "explain": "`i++ && j++`: `i++` gives the old value 0 (then i becomes 1), so `&&` is false and `j++` is skipped: `1 5 0`. `++i || j--`: `++i` gives 2 (true), so `j--` is skipped and k is 1: `2 5 1`. Then (2 == 2) is 1, (5 != 5) is 0, (2 < 5) is 1: 2. `-3 && 0.5`: both non-zero, so 1; `!-3` is 0."
+  },
+  {
+   "id": "c28-r5-q-05",
+   "topic": "c28-r5",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    unsigned int a = 0xC5;\n    unsigned int b = 0x3C;\n    printf(\"%x %x %x\\n\", a & b, a | b, a ^ b);\n    printf(\"%x %x\\n\", a >> 3, (a << 2) & 0xFF);\n    printf(\"%u\\n\", ~a & 0x0F);\n    printf(\"%u %d\\n\", (a >> 2) & 1u, (a & (1u << 7)) != 0);\n    return 0;\n}",
+   "answer": "4 fd f9\n18 14\n10\n1 1",
+   "explain": "a = `1100 0101`, b = `0011 1100`. `a & b` = `0000 0100` = `4`; `a | b` = `1111 1101` = `fd`; `a ^ b` = `1111 1001` = `f9`. `a >> 3` = `1 1000` = `18`; `a << 2` = `11 0001 0100` and `& 0xFF` keeps `0001 0100` = `14`. The low 4 bits of `~a` are `1010` = 10. Bit 2 of a is 1, and bit 7 is 1 so the comparison `!= 0` gives 1. `%x` prints lower-case hex without `0x`."
+  },
+  {
+   "id": "c28-r5-q-06",
+   "topic": "c28-r5",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    int score = 0;\n    for (int i = 1; i <= 5; i++) {\n        switch (i % 3) {\n        case 0:\n            score += 100;\n            break;\n        case 1:\n            score += 10;\n            // fall through\n        default:\n            score += 1;\n        }\n        printf(\"%d\\n\", score);\n    }\n    return 0;\n}",
+   "answer": "11\n12\n112\n123\n124",
+   "explain": "i = 1: `1 % 3` is 1, so +10, then **no break**, so it falls into `default` (+1): 11. i = 2: no `case 2`, so `default`: 12. i = 3: `case 0`: +100, then `break`: 112. i = 4: like i = 1: 123. i = 5: like i = 2: 124."
+  },
+  {
+   "id": "c28-r5-q-07",
+   "topic": "c28-r5",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    unsigned int u = 3;\n    u = u - 5;\n    printf(\"%u\\n\", u);\n    unsigned char c = 200;\n    c = c + c;\n    printf(\"%d\\n\", c);\n    int x = -1;\n    printf(\"%u %x\\n\", (unsigned int) x, (unsigned int) -16);\n    printf(\"%zu %zu %zu\\n\", sizeof(char), sizeof(int), sizeof(double));\n    return 0;\n}",
+   "answer": "4294967294\n144\n4294967295 fffffff0\n1 4 8",
+   "explain": "Unsigned arithmetic wraps modulo 2^32: 3 - 5 = -2 becomes 4294967296 - 2 = 4294967294. `unsigned char` wraps modulo 256: 400 - 256 = 144. Converting -1 to `unsigned int` gives `UINT_MAX` = 4294967295, and -16 is `0xfffffff0` (two's complement: ...1111 0000). The sizes are those of the course's 64-bit Linux machine."
+  },
+  {
+   "id": "c28-r5-q-08",
+   "topic": "c28-r5",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    int n = 7;\n    double r = 3.76;\n    printf(\"[%3d][%-3d][%03d]\\n\", n, n, n);\n    printf(\"[%6.2f][%-6.1f][%.0f]\\n\", r, r, r);\n    printf(\"[%c%c][%5s]\\n\", 'a', 'a' + 1, \"ok\");\n    printf(\"[%x][%e]\\n\", 26, 0.00125);\n    return 0;\n}",
+   "answer": "[  7][7  ][007]\n[  3.76][3.8   ][4]\n[ab][   ok]\n[1a][1.250000e-03]",
+   "explain": "`%3d` pads 7 on the left to 3 columns, `%-3d` pads on the right, `%03d` pads with zeros. `%6.2f` is `3.76` right-aligned in 6 columns; `%-6.1f` rounds to `3.8` and left-aligns; `%.0f` rounds to `4`. `'a' + 1` is `'b'` printed with `%c`; `%5s` right-aligns `ok` in 5 columns. 26 is `1a` in hex; `%e` prints one digit before the point, 6 after, and the exponent: `1.250000e-03`."
+  },
+  {
+   "id": "c28-r5-q-09",
+   "topic": "c28-r5",
+   "type": "short",
+   "q": "Consider the 4-bit two's complement number `x = 1011`. (a) What is its decimal value? (b) Show how to compute the 4-bit representation of `-x`. (c) What range of values can 4-bit two's complement represent?",
+   "answer": "(a) **-5** (the top bit weighs -8: -8 + 2 + 1 = -5; or 11 - 16).\n\n(b) Flip the bits, then add 1:\n\n```\nx          1011    (-5)\nflip       0100\nadd 1    + 0001\n-x         0101    (+5)\n```\n\n(c) -8 to 7.",
+   "explain": "In n-bit two's complement the leftmost bit has weight -2^(n-1). Negation is always \"flip every bit and add 1\"; check by adding: `1011 + 0101 = 1 0000`, which is 0 in 4 bits. Verified in C: `(-0xB) & 0xF` is `0x5`."
+  },
+  {
+   "id": "c28-r5-q-10",
+   "topic": "c28-r5",
+   "type": "short",
+   "q": "An 8-bit variable holds the bit pattern `0xD6`. Write it in binary, then give its decimal value if the type is `unsigned char` and if it is a two's complement `signed char`. Then write an expression that clears bit 4 of `unsigned int x` and one that tests whether bit 4 is 1.",
+   "answer": "`0xD6` = `1101 0110`. Unsigned: 128 + 64 + 16 + 4 + 2 = **214**. Signed: 214 - 256 = **-42**.\n\nClear bit 4: `x & ~(1u << 4)` (as a statement, `x &= ~(1u << 4);`). Test bit 4: `(x >> 4) & 1u` (or `(x & (1u << 4)) != 0`).",
+   "explain": "Each hex digit is 4 bits: D = 1101, 6 = 0110. A signed 8-bit pattern with the top bit set is worth its unsigned value minus 256. Clearing uses AND with a mask that has every bit set except bit 4; testing shifts bit 4 down to position 0 and keeps only it. Verified: `(signed char) 0xD6` is -42 and `0xD6 & ~(1u << 4)` is `0xc6`."
   }
  ],
  "write": [
@@ -829,6 +1440,208 @@
     "Using `sizeof(a) / sizeof(a[0])` inside `total` to find the length: `a` is a pointer there.",
     "`%d` for a `long` (use `%ld`).",
     "Returning before `free` on a later error path: a leak."
+   ]
+  },
+  {
+   "id": "c28-r2-w-01",
+   "topic": "c28-r2",
+   "stage": "faded",
+   "marks": 6,
+   "prompt": "The library function `strncmp(a, b, n)` is like `strcmp`, but it compares **at most the first `n` characters**. For example `strncmp(\"apple\", \"apricot\", 2)` is 0 (both start with `ap`), `strncmp(\"apple\", \"apricot\", 3)` is negative, and `strncmp(\"car\", \"cart\", 10)` is negative.\n\nComplete the implementation below by filling in each `____`, **without calling any functions**. It returns 0 if the first `n` characters are equal (or the strings are equal and shorter than `n`), and otherwise a negative or positive value with the same meaning as `strcmp`.",
+   "starter": "#include <stddef.h>\n\nint my_strncmp(const char *a, const char *b, size_t n) {\n    size_t i = 0;\n    while (i < ____ && a[i] != ____ && a[i] == ____) {\n        i++;\n    }\n    if (i == ____) {\n        return ____;       // the first n characters are all equal\n    }\n    return ____;\n}",
+   "solution": "#include <stddef.h>\n\nint my_strncmp(const char *a, const char *b, size_t n) {\n    size_t i = 0;\n    while (i < n && a[i] != '\\0' && a[i] == b[i]) {\n        i++;\n    }\n    if (i == n) {\n        return 0;          // the first n characters are all equal\n    }\n    return a[i] - b[i];\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`i < n`: never compares more than n characters"
+    },
+    {
+     "marks": 1,
+     "item": "`a[i] != '\\0'`: stops at the end of `a`"
+    },
+    {
+     "marks": 1,
+     "item": "`a[i] == b[i]`: compares the characters, not the pointers"
+    },
+    {
+     "marks": 1,
+     "item": "`if (i == n)`: all n characters matched"
+    },
+    {
+     "marks": 1,
+     "item": "`return 0` in that case"
+    },
+    {
+     "marks": 1,
+     "item": "`return a[i] - b[i]`: correctly signed difference at the stopping position (also 0 when both strings end together)"
+    }
+   ],
+   "pitfalls": [
+    "Returning `a[i] - b[i]` after the loop without the `i == n` test reads one character past the compared part (for `n = 2`, `\"apple\"`/`\"apricot\"` would be negative instead of 0).",
+    "Testing `a == b` or `*a == *b` without moving through the strings compares pointers or only the first character.",
+    "Forgetting the `'\\0'` test: two equal strings shorter than `n` would be read past their terminators."
+   ]
+  },
+  {
+   "id": "c28-r2-w-02",
+   "topic": "c28-r2",
+   "stage": "blank",
+   "marks": 6,
+   "prompt": "Write the C function\n\n```c\nchar *reversed(const char *s)\n```\n\nthat returns a **new string allocated on the heap** containing the characters of `s` in reverse order. `s` must not be changed. If the allocation fails, return `NULL`. For example `reversed(\"stressed\")` returns `\"desserts\"` and `reversed(\"\")` returns `\"\"`. The caller frees the result. You may use `strlen`.",
+   "starter": "",
+   "solution": "#include <stdlib.h>\n#include <string.h>\n\nchar *reversed(const char *s) {\n    size_t len = strlen(s);\n    char *r = malloc(len + 1);         // + 1 for the '\\0'\n    if (r == NULL) {\n        return NULL;\n    }\n    for (size_t i = 0; i < len; i++) {\n        r[i] = s[len - 1 - i];\n    }\n    r[len] = '\\0';\n    return r;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Correct header; `s` is only read"
+    },
+    {
+     "marks": 1,
+     "item": "Allocates `strlen(s) + 1` bytes with `malloc`"
+    },
+    {
+     "marks": 1,
+     "item": "Returns `NULL` if `malloc` fails"
+    },
+    {
+     "marks": 2,
+     "item": "Loop copies `s[len - 1 - i]` into `r[i]` for every i from 0 to len - 1 (no off-by-one, works for `\"\"`)"
+    },
+    {
+     "marks": 1,
+     "item": "Writes `r[len] = '\\0'` and returns `r`"
+    }
+   ],
+   "pitfalls": [
+    "`malloc(strlen(s))` leaves no room for the `'\\0'`.",
+    "Using `s[len - i]` copies the terminator to `r[0]`, giving an empty string.",
+    "Returning a local array (`char r[100]; ... return r;`) instead of heap memory: the array is gone after the return."
+   ]
+  },
+  {
+   "id": "c28-r2-w-03",
+   "topic": "c28-r2",
+   "stage": "blank",
+   "marks": 7,
+   "prompt": "Write the C function\n\n```c\nint count_words(const char *s)\n```\n\nthat returns the number of **words** in the string `s`. A word is a maximal run of characters that are not whitespace (use `isspace` from `<ctype.h>` to decide; whitespace includes spaces, tabs and newlines). Words can be separated by several whitespace characters, and `s` may start or end with whitespace.\n\n| `s` | result |\n|---|---|\n| `\"  the quick\\tbrown  fox\\n\"` | 4 |\n| `\"one\"` | 1 |\n| `\"\"` or `\"   \"` | 0 |",
+   "starter": "",
+   "solution": "#include <stddef.h>\n#include <ctype.h>\n\nint count_words(const char *s) {\n    int count = 0;\n    for (size_t i = 0; s[i] != '\\0'; i++) {\n        // a word starts at a non-space character that is first,\n        // or that comes right after a space\n        if (!isspace((unsigned char) s[i]) &&\n            (i == 0 || isspace((unsigned char) s[i - 1]))) {\n            count++;\n        }\n    }\n    return count;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Correct header, returns an `int` count starting at 0"
+    },
+    {
+     "marks": 2,
+     "item": "Loops over every character until `'\\0'`"
+    },
+    {
+     "marks": 2,
+     "item": "Counts a word only where it starts (non-space at index 0 or after a space), or equivalently with an in-word flag"
+    },
+    {
+     "marks": 1,
+     "item": "Leading, trailing and repeated whitespace do not create extra words; `\"\"` and `\"   \"` give 0"
+    },
+    {
+     "marks": 1,
+     "item": "Passes `(unsigned char)` to `isspace`"
+    }
+   ],
+   "pitfalls": [
+    "Counting spaces and adding 1: wrong for repeated, leading or trailing whitespace and for `\"\"`.",
+    "Reading `s[i - 1]` when `i` is 0 (test `i == 0` first; `||` stops early).",
+    "Testing only `s[i] == ' '` misses tabs and newlines."
+   ]
+  },
+  {
+   "id": "c28-r2-w-04",
+   "topic": "c28-r2",
+   "stage": "blank",
+   "marks": 8,
+   "prompt": "A **hexadecimal number** in C source code is written as an optional sign `+` or `-`, then the prefix `0x` or `0X`, then **one or more** hexadecimal digits (`0`-`9`, `a`-`f`, `A`-`F`). Nothing else may appear, not even spaces.\n\nWrite the function\n\n```c\nbool is_hex_number(const char *s)\n```\n\nthat returns `true` if the whole string `s` has this form and `false` otherwise. **Do not call any functions** (in particular, not the `<ctype.h>` functions); use the fact that `'0'`..`'9'`, `'a'`..`'f'` and `'A'`..`'F'` are consecutive character codes. Assume `<stdbool.h>` is included.\n\n| true | false |\n|---|---|\n| `\"0x1F\"`, `\"-0Xff\"`, `\"+0x0\"`, `\"0xBeEf\"` | `\"0x\"`, `\"1F\"`, `\"0x1G\"`, `\"\"`, `\"-\"`, `\"--0x1\"`, `\" 0x1\"`, `\"0x12 \"` |",
+   "starter": "#include <stdbool.h>",
+   "solution": "#include <stddef.h>\n#include <stdbool.h>\n\nbool is_hex_number(const char *s) {\n    size_t i = 0;\n    if (s[i] == '+' || s[i] == '-') {\n        i++;                               // optional sign\n    }\n    if (s[i] != '0' || (s[i + 1] != 'x' && s[i + 1] != 'X')) {\n        return false;                      // must have the 0x / 0X prefix\n    }\n    i += 2;\n    if (s[i] == '\\0') {\n        return false;                      // no digits after the prefix\n    }\n    while (s[i] != '\\0') {\n        char c = s[i];\n        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||\n              (c >= 'A' && c <= 'F'))) {\n            return false;\n        }\n        i++;\n    }\n    return true;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Correct header returning `bool`; no function calls"
+    },
+    {
+     "marks": 1,
+     "item": "Skips one optional `+` or `-` (only one)"
+    },
+    {
+     "marks": 2,
+     "item": "Requires `'0'` then `'x'` or `'X'`, without reading past the `'\\0'` of a short string"
+    },
+    {
+     "marks": 1,
+     "item": "Rejects the prefix with no digits after it (`\"0x\"`)"
+    },
+    {
+     "marks": 2,
+     "item": "Loops to `'\\0'` and rejects any character outside the three ranges, with correct `&&`/`||` grouping"
+    },
+    {
+     "marks": 1,
+     "item": "Returns `true` only after the whole loop"
+    }
+   ],
+   "pitfalls": [
+    "Range test written as `'a' <= c <= 'f'`: C evaluates `('a' <= c) <= 'f'`, which is always true.",
+    "Returning `true` inside the loop as soon as one character is a hex digit.",
+    "Forgetting that `\"0x\"` and `\"-\"` must be rejected (nothing left after the prefix or sign).",
+    "Accepting `'g'`..`'z'` by testing `isalpha`-like ranges instead of `'a'`..`'f'`."
+   ]
+  },
+  {
+   "id": "c28-r2-w-05",
+   "topic": "c28-r2",
+   "stage": "blank",
+   "marks": 14,
+   "prompt": "Write a complete C program `bylength.c` that is run as\n\n```\n./bylength min word...\n```\n\n- `min` is a non-negative integer and at least one word must follow it. If there are fewer than 2 arguments after the program name, print a usage message `usage: PROG min word...` (where `PROG` is the program name) to **standard error** and exit with status 1.\n- If `min` is not a valid integer (e.g. `x`, `3x`, or empty) or is negative, print `PROG: bad length: ARG` to standard error and exit with status 1.\n- Otherwise the program keeps only the words whose length is **at least `min`**, and prints them **from shortest to longest**, one per line, each followed by a space and its length. If no word is long enough, print `no words`. Exit with status 0. (Words of equal length may be printed in either order.)\n\nYour program must include and use the function\n\n```c\n// swaps the longest of the first n strings of s into s[n - 1]\nvoid longest_to_back(int n, char *s[]);\n```\n\nwhich you must also write: sort by calling it repeatedly on a shrinking part of an array of `char *`. Move strings only by moving pointers (do not copy characters).\n\n```\n$ ./bylength 3 to banana fig it kiwis\nfig 3\nkiwis 5\nbanana 6\n$ ./bylength 9 short words\nno words\n$ ./bylength 3x hi\n./bylength: bad length: 3x\n$ ./bylength 4\nusage: ./bylength min word...\n```",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n// swaps the longest of the first n strings of s into s[n - 1]\nvoid longest_to_back(int n, char *s[]) {\n    int max = 0;\n    for (int i = 1; i < n; i++) {\n        if (strlen(s[i]) > strlen(s[max])) {\n            max = i;\n        }\n    }\n    char *tmp = s[n - 1];\n    s[n - 1] = s[max];\n    s[max] = tmp;\n}\n\nint main(int argc, char *argv[]) {\n    if (argc < 3) {\n        fprintf(stderr, \"usage: %s min word...\\n\", argv[0]);\n        return 1;\n    }\n    char *end;\n    long min = strtol(argv[1], &end, 10);\n    if (end == argv[1] || *end != '\\0' || min < 0) {\n        fprintf(stderr, \"%s: bad length: %s\\n\", argv[0], argv[1]);\n        return 1;\n    }\n\n    char *keep[argc];                  // pointers to the words we keep\n    int n = 0;\n    for (int i = 2; i < argc; i++) {\n        if (strlen(argv[i]) >= (size_t) min) {\n            keep[n] = argv[i];\n            n++;\n        }\n    }\n    if (n == 0) {\n        printf(\"no words\\n\");\n        return 0;\n    }\n\n    for (int k = n; k > 1; k--) {      // sort by length\n        longest_to_back(k, keep);\n    }\n    for (int i = 0; i < n; i++) {\n        printf(\"%s %zu\\n\", keep[i], strlen(keep[i]));\n    }\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Includes `<stdio.h>`, `<stdlib.h>`, `<string.h>`; `int main(int argc, char *argv[])`"
+    },
+    {
+     "marks": 2,
+     "item": "Checks `argc < 3` first; usage message with `argv[0]` to `stderr`; returns 1"
+    },
+    {
+     "marks": 2,
+     "item": "Converts `argv[1]` with `strtol` and rejects no digits / trailing junk / negative, with the message on `stderr` and status 1"
+    },
+    {
+     "marks": 2,
+     "item": "Array of `char *` filled with pointers to the words from `argv[2]` on whose `strlen` is at least `min`, with a separate count"
+    },
+    {
+     "marks": 1,
+     "item": "Prints `no words` when none qualify"
+    },
+    {
+     "marks": 3,
+     "item": "`longest_to_back`: tracks the index of the longest with `strlen`, swaps pointers `s[max]` and `s[n - 1]` with a temporary"
+    },
+    {
+     "marks": 2,
+     "item": "Sorts by calling `longest_to_back(k, keep)` for k = n down to 2"
+    },
+    {
+     "marks": 1,
+     "item": "Prints each word and its length (`%s %zu`) in order and returns 0"
+    }
+   ],
+   "pitfalls": [
+    "Using `atoi` alone: `\"3x\"` and `\"x\"` would be accepted as 3 and 0 instead of rejected.",
+    "Reading `argv[1]` before checking `argc` (crashes with no arguments).",
+    "Starting the word loop at `argv[1]` (the number) or at `argv[0]` (the program name).",
+    "Copying words with `strcpy` into fixed-size buffers, or comparing lengths with `strcmp` (which compares alphabetically)."
    ]
   },
   {
@@ -1045,6 +1858,204 @@
     "Using `strcmp(line, argv[2]) == 0`: that tests the whole line is equal, not that it contains the word.",
     "Writing the error messages with `printf` (stdout) instead of `fprintf(stderr, ...)` or `perror`.",
     "Forgetting `\\\"` inside the format string for the quotes around the word."
+   ]
+  },
+  {
+   "id": "c28-r5-w-01",
+   "topic": "c28-r5",
+   "stage": "faded",
+   "marks": 5,
+   "prompt": "Bits are numbered from 0 at the least significant (rightmost) bit. Fill in each blank `____` with an operator so that the four functions work as their comments say. You may assume `k` is between 0 and 31. For example, with `x = 0x5A` (`0101 1010`): `test_bit(x, 1)` is 1, `set_bit(x, 0)` is `0x5b`, `clear_bit(x, 3)` is `0x52`, and `toggle_bit(x, 7)` is `0xda`.",
+   "starter": "// Returns 1 if bit k of x is 1, and 0 otherwise.\nint test_bit(unsigned int x, unsigned int k) {\n    return (x ____ k) ____ 1u;\n}\n\n// Returns x with bit k set to 1.\nunsigned int set_bit(unsigned int x, unsigned int k) {\n    return x ____ (1u << k);\n}\n\n// Returns x with bit k cleared (set to 0).\nunsigned int clear_bit(unsigned int x, unsigned int k) {\n    return x & ____(1u << k);\n}\n\n// Returns x with bit k flipped.\nunsigned int toggle_bit(unsigned int x, unsigned int k) {\n    return x ____ (1u << k);\n}",
+   "solution": "// Returns 1 if bit k of x is 1, and 0 otherwise.\nint test_bit(unsigned int x, unsigned int k) {\n    return (x >> k) & 1u;\n}\n\n// Returns x with bit k set to 1.\nunsigned int set_bit(unsigned int x, unsigned int k) {\n    return x | (1u << k);\n}\n\n// Returns x with bit k cleared (set to 0).\nunsigned int clear_bit(unsigned int x, unsigned int k) {\n    return x & ~(1u << k);\n}\n\n// Returns x with bit k flipped.\nunsigned int toggle_bit(unsigned int x, unsigned int k) {\n    return x ^ (1u << k);\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`test_bit`: shifts right with `>>` so bit k moves to position 0"
+    },
+    {
+     "marks": 1,
+     "item": "`test_bit`: keeps only that bit with `& 1u` (result is 0 or 1, not 2^k)"
+    },
+    {
+     "marks": 1,
+     "item": "`set_bit`: uses `|` with the mask"
+    },
+    {
+     "marks": 1,
+     "item": "`clear_bit`: uses `~` to make a mask with every bit set except bit k"
+    },
+    {
+     "marks": 1,
+     "item": "`toggle_bit`: uses `^` with the mask"
+    }
+   ],
+   "pitfalls": [
+    "Using `&&`, `||` or `!` (logical) instead of `&`, `|` or `~` (bitwise): `!(1u << k)` is just 0.",
+    "`x & (1u << k)` as a test returns 2^k, not 1; fine as a condition but wrong if the function must return 0 or 1.",
+    "Clearing with `x ^ (1u << k)`: that flips, so it would set a bit that was 0."
+   ]
+  },
+  {
+   "id": "c28-r5-w-02",
+   "topic": "c28-r5",
+   "stage": "blank",
+   "marks": 6,
+   "prompt": "(a) [4 marks] Write the function `int count_ones(unsigned int x)` that returns the number of bits of `x` that are 1. For example `count_ones(0)` is 0, `count_ones(0x5A)` is 4 and `count_ones(255)` is 8. Use the bitwise operators; do not convert `x` to a string.\n\n(b) [2 marks] Write the function `int close_enough(double a, double b, double tol)` that returns 1 if `a` and `b` differ by at most `tol`, and 0 otherwise. For example `close_enough(0.1 + 0.2, 0.3, 1e-9)` is 1 and `close_enough(1.0, 1.1, 0.05)` is 0. Show the `#include` that your answer needs.",
+   "starter": "",
+   "solution": "#include <math.h>\n#include <stdio.h>\n\nint count_ones(unsigned int x) {\n    int count = 0;\n    while (x != 0) {\n        count += x & 1u;\n        x = x >> 1;\n    }\n    return count;\n}\n\nint close_enough(double a, double b, double tol) {\n    return fabs(a - b) <= tol;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "(a) counter starts at 0 and is returned"
+    },
+    {
+     "marks": 1,
+     "item": "(a) loop runs until `x` is 0 (or exactly 32 times / `sizeof(x) * 8` times)"
+    },
+    {
+     "marks": 1,
+     "item": "(a) adds the lowest bit with `x & 1u` (or tests it)"
+    },
+    {
+     "marks": 1,
+     "item": "(a) shifts `x` right by one each iteration (or shifts a mask left)"
+    },
+    {
+     "marks": 1,
+     "item": "(b) uses the absolute difference `fabs(a - b)` (or checks both `a - b <= tol` and `b - a <= tol`)"
+    },
+    {
+     "marks": 1,
+     "item": "(b) returns the comparison result (1 or 0) and includes `<math.h>`"
+    }
+   ],
+   "pitfalls": [
+    "Forgetting to shift `x`, so the loop never ends.",
+    "Using `abs` (for `int`) instead of `fabs` (for `double`): `abs(0.04)` truncates to 0.",
+    "Comparing `a - b <= tol` without the absolute value: then `close_enough(0.0, 5.0, 0.1)` is wrongly 1."
+   ]
+  },
+  {
+   "id": "c28-r5-w-03",
+   "topic": "c28-r5",
+   "stage": "blank",
+   "marks": 6,
+   "prompt": "Write the function\n\n```c\nvoid print_bits(unsigned int x, int n);\n```\n\nthat prints the lowest `n` bits of `x` in binary, most significant bit first, with one space after every group of 4 bits (but not after the last group), followed by a newline. You may assume `n` is a multiple of 4 between 4 and 32. Use masks and shifts; do not use an array. For example:\n\n```c\nprint_bits(10, 8);       // prints 0000 1010\nprint_bits(0xC5, 8);     // prints 1100 0101\nprint_bits(6, 4);        // prints 0110\nprint_bits(0xABCD, 16);  // prints 1010 1011 1100 1101\n```",
+   "starter": "",
+   "solution": "void print_bits(unsigned int x, int n) {\n    for (int i = n - 1; i >= 0; i--) {\n        if ((x >> i) & 1u) {\n            printf(\"1\");\n        } else {\n            printf(\"0\");\n        }\n        if (i % 4 == 0 && i != 0) {\n            printf(\" \");\n        }\n    }\n    printf(\"\\n\");\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "loop over bit positions from `n - 1` down to 0 (most significant first), with a **signed** loop variable or another correct stopping test"
+    },
+    {
+     "marks": 2,
+     "item": "extracts bit i correctly with a mask and shift, e.g. `(x >> i) & 1u` or `x & (1u << i)`"
+    },
+    {
+     "marks": 1,
+     "item": "prints `'1'` or `'0'` for each bit"
+    },
+    {
+     "marks": 1,
+     "item": "space after every 4th bit, but not after the last group (`i % 4 == 0 && i != 0`)"
+    },
+    {
+     "marks": 1,
+     "item": "newline at the end"
+    }
+   ],
+   "pitfalls": [
+    "Looping `for (unsigned int i = n - 1; i >= 0; i--)`: an unsigned `i` is always >= 0, so the loop never ends (it wraps to 4294967295).",
+    "Printing `x & (1u << i)` with `%d` prints 0 or 2^i, not 0 or 1.",
+    "Going from bit 0 upwards prints the bits in reverse order."
+   ]
+  },
+  {
+   "id": "c28-r5-w-04",
+   "topic": "c28-r5",
+   "stage": "blank",
+   "marks": 8,
+   "prompt": "Write the exact output of the following C program. Your output should match the format and the details given in the program.\n\n```c\n#include <stdio.h>\n\nint level = 10;\n\nvoid step(int *p, int q) {\n    static int calls = 0;\n    calls++;\n    *p = *p / 2 + q % 3;\n    q = q * 2;\n    level = level - calls;\n    printf(\"step %d: %d %d %d\\n\", calls, *p, q, level);\n}\n\nint main(void) {\n    int a = 17;\n    int b = 7;\n    int level = 1;\n    step(&a, b);\n    step(&b, a);\n    {\n        int a = -9;\n        step(&a, level);\n        printf(\"block: %d %d\\n\", a, a % 4);\n    }\n    printf(\"main: %d %d %d\\n\", a, b, level);\n    double ratio = (a - b) / 4;\n    printf(\"%.2f %.2f\\n\", ratio, (a - b) / 4.0);\n    return 0;\n}\n```",
+   "starter": "",
+   "solution": "step 1: 9 14 9\nstep 2: 3 18 7\nstep 3: -3 2 4\nblock: -3 -3\nmain: 9 3 1\n1.00 1.50\n\nExplanation, line by line (the global `level` starts at 10; `main` has its own `level` = 1 that hides it; `calls` is static):\n\n1. `step(&a, b)`: calls = 1. `*p` is `main`'s a: 17 / 2 + 7 % 3 = 8 + 1 = 9, so a = 9. The copy q becomes 14 (b is unchanged). Global level = 10 - 1 = 9. → `step 1: 9 14 9`\n2. `step(&b, a)` with a = 9 now: calls = 2. b = 7 / 2 + 9 % 3 = 3 + 0 = 3. q = 18. Global level = 9 - 2 = 7. → `step 2: 3 18 7`\n3. In the block, a new `a` = -9 hides `main`'s a, and `level` here is `main`'s local 1: calls = 3. -9 / 2 truncates toward zero to -4, and 1 % 3 is 1, so the inner a = -3. q = 2. Global level = 7 - 3 = 4. → `step 3: -3 2 4`\n4. `-3 % 4` keeps the sign of the left operand: -3. → `block: -3 -3`\n5. After the block, `main`'s a (9) is visible again; b = 3; `main`'s level was never changed (the function changed the global). → `main: 9 3 1`\n6. `(a - b) / 4` is `6 / 4` in **integer** division = 1, then stored in the `double`: 1.00. `(a - b) / 4.0` is 1.5. → `1.00 1.50`",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "line 1 `step 1: 9 14 9` (a changed through the pointer, q is a copy)"
+    },
+    {
+     "marks": 2,
+     "item": "line 2 `step 2: 3 18 7` (uses the new a = 9; static `calls` is 2; global level 7)"
+    },
+    {
+     "marks": 2,
+     "item": "line 3 `step 3: -3 2 4` (inner a = -9, -9 / 2 = -4, `main`'s level 1 passed as q)"
+    },
+    {
+     "marks": 1,
+     "item": "line 4 `block: -3 -3`"
+    },
+    {
+     "marks": 1,
+     "item": "line 5 `main: 9 3 1` (outer a again; `main`'s level unchanged)"
+    },
+    {
+     "marks": 1,
+     "item": "line 6 `1.00 1.50` (integer division before conversion to double), exact format"
+    }
+   ],
+   "pitfalls": [
+    "Rounding -9 / 2 down to -5: C truncates toward zero, so it is -4.",
+    "Treating `calls` as reset each call: it is static, so the global level drops by 1, then 2, then 3.",
+    "Thinking `level = level - calls` changes `main`'s `level`: inside `step` only the global is visible.",
+    "Writing 1.50 for `ratio`: `(a - b) / 4` is computed in `int` before it becomes a `double`."
+   ]
+  },
+  {
+   "id": "c28-r5-w-05",
+   "topic": "c28-r5",
+   "stage": "blank",
+   "marks": 10,
+   "prompt": "Write a complete C program that reads integers from standard input with `scanf` until end of file (or until the input is not an integer). It then prints how many of the integers were even, how many were odd, and their average with exactly 2 decimal places, in exactly this format:\n\n```\n$ printf '4 -3 7 10 0\\n' | ./evenodd\neven: 3\nodd: 2\naverage: 3.60\n```\n\nNegative numbers must be classified correctly (-3 is odd). If no integers are read, the program prints the message `no numbers` to standard error and ends with a failure exit status; otherwise it ends successfully. Include the `#include` lines.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    int even = 0;\n    int odd = 0;\n    long sum = 0;\n    while (scanf(\"%d\", &n) == 1) {\n        if (n % 2 == 0) {\n            even++;\n        } else {\n            odd++;\n        }\n        sum += n;\n    }\n    int count = even + odd;\n    if (count == 0) {\n        fprintf(stderr, \"no numbers\\n\");\n        return EXIT_FAILURE;\n    }\n    printf(\"even: %d\\n\", even);\n    printf(\"odd: %d\\n\", odd);\n    printf(\"average: %.2f\\n\", (double) sum / count);\n    return EXIT_SUCCESS;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`#include <stdio.h>` and `<stdlib.h>` (if `EXIT_FAILURE` is used), `int main(void)`"
+    },
+    {
+     "marks": 2,
+     "item": "loop `while (scanf(\"%d\", &n) == 1)`: passes the address `&n` and stops at EOF or bad input"
+    },
+    {
+     "marks": 2,
+     "item": "even/odd test that works for negatives: `n % 2 == 0` for even, else odd (not `n % 2 == 1`)"
+    },
+    {
+     "marks": 1,
+     "item": "accumulates the sum and the count"
+    },
+    {
+     "marks": 1,
+     "item": "no input: `fprintf(stderr, ...)` and returns `EXIT_FAILURE` (or 1), before dividing by zero"
+    },
+    {
+     "marks": 2,
+     "item": "average computed in floating point, e.g. `(double) sum / count`, printed with `%.2f`"
+    },
+    {
+     "marks": 1,
+     "item": "output lines exactly as specified and `return 0` / `EXIT_SUCCESS` at the end"
+    }
+   ],
+   "pitfalls": [
+    "`n % 2 == 1` for odd: `-3 % 2` is -1 in C, so negative odd numbers would be missed.",
+    "`sum / count` with two `int`s truncates before printing: 18 / 5 would give 3.00, not 3.60.",
+    "`while (scanf(\"%d\", &n) != 0)`: at EOF `scanf` returns `EOF` (-1), which is not 0, so the loop never ends.",
+    "Forgetting `&` in `scanf(\"%d\", n)`: undefined behaviour (usually a crash)."
    ]
   }
  ]
