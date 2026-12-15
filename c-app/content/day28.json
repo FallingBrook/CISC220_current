@@ -216,6 +216,74 @@
    ]
   },
   {
+   "id": "c28-r4",
+   "title": "Structs, linked lists, the generic stack and function pointers",
+   "notebook": "c/generic_linked_stack.ipynb",
+   "priority": "high",
+   "examNote": "Every recent final has one **struct** question and one **generic stack / function pointer** question, about 10 marks each:\n\n- **April 2023 Q2** (10): define a struct for an assessment item (`char name[128]`, int max grade, double weight) (4), a `typedef` (2), `fill_item` that returns a pointer to a new heap item independent of its arguments (4). **Q3** (10): is pushing `&z` for a local `z` correct? (dangling pointer, 2), declare a pointer to `bool is_between(const void *e)` (2), implement `is_between` on an `int` (2), `count_if(const stack *s, ptr2func pf)` over the linked stack (4).\n- **April 2022 Q4** (10): same struct and typedef, plus `copy_item` returning an independent copy. **Q5** (10): dangling push, pointer to `is_zero`, `is_zero` on a `double`, a function that tests whether the stack holds two or more zeros using a function pointer.\n- **December 2019 Q4** (10): `deleteLast` on an int linked list. **December 2016 Q5** (10): `deleteSecond`, return its value and free the node. **December 2014 Q7** (5): `listTotal`, the sum of a list.\n- **December 2018 Q6** (10): a full program: a car struct (make, model, year), a print function that takes a **pointer**, two initialised cars, printed in an exact format.",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "### 1. Defining a struct, and `typedef`\n\nA **struct** groups several variables (its **members**) under one name. Defining it creates a new type; the definition ends with `};`.\n\n```c\nstruct book {\n    char title[64];   // array member: up to 63 chars + '\\0', stored INSIDE the struct\n    char *note;       // pointer member: only an ADDRESS is stored in the struct\n    int year;\n    double price;\n};\n\ntypedef struct book book;   // now \"book\" is another name for \"struct book\"\n```\n\nThe two kinds of string member behave very differently:\n\n| | `char title[64]` | `char *note` |\n|---|---|---|\n| what the struct holds | 64 chars | one address |\n| giving it a string | `strcpy(b.title, \"Dune\");` | `b.note = malloc(strlen(s) + 1);` then `strcpy(b.note, s);` |\n| `b2 = b;` copies | the characters (independent copy) | only the address (both share one string) |\n| extra `free` needed? | no | yes: `free(b.note);` before the struct goes away |\n\nExam wording \"a name that is a string **less than 128 characters**\" means `char name[128];` (127 chars plus the `'\\0'`). Use an array member unless the question says otherwise: it is simpler and needs no extra `free`.\n\n`typedef` forms (all fine on the exam): `typedef struct book book;` after the struct, or in one go `typedef struct book { ... } book;`. A typedef name may equal the tag name."
+    },
+    {
+     "type": "md",
+     "text": "### 2. Initialising, `.` vs `->`, printing through a pointer\n\n- **Positional** initializer: values in member order, `book a = {\"Dune\", 1965, 12.5};`\n- **Designated** initializer: any order, by name, `book c = {.year = 1951, .title = \"Foundation\"};`. Members you do not name are set to 0.\n- **After** the declaration an array member is filled with `strcpy(d.title, \"Emma\");` (needs `<string.h>`). **Never** `d.title = \"Emma\";`: an array cannot be assigned (gcc: *assignment to expression with array type*). Assigning a whole struct, `b2 = b1;`, **is** allowed.\n\n| you have | write | meaning |\n|---|---|---|\n| a struct `b` | `b.year` | member of the struct |\n| a pointer `p` to a struct | `p->year` | same as `(*p).year` |\n\n`*p.year` is wrong: `.` binds tighter than `*`, so it means `*(p.year)`.\n\nTo print a struct, pass a **pointer to const**: no copy of the whole struct is made, and `const` promises the function only reads it. Call it with `&b` (or with a pointer you already have).\n\n```c\n#include <stdio.h>\n#include <string.h>\n\nstruct book {\n    char title[64];     // the characters live INSIDE the struct\n    int year;\n    double price;\n};\n\ntypedef struct book book;\n\n// a pointer parameter: no copy of the struct, and const = read only\nvoid print_book(const book *b) {\n    printf(\"%s (%d) $%.2f\\n\", b->title, b->year, b->price);\n}\n\nint main(void) {\n    book a = {\"Dune\", 1965, 12.5};                            // positional\n    book c = {.year = 1951, .title = \"Foundation\", .price = 9.99}; // designated\n    book d;\n    strcpy(d.title, \"Emma\");          // NOT d.title = \"Emma\";\n    d.year = 1815;\n    d.price = 4.25;\n\n    book *p = &d;\n    p->price += 1.0;                  // same as (*p).price += 1.0;\n\n    print_book(&a);\n    print_book(&c);\n    print_book(p);\n    return 0;\n}\n```\n\nOutput:\n\n```\nDune (1965) $12.50\nFoundation (1951) $9.99\nEmma (1815) $5.25\n```"
+    },
+    {
+     "type": "check",
+     "q": "With `struct student { char name[32]; int id; };` and `struct student s;`, which of these compile, and which one stores the name correctly? `s.name = \"Ada\";`, `strcpy(s.name, \"Ada\");`, `struct student t = {\"Ada\", 17};`, `struct student *p = &s; strcpy(p->name, \"Ada\");`",
+     "a": "All compile except `s.name = \"Ada\";` (an array cannot be assigned). `strcpy(s.name, \"Ada\");` and `strcpy(p->name, \"Ada\");` copy the characters into the array (`p->name` is `s.name` through the pointer). `struct student t = {\"Ada\", 17};` is an **initializer**, where a string literal may fill a char array: that is allowed only in the declaration itself."
+    },
+    {
+     "type": "md",
+     "text": "### 3. Structs on the heap: a function that creates one\n\nA struct that must **outlive the function that makes it** goes on the heap. The pattern is always the same four steps: malloc, NULL check, fill, return. The caller frees it.\n\n```c\n// returns a pointer to a NEW heap book, or NULL if malloc fails\nbook *book_new(const char *title, int year, double price) {\n    book *b = malloc(sizeof(book));     // sizeof the STRUCT, not the pointer\n    if (b == NULL) {\n        return NULL;\n    }\n    strcpy(b->title, title);            // copy the characters\n    b->year = year;\n    b->price = price;\n    return b;\n}\n\nint main(void) {\n    char t[] = \"Dune\";\n    book *b = book_new(t, 1965, 12.5);\n    if (b == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return EXIT_FAILURE;\n    }\n    t[0] = 'J';                         // does not change b->title\n    printf(\"%s %d\\n\", b->title, b->year);\n    free(b);                            // one malloc, one free\n    return 0;\n}\n```\n\nOutput: `Dune 1965`. Because `strcpy` copied the characters into the struct's own array, changing `t` afterwards does not change `b->title`: the struct is **independent** of the argument (this is what \"the newly created item should be independent\" means on the exam).\n\n- `malloc(sizeof(book))` (or `malloc(sizeof *b)`) is the size of the whole struct.\n- Members of a heap struct are reached with `->`.\n- If the struct had a `char *` member that you malloc'd, free it **first**: `free(b->note); free(b);`"
+    },
+    {
+     "type": "pitfall",
+     "text": "Classic heap-struct mistakes:\n\n- `book *b = malloc(sizeof(book *));` or `malloc(sizeof(b))` allocates the size of a **pointer** (8 bytes), not of the struct.\n- Returning the address of a local: `book b; ... return &b;` gives the caller a dangling pointer (b dies when the function returns).\n- `b->title = title;` does not compile for an array member; for a `char *` member it compiles but **shares** the caller's string, so the copy is not independent.\n- `strcpy(b->note, s)` when `note` is a `char *` that points nowhere yet: undefined behaviour. Malloc `strlen(s) + 1` first."
+    },
+    {
+     "type": "md",
+     "text": "### 4. Linked lists: nodes and walking a list\n\nA **node** is a struct holding a value and a pointer to the next node. The last node's `next` is `NULL`; an empty list is `head == NULL`.\n\n```c\ntypedef struct node node;   // typedef first, so \"node\" can be used inside\nstruct node {\n    int value;\n    node *next;\n};\n```\n\nThe walking loop is the heart of every list question. Learn it by heart:\n\n```c\nfor (node *p = head; p != NULL; p = p->next) { ... use p->value ... }\n```\n\n| task | inside the loop | after the loop |\n|---|---|---|\n| count all | `count++;` | `return count;` |\n| count matching | `if (p->value > limit) count++;` | `return count;` |\n| sum | `total += p->value;` | `return total;` |\n| find | `if (p->value == x) return p;` | `return NULL;` |\n| print | `printf(\"%d \", p->value);` | `printf(\"\\n\");` |\n\nA function that only reads the list takes `const node *head` (and then the loop variable is `const node *p`). All of these work for an empty list with no special case.\n\n**Insert at the front** (the new node becomes the head) and **free the whole list**:\n\n```c\n// insert at the front: the new node becomes the head\nnode *push_front(node *head, int value) {\n    node *n = malloc(sizeof(node));\n    if (n == NULL) {\n        return NULL;\n    }\n    n->value = value;\n    n->next = head;          // link to the old head FIRST\n    return n;                // caller: head = push_front(head, v);\n}\n\nint sum(const node *head) {\n    int total = 0;\n    for (const node *p = head; p != NULL; p = p->next) {\n        total += p->value;\n    }\n    return total;\n}\n\nvoid free_list(node *head) {\n    node *p = head;\n    while (p != NULL) {\n        node *next = p->next;    // save next BEFORE free\n        free(p);\n        p = next;\n    }\n}\n```\n\nWith `head = NULL` and front-inserting 10, 20, 30, 40, the list prints `40 30 20 10` (front insertion reverses the order) and `sum` returns 100. In `free_list` the `next` pointer **must be saved before** `free(p)`: after `free`, `p->next` may not be read."
+    },
+    {
+     "type": "md",
+     "text": "### 5. Appending with a tail pointer, removing a node\n\nTo keep values **in order**, append at the end. A `tail` pointer to the last node avoids walking the whole list each time:\n\n```c\nnode *n = malloc(sizeof(node));\n// (NULL check)\nn->value = v;\nn->next = NULL;          // the new node is the last node\nif (head == NULL) {\n    head = n;            // first node: it is head AND tail\n} else {\n    tail->next = n;      // link after the old tail\n}\ntail = n;\n```\n\nTo **remove** a node you need the node *before* it (`prev`), because `prev->next` must skip over it. Removing the head is the special case: there is no `prev`, the head itself changes, so the function returns the new head.\n\n```c\n// remove the first node holding target; returns the (possibly new) head\nnode *remove_first(node *head, int target) {\n    node *prev = NULL;\n    node *p = head;\n    while (p != NULL && p->value != target) {\n        prev = p;\n        p = p->next;\n    }\n    if (p == NULL) {             // not found\n        return head;\n    }\n    if (prev == NULL) {          // removing the head\n        head = p->next;\n    } else {\n        prev->next = p->next;    // unlink\n    }\n    free(p);\n    return head;\n}\n```\n\nAppending 1 to 5 then removing 1 (the head), 4 (a middle node) and 9 (absent) leaves `2 3 5`. Valgrind: no errors, no leaks."
+    },
+    {
+     "type": "pitfall",
+     "text": "List mistakes that cost marks:\n\n- `while (p->next != NULL)` as the visiting loop skips the last node (and crashes on an empty list). To visit every node the test is `p != NULL`.\n- `head = head->next;` without keeping the old head leaks it. Save it, move head, then `free` the saved one.\n- `free(p); p = p->next;` reads freed memory (undefined behaviour). Save `next` first.\n- Forgetting `n->next = NULL;` on an appended node: the list has no end.\n- A function that may change the head (`insert_front`, `remove`) must **return** the new head (or take `node **`); the caller writes `head = remove_first(head, 4);`."
+    },
+    {
+     "type": "check",
+     "q": "What is wrong with this function, and how do you fix it?\n\n```c\nvoid free_list(node *head) {\n    for (node *p = head; p != NULL; p = p->next) {\n        free(p);\n    }\n}\n```",
+     "a": "After `free(p)` the loop update `p = p->next` reads a member of freed memory: undefined behaviour (valgrind reports *Invalid read*, gcc 13+ warns *pointer 'p' used after 'free'*). Save the next pointer first:\n\n```c\nvoid free_list(node *head) {\n    while (head != NULL) {\n        node *next = head->next;\n        free(head);\n        head = next;\n    }\n}\n```"
+    },
+    {
+     "type": "md",
+     "text": "### 6. The course's linked stack, and the generic version\n\nThe stack is a list where every push and pop happens at the **top** (the head). The course keeps the top pointer and a size in a struct. The **generic** version stores `void *elem`: the **address** of an element of any type.\n\n```c\ntypedef struct node node;\nstruct node {\n    void *elem;              // the ADDRESS of the element\n    node *next;\n};\ntypedef struct stack stack;\nstruct stack {\n    node *top;\n    size_t size;\n};\n\nstack *stack_new(void) {\n    stack *s = malloc(sizeof(stack));\n    if (s == NULL) {\n        return NULL;\n    }\n    s->top = NULL;\n    s->size = 0;\n    return s;\n}\n\nbool stack_is_empty(const stack *s) {\n    return s->size == 0;\n}\n\n// returns s, or NULL if the node cannot be allocated\nstack *stack_push(stack *s, void *elem) {\n    node *n = malloc(sizeof(node));\n    if (n == NULL) {\n        return NULL;\n    }\n    n->elem = elem;          // stores the pointer, NOT a copy\n    n->next = s->top;\n    s->top = n;\n    s->size++;\n    return s;\n}\n\n// top element without removing it (stack must not be empty)\nvoid *stack_peek(const stack *s) {\n    return s->top->elem;\n}\n\n// removes the top node and returns its element (stack must not be empty)\nvoid *stack_pop(stack *s) {\n    node *old = s->top;\n    void *elem = old->elem;\n    s->top = old->next;\n    s->size--;\n    free(old);               // frees the NODE, not the element\n    return elem;\n}\n\n// frees every node, and every element if free_elem is not NULL\nvoid stack_free(stack *s, void (*free_elem)(void *)) {\n    node *n = s->top;\n    while (n != NULL) {\n        node *next = n->next;\n        if (free_elem != NULL) {\n            free_elem(n->elem);\n        }\n        free(n);\n        n = next;\n    }\n    free(s);\n}\n```\n\nIn `main`, three heap ints 1, 4, 9 are pushed; then:\n\n```c\nprintf(\"peek %d, size %zu\\n\", *(const int *) stack_peek(s), s->size);   // peek 9, size 3\nint *top = stack_pop(s);       // void * converts to int * without a cast\nprintf(\"popped %d, size %zu\\n\", *top, s->size);                         // popped 9, size 2\nfree(top);                     // pop handed the element back: the caller frees it\nstack_free(s, free_int);       // free_int(void *e) { free(e); }\n```\n\nKey facts:\n\n- **The stack stores the pointer, not a copy.** So each element must live at least as long as the stack: allocate it with `malloc`.\n- A `void *` cannot be dereferenced. Convert first: `const int *p = e; *p` or in one expression `*(const int *) e`. For a string element: `const char *str = e;`\n- `pop` frees the **node**, not the element; `stack_free` frees elements only if you pass it a function that does."
+    },
+    {
+     "type": "check",
+     "q": "```c\nvoid push_ten(stack *s) {\n    int ten = 10;\n    stack_push(s, &ten);\n}\n```\n\nAfter `push_ten(s);`, does the top of the stack point at a 10? Explain, and fix the function.",
+     "a": "No (not reliably). The stack stores only the address `&ten`. `ten` is a local variable: its lifetime ends when `push_ten` returns, so the top node holds a **dangling pointer**. Reading through it is undefined behaviour, and that memory is reused by later calls. Fix: put the element on the heap.\n\n```c\nvoid push_ten(stack *s) {\n    int *ten = malloc(sizeof(int));\n    if (ten == NULL) {\n        return;\n    }\n    *ten = 10;\n    stack_push(s, ten);\n}\n```"
+    },
+    {
+     "type": "md",
+     "text": "### 7. Function pointers and predicate traversals\n\nA **pointer to a function** stores the address of a function. To declare one, copy the function's declaration and replace its name with `(*name)`:\n\n| step | code |\n|---|---|\n| the function | `bool is_even(const void *e);` |\n| a pointer variable | `bool (*pf)(const void *) = is_even;` (`= &is_even;` is the same) |\n| a typedef for the type | `typedef bool (*pred_f)(const void *);` then `pred_f pf = is_even;` |\n| call through it | `pf(&x)` or `(*pf)(&x)` |\n| pass a function | `count_if(nums, 3, is_even)`: the **name**, no `()` |\n\nA function that returns true/false about one element is a **predicate**. The traversals `count_if`, `any`, `remove_if` take one and call it on each element:\n\n```c\n#include <stdbool.h>\n#include <stdio.h>\n#include <string.h>\n\ntypedef bool (*pred_f)(const void *);   // pointer to: bool f(const void *)\n\nbool is_even(const void *e) {\n    const int *p = e;                    // e really points at an int\n    return *p % 2 == 0;\n}\n\nbool is_short(const void *e) {\n    const char *str = e;                 // e points at the first char\n    return strlen(str) < 4;\n}\n\n// how many of the n pointers in elems satisfy pf\nint count_if(const void *elems[], int n, pred_f pf) {\n    int count = 0;\n    for (int i = 0; i < n; i++) {\n        if (pf(elems[i])) {             // call through the pointer\n            count++;\n        }\n    }\n    return count;\n}\n\nint main(void) {\n    int a = 4, b = 7, c = 10;\n    const void *nums[] = {&a, &b, &c};\n    const void *words[] = {\"cat\", \"zebra\", \"ox\", \"llama\"};\n\n    bool (*pf)(const void *) = is_even;  // without the typedef\n    printf(\"%d\\n\", pf(&b));              // bool prints as 0 or 1\n    printf(\"%d\\n\", count_if(nums, 3, is_even));    // pass the NAME\n    printf(\"%d\\n\", count_if(words, 4, is_short));\n    return 0;\n}\n```\n\nOutput:\n\n```\n0\n2\n2\n```\n\n(`is_even(&b)` is false for 7; two of 4, 7, 10 are even; \"cat\" and \"ox\" are shorter than 4.)\n\nThe same loop over the generic stack: `for (node *n = s->top; n != NULL; n = n->next) { if (pf(n->elem)) count++; }`. An **any** version returns `true` at the first match and `false` after the loop."
+    },
+    {
+     "type": "pitfall",
+     "text": "Function-pointer syntax traps:\n\n- `bool *pf(const void *);` (no parentheses around `*pf`) declares a **function** `pf` that returns `bool *`, not a pointer variable. Write `bool (*pf)(const void *)`.\n- `count_if(s, is_even(e))` calls `is_even` and passes its bool result. Pass the name: `count_if(s, is_even)`.\n- The predicate's parameter must be `const void *` exactly, or the function does not match the pointer type. Convert inside: `const int *p = e;` then use `*p`.\n- `*e > 0` with `e` a `const void *` does not compile: a `void *` cannot be dereferenced."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- String member: `char name[128]` for \"less than 128 characters\". Fill with `strcpy` or an initializer, **never** `=`.\n- `typedef struct item item;` Designated initializer: `{.max = 60, .name = \"Exam\"}`.\n- `b.member` for a struct, `p->member` for a pointer (`(*p).member`). Print functions take `const struct car *c` and are called with `&c1`.\n- Heap struct: `malloc(sizeof(struct item))`, `if (x == NULL) return NULL;`, fill with `->` and `strcpy`, return the pointer, caller frees.\n- Walk: `for (node *p = head; p != NULL; p = p->next)`. Count, sum, find, print are one `if` inside this loop.\n- Front insert: `n->next = head; head = n;`. Append: `n->next = NULL;` then `head = n` or `tail->next = n`, then `tail = n`.\n- Remove: `prev->next = dead->next; free(dead);` and the head is the special case. Free a list: save `next`, `free`, advance.\n- Stack: `struct stack { node *top; size_t size; };` push links the new node to the old top; pop saves the element, moves `top`, frees the node.\n- Generic stack stores **pointers**: push heap objects, never `&local`. Convert `void *` before dereferencing: `*(const int *) e`.\n- `bool (*pf)(const void *) = f;` `typedef bool (*pred_f)(const void *);` call `pf(x)`, pass `f` by name."
+    }
+   ]
+  },
+  {
    "id": "c28-r5",
    "title": "Review day 5: types, integers, bits, floats and code tracing",
    "notebook": "c/integers.ipynb",
@@ -714,6 +782,150 @@
    "back": "Negative if `a` comes first, 0 if equal, positive if `a` comes after. Out of order: `strcmp(prev, cur) > 0`."
   },
   {
+   "id": "c28-r4-fc-01",
+   "topic": "c28-r4",
+   "front": "How do you declare a struct member for a name that is a string of fewer than 128 characters?",
+   "back": "`char name[128];` (127 characters plus the `'\\0'`)."
+  },
+  {
+   "id": "c28-r4-fc-02",
+   "topic": "c28-r4",
+   "front": "Write a typedef so that `item` means `struct item`.",
+   "back": "`typedef struct item item;` (or `typedef struct item { ... } item;`)."
+  },
+  {
+   "id": "c28-r4-fc-03",
+   "topic": "c28-r4",
+   "front": "How do you store `\"Dune\"` in the member `char title[64]` of `b` after `b` is declared?",
+   "back": "`strcpy(b.title, \"Dune\");` (`<string.h>`). `b.title = \"Dune\";` does not compile: arrays cannot be assigned."
+  },
+  {
+   "id": "c28-r4-fc-04",
+   "topic": "c28-r4",
+   "front": "Write a designated initializer for `struct book` setting only `year` to 1965 and `title` to \"Dune\".",
+   "back": "`struct book b = {.year = 1965, .title = \"Dune\"};` Members not named are set to 0."
+  },
+  {
+   "id": "c28-r4-fc-05",
+   "topic": "c28-r4",
+   "front": "`p` is a `struct book *`. Two correct ways to read its year? Why is `*p.year` wrong?",
+   "back": "`p->year` or `(*p).year`. `.` binds tighter than `*`, so `*p.year` means `*(p.year)`."
+  },
+  {
+   "id": "c28-r4-fc-06",
+   "topic": "c28-r4",
+   "front": "Header of a function that prints a `struct car` through a pointer without changing it, and how to call it for `c1`.",
+   "back": "`void print_car(const struct car *c)`, called `print_car(&c1);`"
+  },
+  {
+   "id": "c28-r4-fc-07",
+   "topic": "c28-r4",
+   "front": "After `b2 = b1;`, are the strings independent if the member is `char name[64]`? If it is `char *name`?",
+   "back": "Array member: yes, the characters are copied. Pointer member: no, only the address is copied, both share one string."
+  },
+  {
+   "id": "c28-r4-fc-08",
+   "topic": "c28-r4",
+   "front": "Allocate one `book` on the heap inside a function that returns `book *`, with the check.",
+   "back": "`book *b = malloc(sizeof(book));` `if (b == NULL) { return NULL; }`"
+  },
+  {
+   "id": "c28-r4-fc-09",
+   "topic": "c28-r4",
+   "front": "Why must a \"create\" function not return `&local` for a local struct?",
+   "back": "The local dies when the function returns, so the caller gets a dangling pointer. Use `malloc`."
+  },
+  {
+   "id": "c28-r4-fc-10",
+   "topic": "c28-r4",
+   "front": "A heap struct `b` has a malloc'd `char *note` member. In what order do you free?",
+   "back": "`free(b->note);` then `free(b);` (after `free(b)` you may not read `b->note`)."
+  },
+  {
+   "id": "c28-r4-fc-11",
+   "topic": "c28-r4",
+   "front": "Define an int list node with a typedef so `node` can be used inside the struct.",
+   "back": "`typedef struct node node;` `struct node { int value; node *next; };`"
+  },
+  {
+   "id": "c28-r4-fc-12",
+   "topic": "c28-r4",
+   "front": "The standard loop that visits every node, and how an empty list looks.",
+   "back": "`for (node *p = head; p != NULL; p = p->next)`. Empty list: `head == NULL`; the last node has `next == NULL`."
+  },
+  {
+   "id": "c28-r4-fc-13",
+   "topic": "c28-r4",
+   "front": "Insert node `n` (already malloc'd) holding `v` at the front of `head`.",
+   "back": "`n->value = v; n->next = head; head = n;` (link to the old head before moving head)."
+  },
+  {
+   "id": "c28-r4-fc-14",
+   "topic": "c28-r4",
+   "front": "Append `n` with a tail pointer: the statements after filling `n->value`.",
+   "back": "`n->next = NULL; if (head == NULL) head = n; else tail->next = n; tail = n;`"
+  },
+  {
+   "id": "c28-r4-fc-15",
+   "topic": "c28-r4",
+   "front": "Loop body that frees a whole list (`p` starts at head).",
+   "back": "`node *next = p->next; free(p); p = next;` (save next BEFORE free)."
+  },
+  {
+   "id": "c28-r4-fc-16",
+   "topic": "c28-r4",
+   "front": "Remove the node after `prev`.",
+   "back": "`node *dead = prev->next; prev->next = dead->next; free(dead);` (removing the head is the special case: no prev)."
+  },
+  {
+   "id": "c28-r4-fc-17",
+   "topic": "c28-r4",
+   "front": "The course's linked stack struct.",
+   "back": "`struct stack { node *top; size_t size; };` (empty: `top == NULL`, `size == 0`)."
+  },
+  {
+   "id": "c28-r4-fc-18",
+   "topic": "c28-r4",
+   "front": "Linked stack push, after `node *n = malloc(sizeof(node));` and the NULL check.",
+   "back": "`n->elem = elem; n->next = s->top; s->top = n; s->size++;`"
+  },
+  {
+   "id": "c28-r4-fc-19",
+   "topic": "c28-r4",
+   "front": "Linked stack pop, the order of the steps.",
+   "back": "save `old = s->top` and its element, `s->top = old->next;`, `s->size--;`, `free(old);`, return the element."
+  },
+  {
+   "id": "c28-r4-fc-20",
+   "topic": "c28-r4",
+   "front": "What does a generic stack node store, and what is its member's type?",
+   "back": "`void *elem;`: the ADDRESS of the element, not a copy of it."
+  },
+  {
+   "id": "c28-r4-fc-21",
+   "topic": "c28-r4",
+   "front": "Why is `int x = 5; stack_push(s, &x);` inside a helper function wrong? Fix?",
+   "back": "`x` dies when the helper returns: dangling pointer. `int *p = malloc(sizeof(int)); *p = 5; stack_push(s, p);`"
+  },
+  {
+   "id": "c28-r4-fc-22",
+   "topic": "c28-r4",
+   "front": "`e` is a `const void *` that points at an int. Get the int (two ways). And for a string?",
+   "back": "`const int *p = e;` then `*p`, or `*(const int *) e`. String: `const char *str = e;`"
+  },
+  {
+   "id": "c28-r4-fc-23",
+   "topic": "c28-r4",
+   "front": "Declare `pf` pointing at `bool is_odd(const void *e)`, and a typedef `pred_f` for that pointer type.",
+   "back": "`bool (*pf)(const void *) = is_odd;` `typedef bool (*pred_f)(const void *);`"
+  },
+  {
+   "id": "c28-r4-fc-24",
+   "topic": "c28-r4",
+   "front": "How do you call through `pf`, and how do you pass `is_odd` to `count_if`?",
+   "back": "`pf(n->elem)` or `(*pf)(n->elem)`. Pass the name: `count_if(s, is_odd)` (no parentheses after `is_odd`)."
+  },
+  {
    "id": "c28-r5-fc-01",
    "topic": "c28-r5",
    "front": "On the course's 64-bit Linux, what does `sizeof` give for `char`, `short`, `int`, `long`, `size_t`, `double`?",
@@ -1149,6 +1361,104 @@
    "q": "Give the two reasons, in one sentence each, why a program should always `fclose` a file it opened (April 2023 Q1(o)).",
    "answer": "1. `fclose` flushes output that is still in the stream's buffer to the file; without it written data can be lost. 2. It releases the operating-system resources of the open file; a process can only have a limited number of open files, so not closing is a resource leak.",
    "explain": "Output functions like `fprintf` write into a memory buffer first and the buffer is sent to the file in chunks. Reading files also uses resources, so close input files too."
+  },
+  {
+   "id": "c28-r4-q-01",
+   "topic": "c28-r4",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nstruct pet {\n    char name[16];\n    int age;\n};\n\nint main(void) {\n    struct pet a = {\"Rex\", 3};\n    struct pet b = a;\n    b.name[0] = 'T';\n    b.age++;\n    printf(\"%s %d\\n\", a.name, a.age);\n    printf(\"%s %d\\n\", b.name, b.age);\n    return 0;\n}",
+   "answer": "Rex 3\nTex 4",
+   "explain": "`b = a` copies every member, including all 16 chars of the array `name`. `b` is an independent copy: changing `b.name[0]` and `b.age` leaves `a` unchanged."
+  },
+  {
+   "id": "c28-r4-q-02",
+   "topic": "c28-r4",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n\nstruct counter {\n    int hits;\n};\n\nvoid bump_copy(struct counter c) {\n    c.hits += 10;\n}\n\nvoid bump_ptr(struct counter *c) {\n    c->hits += 10;\n}\n\nint main(void) {\n    struct counter k = {1};\n    bump_copy(k);\n    printf(\"%d\\n\", k.hits);\n    bump_ptr(&k);\n    printf(\"%d\\n\", k.hits);\n    bump_ptr(&k);\n    bump_copy(k);\n    printf(\"%d\\n\", k.hits);\n    return 0;\n}",
+   "answer": "1\n11\n21",
+   "explain": "A struct is passed **by value**: `bump_copy` changes its own copy, so `k.hits` stays 1. `bump_ptr` receives `&k` and changes the caller's struct through `->`: 11, then 21; the final `bump_copy` again has no effect."
+  },
+  {
+   "id": "c28-r4-q-03",
+   "topic": "c28-r4",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct node node;\nstruct node {\n    int value;\n    node *next;\n};\n\nint main(void) {\n    node *head = NULL;\n    for (int i = 1; i <= 4; i++) {\n        node *n = malloc(sizeof(node));\n        if (n == NULL) {\n            return 1;\n        }\n        n->value = i;\n        n->next = head;\n        head = n;\n    }\n    int count = 0;\n    for (node *p = head; p != NULL; p = p->next) {\n        if (p->value % 2 == 1) {\n            printf(\"%d \", p->value);\n            count++;\n        }\n    }\n    printf(\"| %d\\n\", count);\n    while (head != NULL) {\n        node *next = head->next;\n        free(head);\n        head = next;\n    }\n    return 0;\n}",
+   "answer": "3 1 | 2",
+   "explain": "Inserting 1, 2, 3, 4 at the front builds the list 4 -> 3 -> 2 -> 1. The walk prints only the odd values, in list order (3 then 1), and counts 2 of them."
+  },
+  {
+   "id": "c28-r4-q-04",
+   "topic": "c28-r4",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct node node;\nstruct node {\n    int elem;\n    node *next;\n};\ntypedef struct stack stack;\nstruct stack {\n    node *top;\n    size_t size;\n};\n\nvoid push(stack *s, int x) {\n    node *n = malloc(sizeof(node));\n    if (n == NULL) {\n        exit(EXIT_FAILURE);\n    }\n    n->elem = x;\n    n->next = s->top;\n    s->top = n;\n    s->size++;\n}\n\nint pop(stack *s) {\n    node *old = s->top;\n    int x = old->elem;\n    s->top = old->next;\n    s->size--;\n    free(old);\n    return x;\n}\n\nint main(void) {\n    stack s = {NULL, 0};\n    push(&s, 5);\n    push(&s, 8);\n    push(&s, 2);\n    int a = pop(&s);\n    push(&s, a * 3);\n    printf(\"%d %zu\\n\", s.top->elem, s.size);\n    while (s.size > 0) {\n        printf(\"[%d]\", pop(&s));\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+   "answer": "6 3\n[6][8][5]",
+   "explain": "Push 5, 8, 2 (top is 2). Pop gives `a = 2`; push 6. Top is 6 and there are 3 elements (6, 8, 5). Popping until empty prints them top to bottom."
+  },
+  {
+   "id": "c28-r4-q-05",
+   "topic": "c28-r4",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdbool.h>\n#include <stdio.h>\n\ntypedef bool (*pred_f)(int);\n\nbool is_pos(int x) {\n    return x > 0;\n}\n\nbool is_big(int x) {\n    return x >= 10;\n}\n\nint first_index(const int a[], int n, pred_f pf) {\n    for (int i = 0; i < n; i++) {\n        if (pf(a[i])) {\n            return i;\n        }\n    }\n    return -1;\n}\n\nint main(void) {\n    int a[] = {-3, 0, 4, 12, 7};\n    pred_f tests[] = {is_pos, is_big};\n    for (int t = 0; t < 2; t++) {\n        printf(\"%d \", first_index(a, 5, tests[t]));\n    }\n    pred_f p = is_big;\n    printf(\"%d\\n\", first_index(a, 3, p));\n    return 0;\n}",
+   "answer": "2 3 -1",
+   "explain": "`tests` is an array of function pointers. The first positive value (4) is at index 2; the first value >= 10 (12) is at index 3. With only the first 3 elements (-3, 0, 4) nothing is >= 10, so -1."
+  },
+  {
+   "id": "c28-r4-q-06",
+   "topic": "c28-r4",
+   "type": "output",
+   "q": "What does this program print?",
+   "code": "#include <stdbool.h>\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct node node;\nstruct node {\n    int value;\n    node *next;\n};\n\nbool is_neg(int x) {\n    return x < 0;\n}\n\n// removes every node whose value satisfies pf; returns the new head\nnode *remove_if(node *head, bool (*pf)(int)) {\n    while (head != NULL && pf(head->value)) {\n        node *next = head->next;\n        free(head);\n        head = next;\n    }\n    if (head == NULL) {\n        return NULL;\n    }\n    node *prev = head;\n    while (prev->next != NULL) {\n        if (pf(prev->next->value)) {\n            node *dead = prev->next;\n            prev->next = dead->next;\n            free(dead);\n        } else {\n            prev = prev->next;\n        }\n    }\n    return head;\n}\n\nint main(void) {\n    int data[] = {-1, -2, 5, -6, -7, 8, -9};\n    node *head = NULL;\n    for (int i = 6; i >= 0; i--) {\n        node *n = malloc(sizeof(node));\n        if (n == NULL) {\n            return 1;\n        }\n        n->value = data[i];\n        n->next = head;\n        head = n;\n    }\n    head = remove_if(head, is_neg);\n    for (node *p = head; p != NULL; p = p->next) {\n        printf(\"[%d]\", p->value);\n    }\n    printf(\"\\n\");\n    while (head != NULL) {\n        node *next = head->next;\n        free(head);\n        head = next;\n    }\n    return 0;\n}",
+   "answer": "[5][8]",
+   "explain": "The list is -1, -2, 5, -6, -7, 8, -9. The first loop removes the negative nodes at the head (-1, -2). Then `prev` walks the rest: when `prev->next` is negative it is unlinked and freed and `prev` does **not** move (so two negatives in a row, -6 and -7, are both removed). Only 5 and 8 remain."
+  },
+  {
+   "id": "c28-r4-q-07",
+   "topic": "c28-r4",
+   "type": "mcq",
+   "q": "Given `struct student { char name[32]; int id; };` and `struct student s;`, which statement stores the name \"Ada\" in `s`?",
+   "options": [
+    "`s.name = \"Ada\";`",
+    "`strcpy(s.name, \"Ada\");`",
+    "`strcpy(s->name, \"Ada\");`",
+    "`*s.name = \"Ada\";`"
+   ],
+   "answer": 1,
+   "explain": "`name` is an array inside the struct; its characters are filled with `strcpy`. An array cannot be assigned (option A does not compile), `s` is a struct, not a pointer, so `->` is wrong (C), and `*s.name` is one `char`, which cannot hold a string (D)."
+  },
+  {
+   "id": "c28-r4-q-08",
+   "topic": "c28-r4",
+   "type": "mcq",
+   "q": "Which line declares `p` as a **pointer to a function** that takes a `const void *` and returns `bool`?",
+   "options": [
+    "`bool *p(const void *);`",
+    "`bool (*p)(const void *);`",
+    "`bool (*p(const void *));`",
+    "`bool p(const void *) *;`"
+   ],
+   "answer": 1,
+   "explain": "Take the function declaration and replace the name with `(*p)`. Options A and C both declare a **function** `p` returning `bool *`; D is not valid C."
+  },
+  {
+   "id": "c28-r4-q-09",
+   "topic": "c28-r4",
+   "type": "short",
+   "q": "A helper function does `double d = 2.5; stack_push(s, &d);` with the course's generic stack and then returns. What is wrong, and how do you fix it?",
+   "answer": "The generic stack stores the pointer `&d`, not a copy of 2.5. `d` is local, so its lifetime ends when the helper returns and the top node holds a dangling pointer (reading it is undefined behaviour). Fix: `double *d = malloc(sizeof(double)); if (d == NULL) { ... } *d = 2.5; stack_push(s, d);` and free the element later.",
+   "explain": "Every element pushed onto a `void *` stack must live at least as long as the stack, which in practice means heap allocation."
+  },
+  {
+   "id": "c28-r4-q-10",
+   "topic": "c28-r4",
+   "type": "short",
+   "q": "Write the `typedef` that makes `cmp_f` the name of a pointer to a function that takes two `const void *` parameters and returns `int`. Then write the call that compares the elements of nodes `a` and `b` through a `cmp_f` variable `cmp`.",
+   "answer": "`typedef int (*cmp_f)(const void *, const void *);` and `cmp(a->elem, b->elem)` (or `(*cmp)(a->elem, b->elem)`).",
+   "explain": "Write the function declaration `int name(const void *, const void *);`, put `typedef` in front and replace the name with `(*cmp_f)`. A function pointer is called like the function itself."
   },
   {
    "id": "c28-r5-q-01",
@@ -1861,6 +2171,231 @@
    ]
   },
   {
+   "id": "c28-r4-w-01",
+   "topic": "c28-r4",
+   "stage": "faded",
+   "marks": 6,
+   "prompt": "A library keeps a record for each book: a **title** (a string of fewer than 100 characters), an **author** (a string of fewer than 60 characters), the **year** of publication and the number of **copies** in stock (both integers).\n\nFill in the blanks (`____`) to complete:\n\n1. the struct and a typedef so that `libbook` means `struct libbook`;\n2. `print_book`, which prints a book **through a pointer** and must not be able to change it, in the format `Beloved by Toni Morrison (1987), 2 in stock`;\n3. `book_copy`, which returns a pointer to a **new, independent heap copy** of the book pointed at by `b`, or `NULL` if memory cannot be allocated. Changing the copy must not change the original.\n\nAssume `<stdio.h>`, `<stdlib.h>` and `<string.h>` are included.",
+   "starter": "struct libbook {\n    char title[____];\n    char author[____];\n    int year;\n    int copies;\n};\ntypedef ____ libbook;\n\nvoid print_book(____ libbook *b) {\n    printf(\"%s by %s (%d), %d in stock\\n\", b____title, b____author, b____year, b____copies);\n}\n\nlibbook *book_copy(const libbook *b) {\n    libbook *c = malloc(____);\n    if (____) {\n        return NULL;\n    }\n    ____(c->title, b->title);\n    ____(c->author, b->author);\n    c->year = b->year;\n    c->copies = b->copies;\n    return ____;\n}",
+   "solution": "struct libbook {\n    char title[100];\n    char author[60];\n    int year;\n    int copies;\n};\ntypedef struct libbook libbook;\n\nvoid print_book(const libbook *b) {\n    printf(\"%s by %s (%d), %d in stock\\n\", b->title, b->author, b->year, b->copies);\n}\n\nlibbook *book_copy(const libbook *b) {\n    libbook *c = malloc(sizeof(libbook));\n    if (c == NULL) {\n        return NULL;\n    }\n    strcpy(c->title, b->title);\n    strcpy(c->author, b->author);\n    c->year = b->year;\n    c->copies = b->copies;\n    return c;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Array sizes `100` and `60` (room for the `'\\0'`)"
+    },
+    {
+     "marks": 1,
+     "item": "`typedef struct libbook libbook;`"
+    },
+    {
+     "marks": 1,
+     "item": "`const libbook *b` in `print_book` and `->` for every member"
+    },
+    {
+     "marks": 1,
+     "item": "`malloc(sizeof(libbook))` (or `sizeof(struct libbook)` / `sizeof *c`): the size of the struct, not of a pointer"
+    },
+    {
+     "marks": 1,
+     "item": "NULL check `c == NULL` (or `!c`) returning NULL"
+    },
+    {
+     "marks": 1,
+     "item": "`strcpy` for both strings and `return c;` (`*c = *b;` is also a correct independent copy here)"
+    }
+   ],
+   "pitfalls": [
+    "`char title[99]`: a 99-character title plus `'\\0'` needs 100 bytes.",
+    "`malloc(sizeof(c))` or `malloc(sizeof(libbook *))` allocates only 8 bytes, the size of a pointer.",
+    "`c->title = b->title;` does not compile: an array member cannot be assigned.",
+    "Returning `&local` from a local `libbook` gives a dangling pointer; the copy must be on the heap."
+   ]
+  },
+  {
+   "id": "c28-r4-w-02",
+   "topic": "c28-r4",
+   "stage": "blank",
+   "marks": 6,
+   "prompt": "A weather station stores its temperature readings in a singly linked list of nodes:\n\n```c\nstruct reading {\n    double celsius;\n    struct reading *next;   // NULL in the last node\n};\n```\n\n**(a) (3 marks)** Write the function\n\n```c\nsize_t count_above(const struct reading *head, double limit)\n```\n\nthat returns the number of nodes whose temperature is **strictly greater** than `limit` (0 for an empty list). For the list `21.5 -> 30.0 -> 18.25 -> 30.5 -> 25.0`, `count_above(head, 25.0)` returns 2 and `count_above(head, 30.0)` returns 1.\n\n**(b) (3 marks)** Write the function `void free_readings(struct reading *head)` that frees every node of the list. It must do nothing (and not crash) for an empty list.",
+   "starter": "",
+   "solution": "size_t count_above(const struct reading *head, double limit) {\n    size_t count = 0;\n    for (const struct reading *p = head; p != NULL; p = p->next) {\n        if (p->celsius > limit) {\n            count++;\n        }\n    }\n    return count;\n}\n\nvoid free_readings(struct reading *head) {\n    while (head != NULL) {\n        struct reading *next = head->next;\n        free(head);\n        head = next;\n    }\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "(a) counter starts at 0 and is returned"
+    },
+    {
+     "marks": 1,
+     "item": "(a) correct traversal: start at `head`, test `p != NULL`, advance with `p = p->next`"
+    },
+    {
+     "marks": 1,
+     "item": "(a) strict comparison `p->celsius > limit` and increment"
+    },
+    {
+     "marks": 1,
+     "item": "(b) loop until the pointer is NULL (empty list does nothing)"
+    },
+    {
+     "marks": 1,
+     "item": "(b) the next pointer is saved **before** `free`"
+    },
+    {
+     "marks": 1,
+     "item": "(b) every node is freed, including the last, and nothing is read after it is freed"
+    }
+   ],
+   "pitfalls": [
+    "`while (p->next != NULL)` skips the last node and crashes on an empty list.",
+    "`free(p); p = p->next;` reads freed memory: save `next` first.",
+    "Using `>=` instead of `>`: \"strictly greater\" excludes `limit` itself.",
+    "Returning `int` and printing with `%d`: the header says `size_t` (print it with `%zu`)."
+   ]
+  },
+  {
+   "id": "c28-r4-w-03",
+   "topic": "c28-r4",
+   "stage": "blank",
+   "marks": 8,
+   "prompt": "A generic container calls **check functions** with this shape: they take a pointer to one element as `const void *` and return `true` or `false`.\n\n**(a) (2 marks)** Write a `typedef` that makes `check_f` the name of the type \"pointer to a function that takes a `const void *` and returns `bool`\".\n\n**(b) (2 marks)** Write `bool is_negative(const void *e)` that returns true if the `int` that `e` points at is less than 0. The parameter type must be `const void *`.\n\n**(c) (2 marks)** Write `bool is_long(const void *e)` that returns true if the string that `e` points at has more than 5 characters (`\"banana\"` is long, `\"apple\"` is not).\n\n**(d) (2 marks)** Write a `main` that declares `int x = -3;`, a variable `f` of type `check_f` that points at `is_long`, and a variable `g` that points at `is_negative` declared **without** the typedef. Then, calling **through the pointers**, print (as 0 or 1, one per line) whether `x` is negative and whether `\"banana\"` is long. Include the headers your program needs.",
+   "starter": "",
+   "solution": "#include <stdbool.h>\n#include <stdio.h>\n#include <string.h>\n\n// (a)\ntypedef bool (*check_f)(const void *);\n\n// (b)\nbool is_negative(const void *e) {\n    const int *p = e;\n    return *p < 0;\n}\n\n// (c)\nbool is_long(const void *e) {\n    const char *s = e;\n    return strlen(s) > 5;\n}\n\n// (d)\nint main(void) {\n    int x = -3;\n    check_f f = is_long;\n    bool (*g)(const void *) = is_negative;\n    printf(\"%d\\n\", g(&x));\n    printf(\"%d\\n\", f(\"banana\"));\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "(a) `typedef bool (*check_f)(const void *);` (1 for the parentheses around `*check_f`, 1 for the return and parameter types)"
+    },
+    {
+     "marks": 2,
+     "item": "(b) converts `e` to `const int *` (or casts) before dereferencing; returns `*p < 0`"
+    },
+    {
+     "marks": 2,
+     "item": "(c) converts `e` to `const char *`; returns `strlen(s) > 5` (`<string.h>`)"
+    },
+    {
+     "marks": 1,
+     "item": "(d) `check_f f = is_long;` and `bool (*g)(const void *) = is_negative;`"
+    },
+    {
+     "marks": 1,
+     "item": "(d) calls `g(&x)` and `f(\"banana\")` (or `(*g)(&x)`), passing an address, printed with `%d`; `<stdbool.h>` and `<stdio.h>` included"
+    }
+   ],
+   "pitfalls": [
+    "`typedef bool *check_f(const void *);` declares a function type returning `bool *`, not a pointer to function.",
+    "`return *e < 0;` does not compile: a `void *` cannot be dereferenced.",
+    "`g(x)` passes the int value instead of its address `&x`.",
+    "Writing `is_negative(int *e)`: the parameter type would not match `check_f`."
+   ]
+  },
+  {
+   "id": "c28-r4-w-04",
+   "topic": "c28-r4",
+   "stage": "blank",
+   "marks": 9,
+   "prompt": "The course's generic linked stack is declared as shown below (given). Each element is stored as a `void *`.\n\n**(a) (3 marks)** Write `bool any_match(const stack *s, pred_f pf)` that returns true if **at least one** element of `s` makes the function pointed at by `pf` return true, and false otherwise (false for an empty stack). Do not modify the stack.\n\n**(b) (2 marks)** Write a compare function `int cmp_double(const void *a, const void *b)` for elements that are `double`s: it returns a negative value if `*a < *b`, 0 if they are equal and a positive value if `*a > *b`.\n\n**(c) (4 marks)** Write `void *stack_max(const stack *s, cmp_f cmp)` that returns the **pointer to** the largest element of `s` according to `cmp` (if several are equal, any of them), or `NULL` if the stack is empty. For a stack holding `4.0, 120.25, -7.0, 99.0, 3.5`, `*(double *) stack_max(s, cmp_double)` is `120.25`.",
+   "starter": "typedef struct node node;\nstruct node {\n    void *elem;\n    node *next;\n};\ntypedef struct stack stack;\nstruct stack {\n    node *top;\n    size_t size;\n};\ntypedef bool (*pred_f)(const void *);\ntypedef int (*cmp_f)(const void *, const void *);",
+   "solution": "// (a)\nbool any_match(const stack *s, pred_f pf) {\n    for (node *n = s->top; n != NULL; n = n->next) {\n        if (pf(n->elem)) {\n            return true;\n        }\n    }\n    return false;\n}\n\n// (b)\nint cmp_double(const void *a, const void *b) {\n    double x = *(const double *) a;\n    double y = *(const double *) b;\n    if (x < y) {\n        return -1;\n    }\n    if (x > y) {\n        return 1;\n    }\n    return 0;\n}\n\n// (c)\nvoid *stack_max(const stack *s, cmp_f cmp) {\n    if (s->top == NULL) {\n        return NULL;\n    }\n    void *best = s->top->elem;\n    for (node *n = s->top->next; n != NULL; n = n->next) {\n        if (cmp(n->elem, best) > 0) {\n            best = n->elem;\n        }\n    }\n    return best;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "(a) traverses from `s->top` following `next` until NULL"
+    },
+    {
+     "marks": 1,
+     "item": "(a) calls the predicate on the element pointer: `pf(n->elem)`"
+    },
+    {
+     "marks": 1,
+     "item": "(a) returns true at the first match and false after the loop"
+    },
+    {
+     "marks": 1,
+     "item": "(b) converts both parameters to `const double *` and dereferences"
+    },
+    {
+     "marks": 1,
+     "item": "(b) correct sign for less, equal and greater"
+    },
+    {
+     "marks": 1,
+     "item": "(c) empty stack returns NULL"
+    },
+    {
+     "marks": 1,
+     "item": "(c) the best-so-far starts at the top element"
+    },
+    {
+     "marks": 1,
+     "item": "(c) compares with `cmp(n->elem, best) > 0` and updates `best` for every remaining node"
+    },
+    {
+     "marks": 1,
+     "item": "(c) returns the element pointer (a `void *`), not a value"
+    }
+   ],
+   "pitfalls": [
+    "`return (int) (x - y);` for doubles: 0.5 - 0.25 truncates to 0, so different values compare as equal.",
+    "Starting `best` at a value like 0 instead of the first element: wrong when every element is negative.",
+    "Reading `s->top->elem` before checking that the stack is not empty.",
+    "Returning `false` inside the loop as soon as one element does not match."
+   ]
+  },
+  {
+   "id": "c28-r4-w-05",
+   "topic": "c28-r4",
+   "stage": "blank",
+   "marks": 14,
+   "prompt": "Write a complete C program `playlist.c`. Each song is stored in a node of a linked list using the struct below (given; titles have fewer than 64 characters):\n\n```c\nstruct song {\n    char title[64];\n    int seconds;\n    struct song *next;\n};\n```\n\nThe command line arguments come in pairs: a title and a length in seconds. The program must:\n\n1. Check the arguments: there must be at least one pair and no unpaired argument. Otherwise print `usage: PROGRAM title seconds [title seconds ...]` (where PROGRAM is the program's name) to **standard error** and exit with `EXIT_FAILURE`.\n2. Build a linked list holding one dynamically allocated `struct song` per pair, **in the order given** (append at the end). If memory cannot be allocated, print an error message to standard error, free what was allocated, and exit with `EXIT_FAILURE`.\n3. Print each song, numbered from 1, using a function `void print_song(const struct song *s)` that prints the title and the length as minutes:seconds with two-digit seconds.\n4. Print the total length, then free every node and exit with `EXIT_SUCCESS`.\n\nExample:\n\n```\n$ ./playlist Intro 75 Storm 241 Outro 62\n1. Intro (1:15)\n2. Storm (4:01)\n3. Outro (1:02)\ntotal 6:18\n```",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct song {\n    char title[64];\n    int seconds;\n    struct song *next;\n};\n\nvoid print_song(const struct song *s) {\n    printf(\"%s (%d:%02d)\\n\", s->title, s->seconds / 60, s->seconds % 60);\n}\n\nvoid free_songs(struct song *head) {\n    while (head != NULL) {\n        struct song *next = head->next;\n        free(head);\n        head = next;\n    }\n}\n\nint main(int argc, char *argv[]) {\n    if (argc < 3 || argc % 2 == 0) {\n        fprintf(stderr, \"usage: %s title seconds [title seconds ...]\\n\", argv[0]);\n        return EXIT_FAILURE;\n    }\n    struct song *head = NULL;\n    struct song *tail = NULL;\n    for (int i = 1; i < argc; i += 2) {\n        struct song *s = malloc(sizeof(struct song));\n        if (s == NULL) {\n            fprintf(stderr, \"out of memory\\n\");\n            free_songs(head);\n            return EXIT_FAILURE;\n        }\n        strcpy(s->title, argv[i]);\n        s->seconds = atoi(argv[i + 1]);\n        s->next = NULL;\n        if (head == NULL) {\n            head = s;\n        } else {\n            tail->next = s;\n        }\n        tail = s;\n    }\n    int total = 0;\n    int number = 1;\n    for (const struct song *p = head; p != NULL; p = p->next) {\n        printf(\"%d. \", number);\n        print_song(p);\n        total += p->seconds;\n        number++;\n    }\n    printf(\"total %d:%02d\\n\", total / 60, total % 60);\n    free_songs(head);\n    return EXIT_SUCCESS;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Headers (`stdio.h`, `stdlib.h`, `string.h`) and `int main(int argc, char *argv[])`"
+    },
+    {
+     "marks": 2,
+     "item": "Argument check (`argc < 3 || argc % 2 == 0`), usage printed with `fprintf(stderr, ...)` using `argv[0]`, returns `EXIT_FAILURE`"
+    },
+    {
+     "marks": 1,
+     "item": "Loop over the pairs: `for (int i = 1; i < argc; i += 2)` using `argv[i]` and `argv[i + 1]`"
+    },
+    {
+     "marks": 2,
+     "item": "`malloc(sizeof(struct song))` for each node with a NULL check that frees the list and exits with failure"
+    },
+    {
+     "marks": 2,
+     "item": "`strcpy(s->title, argv[i])`, `s->seconds = atoi(argv[i + 1])`, `s->next = NULL`"
+    },
+    {
+     "marks": 2,
+     "item": "Appends in order with head and tail (empty-list case handled)"
+    },
+    {
+     "marks": 2,
+     "item": "`print_song` takes `const struct song *`, uses `->`, prints `%d:%02d` with `/ 60` and `% 60`"
+    },
+    {
+     "marks": 1,
+     "item": "Numbered lines and the total, printed in the required format"
+    },
+    {
+     "marks": 1,
+     "item": "Frees every node (next saved before free) and returns `EXIT_SUCCESS`"
+    }
+   ],
+   "pitfalls": [
+    "Inserting at the front prints the songs in reverse order.",
+    "`s->title = argv[i];` does not compile (array member); use `strcpy`.",
+    "`%d:%d` prints `4:1` instead of `4:01`; use `%02d`.",
+    "Printing the usage message with `printf` sends it to standard output, not standard error."
+   ]
+  },
+  {
    "id": "c28-r5-w-01",
    "topic": "c28-r5",
    "stage": "faded",
@@ -1903,7 +2438,7 @@
    "marks": 6,
    "prompt": "(a) [4 marks] Write the function `int count_ones(unsigned int x)` that returns the number of bits of `x` that are 1. For example `count_ones(0)` is 0, `count_ones(0x5A)` is 4 and `count_ones(255)` is 8. Use the bitwise operators; do not convert `x` to a string.\n\n(b) [2 marks] Write the function `int close_enough(double a, double b, double tol)` that returns 1 if `a` and `b` differ by at most `tol`, and 0 otherwise. For example `close_enough(0.1 + 0.2, 0.3, 1e-9)` is 1 and `close_enough(1.0, 1.1, 0.05)` is 0. Show the `#include` that your answer needs.",
    "starter": "",
-   "solution": "#include <math.h>\n#include <stdio.h>\n\nint count_ones(unsigned int x) {\n    int count = 0;\n    while (x != 0) {\n        count += x & 1u;\n        x = x >> 1;\n    }\n    return count;\n}\n\nint close_enough(double a, double b, double tol) {\n    return fabs(a - b) <= tol;\n}",
+   "solution": "#include <math.h>\n\nint count_ones(unsigned int x) {\n    int count = 0;\n    while (x != 0) {\n        count += x & 1u;\n        x = x >> 1;\n    }\n    return count;\n}\n\nint close_enough(double a, double b, double tol) {\n    return fabs(a - b) <= tol;\n}",
    "rubric": [
     {
      "marks": 1,
