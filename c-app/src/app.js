@@ -116,7 +116,9 @@
       if (d) {
         steps.push({ key: "cards", title: "Flashcards", mins: 8, href: "cards-" + n, desc: "One pass through today's cards. Rate yourself honestly; misses come back sooner." });
         if (d.quiz.length) steps.push({ key: "quiz", title: "Quick quiz", mins: 10, href: "quiz-" + n, desc: "Mostly \"what does this print?\" questions, mixed with a few from earlier days." });
-        steps.push({ key: "write", title: "Write the code by hand", mins: p.papers ? Math.max(20, d.write.filter((w) => w.core || !d.write.some((x) => x.core)).length * 6) : 12, href: "write-" + n,
+        if (p.drill) steps.push({ key: "drill", title: "Exam drill: write the code, one question at a time", mins: 90, href: "drill",
+          desc: "Every past-exam question plus extra examples of the likely ones, your friend's questions first. Write each answer (on paper first if you can), submit it for marking, and any you miss come back until you get them right. Stop when you run out of time; the drill picks up where you left off." });
+        else steps.push({ key: "write", title: "Write the code by hand", mins: p.papers ? Math.max(20, d.write.filter((w) => w.core || !d.write.some((x) => x.core)).length * 6) : 12, href: "write-" + n,
           desc: p.writeDesc || (p.papers ? "Exam-style questions for each theme: the first ones with blanks, the rest from a blank page, hardest last. Write each on paper first, then type it in and mark yourself with the rubric." :
             "A worked example, one with blanks, then one from a blank page. The final exam is handwritten, so practise on paper.") });
         if (d.labs && d.labs.length) steps.push({ key: "drills", title: "Lab: compile and test", mins: 15, href: "lab-" + n, optional: true,
@@ -135,6 +137,7 @@
         steps.push({ key: "missed", title: "Flashcards you've missed", mins: 15, href: "review-missed", desc: "Every card you've rated Again at least once, until you get each one right." });
       }
       if (p.sheet) {
+        steps.push({ key: "missed", title: "Flashcards you've missed", mins: 15, href: "review-missed", desc: "Every card you've rated Again at least once, until you get each one right." });
         steps.push({ key: "sheet", title: "Write a one-page summary from memory", mins: 20, href: "sheet", desc: "Every pattern and piece of syntax you can remember, then compare with the reference and fill the gaps in another colour. Then stop and sleep." });
       }
     } else if (p.kind === "a4due") {
@@ -976,6 +979,7 @@
     if (k < 0 && !s.fresh.length && s.retry.length) k = 0;
     s.lastWasRetry = k >= 0;
     s.cur = k >= 0 ? s.retry.splice(k, 1)[0].id : (s.fresh.shift() || null);
+    s.draft = (s.cur && pq[s.cur] && pq[s.cur].starter) || "";
   }
   // An original and its variant form a pair; "unique" mode asks one question per pair you haven't touched yet.
   const pairOf = (q) => q.variantOf || q.id;
@@ -1007,6 +1011,45 @@
     return out;
   }
 
+  // The exam drill: every question not yet answered correctly, from every paper and every writing set.
+  // Your friend's questions are spread through the first part, the generic stack and bit-twiddling questions come last.
+  const LOW_TAGS = ["generic_linked_stack", "linked_stack", "bitwise_ops", "integers", "floats", "statements", "scope"];
+  function drillTier(q) {
+    if (q.sourceId === "x-friend") return 0;
+    const tags = (q.topics || []).map((t) => String(t).replace(/^c\//, ""));
+    if (/\bstack\b/i.test(q.prompt) || tags.some((t) => t === "generic_linked_stack" || t === "linked_stack")) return 2;
+    if (q.sourceId.indexOf("x-") !== 0 && tags.length && tags.every((t) => LOW_TAGS.indexOf(t) >= 0)) return 2;
+    return 1;
+  }
+  function drillQueue() {
+    const pool = PRACTICE.filter((q) => !mastered(q.id));
+    const pastIds = PAPERS.filter((p) => !p.drill).map((p) => p.sourceId);
+    const tierIds = (k) => pool.filter((q) => drillTier(q) === k).map((q) => q.id);
+    const mid = practiceQueue("todo", pastIds).filter((id) => drillTier(pq[id]) === 1);
+    const extra = shuffle(tierIds(1).filter((id) => pq[id].sourceId.indexOf("x-") === 0));
+    const b = [];
+    while (mid.length || extra.length) { // alternate past-paper questions and extra examples
+      if (mid.length) b.push(mid.shift());
+      if (extra.length) b.push(extra.shift());
+    }
+    const a = shuffle(tierIds(0));
+    const out = [];
+    while (a.length || b.length) { // one of your friend's questions every third question until they run out
+      if (a.length) out.push(a.shift());
+      if (b.length) out.push(b.shift());
+      if (b.length) out.push(b.shift());
+    }
+    const all = out.concat(practiceQueue("todo", pastIds).filter((id) => drillTier(pq[id]) === 2));
+    return all.filter((id) => pStatus(id)).concat(all.filter((id) => !pStatus(id))); // ones you got wrong before come first
+  }
+  function startDrill() {
+    const queue = drillQueue();
+    if (!queue.length) { toast("Every question is answered correctly. Choose \"All questions\" to go again."); return false; }
+    session = { type: "practice", route: "practice", drill: true, fresh: queue, retry: [], n: 0, cur: null, phase: "answer", draft: "", log: [] };
+    practicePick(session);
+    return true;
+  }
+
   function recycleToggle() {
     return '<label class="toggle"><input type="checkbox" id="pRecycle"' + (S.practice.recycle ? " checked" : "") + "><span>Bring back questions I get wrong</span></label>";
   }
@@ -1025,6 +1068,8 @@
     }).join("");
     return '<div class="col"><div class="head"><div class="eyebrow">Exam practice</div><h1>Past-paper practice</h1>' +
       '<p class="lede">C questions from past finals on your professor\'s list, worded as on the paper, plus one close variant of each. One question at a time: write your answer, and Claude marks it. Any correct solution counts, not just the model answer. Each question is asked once; switch on the option below to have the ones you get wrong come back a few questions later.</p></div>' +
+      '<div class="card"><h2>Exam drill</h2><p>Write the code, one question at a time: every past-exam question, plus the writing pieces from your final-review days as extra examples. Your friend\'s exam questions come up every third question at the start. A question you get wrong comes back four questions later, and stays in the drill until you get it right.</p>' +
+      '<div class="row"><button class="btn primary" data-act="p-drill">Start the exam drill (' + drillQueue().length + " to go)</button></div></div>" +
       '<div class="stats">' + stat(done + " / " + total, "questions answered correctly") + stat(missed, "got wrong, waiting for another try") + stat(total - done - missed, "not tried yet") + "</div>" +
       '<div class="card"><h3>Which papers?</h3><div class="rubric" id="paperPick">' + paperRows + "</div>" +
       '<p class="small muted" style="margin:0">The most recent finals are closest to your exam.</p></div>' +
@@ -1068,14 +1113,14 @@
       body += '<div class="callout ' + (r.correct ? "try" : "pitfall") + '"><div class="lab">' + (r.correct ? "Correct" : r.gaveUp ? "Here's the answer" : "Not yet") +
         (r.score != null ? " · " + r.score + " / " + q.marks : "") + "</div>" +
         (r.feedback ? '<div class="prose">' + md(r.feedback) + "</div>" : "") +
-        (r.correct ? "" : '<p class="small" style="margin:0">' + (S.practice.recycle ? "This question comes back in a few questions. Study the model answer, then write it from memory next time." : "Study the model answer below. It stays on your \"got wrong\" list, so you can retry it later with \"Only the ones I got wrong\".") + "</p>") + "</div>" +
+        (r.correct ? "" : '<p class="small" style="margin:0">' + (S.practice.recycle || s.drill ? "This question comes back in a few questions. Study the model answer, then write it from memory next time." : "Study the model answer below. It stays on your \"got wrong\" list, so you can retry it later with \"Only the ones I got wrong\".") + "</p>") + "</div>" +
         (r.correct ? '<details><summary class="small">Show the model answer</summary>' + practiceAnswerKey(q) + "</details>" : practiceAnswerKey(q)) +
         '<div class="row">' + (!r.correct && !r.gaveUp ? '<button class="btn ghost" data-act="p-override">The marking is wrong: count mine as correct</button>' : "") +
         '<span class="spacer"></span><button class="btn primary" data-act="p-next">Next question <kbd>Enter</kbd></button></div>';
     }
     const total = PRACTICE.length, done = PRACTICE.filter((x) => mastered(x.id)).length;
-    return '<div class="col"><div class="head"><div class="eyebrow"><a href="#practice" data-act="p-exit">Past-paper practice</a> · ' + practiceLeft(s) + " left in this round · " + done + "/" + total + " correct overall</div>" +
-      '<div class="progress"><i style="width:' + Math.round((done / total) * 100) + '%"></i></div><div class="row">' + recycleToggle() + '</div></div><div class="card">' + body + "</div></div>";
+    return '<div class="col"><div class="head"><div class="eyebrow"><a href="#practice" data-act="p-exit">' + (s.drill ? "Exam drill" : "Past-paper practice") + '</a> · ' + practiceLeft(s) + (s.drill ? " to go · " : " left in this round · ") + done + "/" + total + " correct overall</div>" +
+      '<div class="progress"><i style="width:' + Math.round((done / total) * 100) + '%"></i></div><div class="row">' + (s.drill ? '<span class="small muted">Questions you get wrong come back four questions later.</span>' : recycleToggle()) + '</div></div><div class="card">' + body + "</div></div>";
   }
   function practiceAnswerKey(q) {
     return '<div class="callout check"><div class="lab">Model answer</div><div class="prose">' + md(q.answer) + "</div></div>" +
@@ -1156,9 +1201,9 @@
   }
   function practiceNext() {
     const s = session;
-    if (s.result && !s.result.correct && S.practice.recycle) s.retry.push({ id: s.cur, due: s.n + 4 });
+    if (s.result && !s.result.correct && (S.practice.recycle || s.drill)) s.retry.push({ id: s.cur, due: s.n + 4 });
     practicePick(s);
-    s.phase = "answer"; s.result = null; s.draft = ""; s.error = null;
+    s.phase = "answer"; s.result = null; s.error = null;
     rerender(); window.scrollTo(0, 0);
   }
   function practiceAction(act, el) {
@@ -1180,7 +1225,8 @@
       case "p-self": s.phase = "self"; rerender(true); break;
       case "p-selfmark": practiceFinish({ score: null, correct: el.dataset.ok === "1", feedback: "" }); rerender(true); break;
       case "p-dontknow": practiceFinish({ score: 0, correct: false, gaveUp: true, feedback: "" }); rerender(true); break;
-      case "p-skip": { s.fresh.push(s.cur); practicePick(s); s.draft = ""; rerender(); break; }
+      case "p-skip": { s.fresh.push(s.cur); practicePick(s); rerender(); break; }
+      case "p-drill": if (startDrill()) { rerender(); window.scrollTo(0, 0); } break;
       case "p-override": {
         const id = s.cur; s.result.correct = true; s.log[s.log.length - 1].correct = true;
         S.practice.status[id].correct = true; save(); rerender(true); break;
@@ -1212,6 +1258,12 @@
     else if ((m = h.match(/^mock-(.+)$/))) html = viewMock(m[1]);
     else if (h === "weak") html = viewWeak();
     else if (h === "practice") html = viewPractice();
+    else if (h === "drill") { // start the drill, then show it at #practice so the session survives re-renders
+      if (!(session && session.type === "practice")) startDrill();
+      try { history.replaceState(null, "", "#practice"); } catch (e) { /* sandboxed frame */ }
+      if (session) session.route = "practice";
+      html = viewPractice();
+    }
     else if (h === "sheet") html = viewSheet();
     else if (h === "library") html = viewLibrary();
     else if (h === "data") html = viewData();

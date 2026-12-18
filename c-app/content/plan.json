@@ -292,38 +292,35 @@
    "date": "2026-12-18",
    "kind": "learn",
    "title": "Last days 1: the code templates, and the exam's questions part 1",
-   "goal": "Get the patterns you keep forgetting into memory (structs, malloc, realloc, strings, files, main), then solve the questions your friend saw: count_char, the struct with a pointer, and reading a file.",
+   "goal": "Get the patterns you keep forgetting into memory with the recaps and flashcards, then write code in the exam drill: every past-exam question plus extra examples, with your friend's questions (count_char, the struct, reading a file, malloc, the null terminator, realloc) first.",
    "topics": [
     "c30-tpl-memory",
     "c30-tpl-files",
     "c30-exam-a"
    ],
    "extra": [],
-   "papers": "Optional if you have time: April 2023 Q2 (the struct) and Q5 (a full file program), December 2018 Q6 (the car struct).",
    "more": [
     "c29-structs",
     "c29-heap",
     "c29-programs"
    ],
-   "writeDesc": "Your core pieces first: short templates to write from memory, then the exam's questions. Write each on paper, then type it in, compare with the model answer and mark yourself. The longer sets below them are extra practice for spare time."
+   "drill": true
   },
   {
    "day": 23,
    "date": "2026-12-19",
    "kind": "learn",
    "title": "Last days 2: the exam's questions part 2, then redo everything",
-   "goal": "Solve the rest of the questions your friend saw (malloc with sizeof, the null terminator, realloc), redo yesterday's templates and questions from a blank page, clear your missed flashcards, and write your one-page list of what's not on the reference sheet.",
+   "goal": "Keep going in the exam drill (questions you missed yesterday come back first), clear your missed flashcards, and write your one-page list of what's not on the reference sheet.",
    "topics": [
     "c30-exam-b"
    ],
    "extra": [],
-   "papers": "Optional if you have time: April 2022 Q3 (malloc an int, an array, an array of strings), December 2019 Q3 (arrays on the heap).",
    "sheet": true,
    "more": [
     "c29-strings"
    ],
-   "redo": 22,
-   "writeDesc": "Your core pieces first: the rest of the exam's questions, each as the question and a variant. Write each on paper, then type it in, compare with the model answer and mark yourself. The longer strings set below them is extra practice for spare time."
+   "drill": true
   },
   {
    "day": 24,

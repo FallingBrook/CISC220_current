@@ -71,6 +71,12 @@ Compile `sin.c` and `sumones.c` with `-lm` **after** the source file (`gcc -o si
 
 ## Past-exam practice
 
+**Exam drill** (the practice page's first button, and the main step on Days 22–23): every past-exam question plus
+the writing exercises of Lessons 28–30 as extra examples, one question at a time and marked by Claude. Your friend's
+exam questions (Lesson 30) come up every third question at first; generic-stack and bit questions come last; a
+question you get wrong comes back four questions later and stays in the drill until it is right.
+
+
 `content/practice/` holds every C question Prof. Ma lists as relevant this term, each followed by a variant:
 122 questions (61 originals) from the 2014–2019 finals and the April 2022 and 2023 finals. The papers and his list
 and clarifications are in `bash/Bash-Past-Tests/` (see `NOTES.md`). Bash questions on his list (2017 Q1 and Q2,

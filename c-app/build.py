@@ -101,6 +101,41 @@ def build_days(plan):
     return days
 
 
+# Writing exercises from the final-review lessons, turned into practice questions for the exam drill.
+DRILL_SETS = [
+    ("x-friend", "Rebuilt: your friend's exam questions", ["c30-exam-a", "c30-exam-b"]),
+    ("x-tpl", "Templates to write from memory", ["c30-tpl-memory", "c30-tpl-files"]),
+    ("x-sprint", "Exam sprint sets", ["c29-structs", "c29-heap", "c29-strings", "c29-programs"]),
+    ("x-review", "Final review sets", ["c28-r1", "c28-r2", "c28-r3", "c28-r4"]),
+]
+
+
+def drill_practice():
+    writes = {}
+    for p in CONTENT.glob("day*.json"):
+        for w in json.loads(p.read_text()).get("write", []):
+            writes.setdefault(w["topic"], []).append(w)
+    papers, questions = [], []
+    for sid, source, topics in DRILL_SETS:
+        qs = []
+        for t in topics:
+            for w in writes.get(t, []):
+                prompt = w["prompt"]
+                if w.get("stage") == "faded" and w.get("starter"):
+                    prompt += "\n\nFill in every `____` (the code is already in the answer box)."
+                elif w.get("starter"):
+                    prompt += "\n\nGiven:\n\n```c\n" + w["starter"] + "\n```"
+                qs.append({"id": "x-" + w["id"], "source": source, "kind": "long", "marks": w["marks"],
+                           "topics": [t], "prompt": prompt, "answer": "```c\n" + w["solution"] + "\n```",
+                           "grading": " ".join("Watch for: " + x for x in w.get("pitfalls", [])),
+                           "rubric": w.get("rubric", []), "variantOf": None, "sourceId": sid,
+                           **({"starter": w["starter"]} if w.get("stage") == "faded" and w.get("starter") else {})})
+        if qs:
+            papers.append({"sourceId": sid, "source": source, "note": "extra examples", "drill": True})
+            questions += qs
+    return {"papers": papers, "questions": questions}
+
+
 def main():
     plan = load("plan.json", {"days": []})
     days = build_days(plan)
@@ -108,7 +143,8 @@ def main():
         "days": days,
         "mocks": load("mocks.json", {"exams": []}),
         "sheet": lessonify(load("cheatsheet.json", {"sections": []})),
-        "practice": lessonify(load_practice()),
+        "practice": (lambda a, b: {"papers": a["papers"] + b["papers"], "questions": a["questions"] + b["questions"]})(
+            lessonify(load_practice()), lessonify(drill_practice())),
         "plan": plan,
     }
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
