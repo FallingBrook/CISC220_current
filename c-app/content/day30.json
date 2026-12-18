@@ -120,6 +120,130 @@
      "text": "### Key points\n\n- `int main(int argc, char *argv[])`; `if (argc != 2)` → usage on `stderr`, `return 1`.\n- `FILE *f = fopen(name, \"r\");` then `if (f == NULL)` → message on `stderr` (or `perror`), `return 1`.\n- Lines: `while (fgets(line, sizeof line, f) != NULL)`; strip the `'\\n'` with the `strlen` check or `strcspn`. Buffer = max length + 2.\n- Numbers / fields: `while (fscanf(f, \"%d\", &x) == 1)`, `while (fscanf(f, \"%20s %d\", name, &n) == 2)`.\n- Characters (no line limit): `int c; while ((c = fgetc(f)) != EOF)`.\n- Writing: `fopen(name, \"w\")` (erases), `fprintf(out, ...)`, `fclose(out)`.\n- Max: start it from the first value (`count == 0 || x > max`), not from 0.\n- `fclose` every file you opened, on **every** return or exit path."
     }
    ]
+  },
+  {
+   "id": "c30-exam-a",
+   "title": "The exam's questions, part 1: count_char, the struct, and reading a file",
+   "notebook": "c/struct.ipynb",
+   "priority": "high",
+   "examNote": "A friend who already wrote this exam says it had **`count_char`** (exactly the prototype below), **a struct with a pointer to a struct**, and **reading a file and iterating through it**. This topic rebuilds those questions. For each one: read the plan, write the code yourself from a blank page, then do the variant (same skeleton, different names and test).\n\n**Seen before on:** struct + pointer: April 2023 Q2, April 2022 Q4, December 2019 Q4, December 2018 Q6. File IO (the most repeated question): April 2023 Q5, April 2022 Q6(a, d), December 2017 Q6, December 2016 Q4, December 2015 Q6, December 2014 Q6. String loop to `'\\0'`: April 2023 Q1(k).\n\n- Not on the reference sheet: struct syntax, `.` vs `->`, `fopen` / `fclose`, `argc`/`argv`. Memorise them here.\n- On the sheet: `fgets`, `fgetc`/`EOF`, `fscanf` and its return value, `rewind`, `strchr`, `strcpy`.",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "### (a) `count_char`: how to solve it\n\n**On the exam:** *Write a C function `void count_char(char *s, char c, int *frequency, int *index)` that stores the number of times `c` occurs in the string `s` in `*frequency`, and the index of the first occurrence of `c` in `*index` (-1 if `c` does not occur in `s`).*\n\nThe function returns `void`, so the two answers go out **through the pointers**. Every time you touch the answer you write `*frequency` or `*index`, never `frequency` or `index` alone. (Same idea as April 2023 Q1(c): `*p = 1;` changes the object `p` points at.)\n\n**The plan in words (say this before you write):**\n\n1. Set the answers for the \"not found\" case first: `*frequency = 0;` and `*index = -1;`. If `c` never occurs, the loop changes nothing and these are already correct.\n2. Walk the string with `for (int i = 0; s[i] != '\\0'; i++)`. The loop stops at the null terminator, so you do not need the length. (April 2023 Q1(k) asked for exactly this loop condition inside `strlen`.)\n3. When `s[i] == c`: if the count is still 0, this is the **first** match, so store `i` in `*index`. Then add 1 to the count with `(*frequency)++`.\n\nThe order inside the `if` matters: check `*frequency == 0` **before** you add 1, or the first match is never recorded."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n\nvoid count_char(char *s, char c, int *frequency, int *index) {\n    *frequency = 0;\n    *index = -1;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == c) {\n            if (*frequency == 0) {\n                *index = i;\n            }\n            (*frequency)++;\n        }\n    }\n}\n\nint main(void) {\n    int freq, idx;\n    count_char(\"banana\", 'a', &freq, &idx);\n    printf(\"%d %d\\n\", freq, idx);\n    count_char(\"banana\", 'z', &freq, &idx);\n    printf(\"%d %d\\n\", freq, idx);\n    count_char(\"\", 'a', &freq, &idx);\n    printf(\"%d %d\\n\", freq, idx);\n    return 0;\n}",
+     "caption": "The friend's answer with a test main. Output:\n\n```\n3 1\n0 -1\n0 -1\n```"
+    },
+    {
+     "type": "pitfall",
+     "text": "**Where count_char loses marks**\n\n- `frequency = 0;` or `frequency++;` without the `*`: changes the local copy of the pointer, not the caller's int.\n- `*frequency++;` means `*(frequency++)`: it moves the pointer and does not change the count. Write `(*frequency)++` or `*frequency += 1`.\n- Forgetting `*index = -1;` before the loop: when `c` is missing, the caller reads garbage.\n- Setting `*index = i;` on **every** match: that gives the **last** occurrence, not the first.\n- `s[i] != NULL` or `s[i] != \"\\0\"`: a character is compared with the **character** `'\\0'` (single quotes).\n- In `main`, passing `freq` instead of `&freq`: the function needs the **address** of the caller's int."
+    },
+    {
+     "type": "check",
+     "q": "Without running it: after `int f, k; count_char(\"mississippi\", 's', &f, &k);` what are `f` and `k`? And after `count_char(\"mississippi\", 'x', &f, &k);`?",
+     "a": "`f` is 4 and `k` is 2 (the first `'s'` is at index 2: m=0, i=1, s=2). For `'x'`: `f` is 0 and `k` is -1, the values set before the loop, because the `if` is never true."
+    },
+    {
+     "type": "md",
+     "text": "### (b) A struct and a pointer to a struct\n\n**On the exam:** *Define a struct for a student (a name of fewer than 32 characters, an id and a GPA). Write a function that prints a student given a pointer to it, and a function that raises a student's GPA. In `main`, make one student as a local variable and one on the heap with `malloc`, use both functions on each, and free what you allocated.*\n\n**This shape recurs:** December 2018 Q6 (a `struct` for cars and a printing function that takes a **pointer**: \"printing by value is not accepted\"), April 2022 Q4 and April 2023 Q2 (define `struct assessment_item` with a `char name[128]`, an `int` and a `double`; then a function that returns a pointer to a **new heap item** filled from its parameters), December 2019 Q4 (structs with pointers).\n\n**None of the struct syntax is on the reference sheet.** Memorise these lines:\n\n```c\nstruct student {          // the type is \"struct student\"\n    char name[32];\n    int id;\n    double gpa;\n};                        // semicolon after the brace!\n```\n\n| You have | Get a field with | Pass it to `f(struct student *p)` as |\n|---|---|---|\n| a struct `struct student a;` | `a.gpa` (dot) | `f(&a)` |\n| a pointer `struct student *p` | `p->gpa` (arrow, same as `(*p).gpa`) | `f(p)` |\n\n**The plan in words:**\n\n1. Write the struct definition at the top, after the `#include`s.\n2. Functions take `struct student *s` (or `const struct student *s` if they only read) and use `s->field` inside.\n3. Stack one: `struct student a;`, fill it with `strcpy(a.name, ...)`, `a.id = ...`. A char array cannot be assigned with `=`: use `strcpy`.\n4. Heap one: `struct student *b = malloc(sizeof(struct student));`, check `b == NULL`, fill with `b->...`.\n5. Call with `&a` for the stack one and plain `b` for the heap one (`b` already is an address). `free(b);` at the end, never `free(&a)`.\n\nIf asked for a `typedef` (April 2022 Q4(b)): `typedef struct student student_t;` after the struct; then `student_t *b = malloc(sizeof(student_t));`."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct student {\n    char name[32];\n    int id;\n    double gpa;\n};\n\nvoid print_student(const struct student *s) {\n    printf(\"%s (%d): %.2f\\n\", s->name, s->id, s->gpa);\n}\n\nvoid raise_gpa(struct student *s, double amount) {\n    s->gpa += amount;\n    if (s->gpa > 4.3) {\n        s->gpa = 4.3;\n    }\n}\n\nint main(void) {\n    struct student a;                      // on the stack\n    strcpy(a.name, \"Ada\");\n    a.id = 1001;\n    a.gpa = 3.5;\n\n    struct student *b = malloc(sizeof(struct student));   // on the heap\n    if (b == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return 1;\n    }\n    strcpy(b->name, \"Grace\");\n    b->id = 1002;\n    b->gpa = 4.1;\n\n    raise_gpa(&a, 0.3);\n    raise_gpa(b, 0.5);\n    print_student(&a);\n    print_student(b);\n\n    free(b);\n    return 0;\n}",
+     "caption": "Output:\n\n```\nAda (1001): 3.80\nGrace (1002): 4.30\n```"
+    },
+    {
+     "type": "pitfall",
+     "text": "**Where the struct question loses marks**\n\n- Missing `;` after the closing `}` of the struct definition (compile error).\n- Writing `student a;` without `struct`: there is no type named `student` unless you wrote a `typedef`.\n- `a->gpa` on a struct, or `b.gpa` on a pointer: dot for a struct, arrow for a pointer.\n- `a.name = \"Ada\";`: you cannot assign to an array. Use `strcpy(a.name, \"Ada\");`.\n- `malloc(sizeof(struct student *))`: that is the size of a **pointer** (8 bytes), not of the struct. Write `sizeof(struct student)` (or `sizeof *b`).\n- Returning the address of a **local** struct from a \"make a new item\" function (April 2023 Q2(c)): it is gone when the function returns. Use `malloc`.\n- No `NULL` check after `malloc`, no `free(b)`, or `free(&a)` (`a` was not allocated with `malloc`)."
+    },
+    {
+     "type": "md",
+     "text": "### (c) Reading a file and iterating through it\n\n**On the exam:** *Write a C function `int lines_containing(const char *filename, char c)` that returns the number of lines in the text file named `filename` that contain the character `c`, or -1 if the file cannot be opened. Each line has fewer than 100 characters.*\n\n**This is the most repeated question on the past finals.** April 2023 Q5, April 2022 Q6(a, d), December 2017 Q6, December 2016 Q4, December 2015 Q6, December 2014 Q6 all have the same shape: (check `argc`), `fopen` and check `NULL`, loop over the lines or values, compute something, `fclose`.\n\n`fopen` and `fclose` are **not** on the reference sheet. Memorise the frame; only the middle changes:\n\n```c\nFILE *f = fopen(filename, \"r\");   // \"r\" read, \"w\" write\nif (f == NULL) {\n    return -1;                     // could not open\n}\n/* ... read loop ... */\nfclose(f);\n```\n\nWhen it is a **whole program** run as `./prog FILE` (April 2023 Q5, April 2022 Q6(d), December 2014 Q6), add the `argc` check first and use `argv[1]` as the name:\n\n```c\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        fprintf(stderr, \"usage: %s FILE\\n\", argv[0]);\n        return 1;                  // \"exit with an exit status of 1\"\n    }\n    FILE *f = fopen(argv[1], \"r\");\n    if (f == NULL) {\n        fprintf(stderr, \"cannot open %s\\n\", argv[1]);\n        return 1;\n    }\n```\n\n**Pick the read loop that fits the question:**\n\n| Read by | Loop | Stops when |\n|---|---|---|\n| line | `char line[101]; while (fgets(line, 101, f) != NULL)` | `fgets` returns `NULL` at end of file |\n| number or word | `int x; while (fscanf(f, \"%d\", &x) == 1)` | `fscanf` did not read 1 value (end of file or not a number) |\n| character | `int ch; while ((ch = fgetc(f)) != EOF)` | `fgetc` returns `EOF` |\n\n**The plan in words:** open and check; set `count = 0`; for each line, if `strchr(line, c) != NULL` add 1; close; return `count`. The buffer is 101 chars: up to 99 characters + `'\\n'` + `'\\0'`. `fgets` **keeps** the `'\\n'`."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint lines_containing(const char *filename, char c) {\n    FILE *f = fopen(filename, \"r\");\n    if (f == NULL) {\n        return -1;\n    }\n    char line[101];\n    int count = 0;\n    while (fgets(line, 101, f) != NULL) {\n        if (strchr(line, c) != NULL) {\n            count++;\n        }\n    }\n    fclose(f);\n    return count;\n}\n\nint main(void) {\n    printf(\"%d\\n\", lines_containing(\"poem.txt\", 'o'));\n    printf(\"%d\\n\", lines_containing(\"poem.txt\", 'z'));\n    printf(\"%d\\n\", lines_containing(\"missing.txt\", 'o'));\n    return 0;\n}",
+     "caption": "With `poem.txt` holding the four lines `roses are red`, `violets are blue`, `C is hard`, `but so are you`, the output is:\n\n```\n3\n0\n-1\n```"
+    },
+    {
+     "type": "md",
+     "text": "### Where the file question loses marks\n\n- No `if (f == NULL)` check, or checking it **after** reading. (December 2017 Q6 was a whole question about a function that forgot this check, and its `fclose` and `free`.)\n- Forgetting `fclose(f);`, or returning early (another `return`) without closing. April 2023 Q1(o): always close the file when you are done.\n- In a program: no `argc != 2` check, or exiting with 0 on an error. The question says \"exit with an exit status of 1\".\n- `while (!feof(f))` as the loop: it runs one extra time after the last line. Test the **return value** of the read call instead.\n- `char ch;` with `fgetc`: `EOF` is an `int` (usually -1). Keep `ch` an `int`.\n- `fscanf(f, \"%d\", x)` without `&` (needs the address), or comparing its result with `EOF` instead of `== 1` (a letter in the file would loop forever).\n- `fopen(\"filename\", \"r\")` in quotes: that opens a file literally named *filename*. Pass the variable.\n\nTo read the file **twice** (for example: first compute the average, then count the values above it), call `rewind(f);` between the two loops. It is on the sheet."
+    },
+    {
+     "type": "check",
+     "q": "A file holds `abc` on line 1 and `de` on line 2 (each line ends in `'\\n'`). How many times does the body of `while (fgets(line, 101, f) != NULL)` run, and what is `strlen(line)` each time? How many times does the body of `while ((ch = fgetc(f)) != EOF)` run?",
+     "a": "The `fgets` loop runs **2** times: `line` is `\"abc\\n\"` (strlen 4), then `\"de\\n\"` (strlen 3); the `'\\n'` is kept. The `fgetc` loop runs **7** times: a, b, c, `'\\n'`, d, e, `'\\n'`, then `fgetc` returns `EOF`."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- **count_char:** set `*frequency = 0; *index = -1;` first; loop `s[i] != '\\0'`; on a match, if the count is still 0 store `i`, then `(*frequency)++`. Call with `&f, &k`.\n- **Struct:** `struct name { ... };` (semicolon). Dot on a struct, arrow on a pointer. Pass a local struct as `&a`. Heap: `malloc(sizeof(struct name))`, check `NULL`, `free`. Strings into char-array fields with `strcpy`.\n- **File:** program: `if (argc != 2) { ...; return 1; }`. Then `FILE *f = fopen(name, \"r\"); if (f == NULL) ...` ... `fclose(f);`. Loop on the read call's return value: `fgets(...) != NULL`, `fscanf(...) == 1`, `(ch = fgetc(f)) != EOF` with `int ch`. `rewind(f)` to read again.\n- In every question, the variant is the same skeleton with a different test: write the skeleton first, then fill in the test."
+    }
+   ]
+  },
+  {
+   "id": "c30-exam-b",
+   "title": "The exam's questions, part 2: malloc with sizeof, the null terminator, and realloc",
+   "notebook": "c/allocating_and_deallocating_memory.ipynb",
+   "priority": "high",
+   "examNote": "The friend's other notes: **`malloc` where you must use `sizeof(type)` times the count**, **remember the null terminator**, and **resize an array with `realloc`**. The sheet gives `malloc(n)`, `realloc(ptr, n)` (n **bytes**), `sizeof`, `strlen`, `strcpy`; it does **not** give `n * sizeof(type)`, `strlen(s) + 1` or the `tmp = realloc(...)` NULL check. Those three lines earn the marks.\n\n**Seen before on:** malloc with sizeof: April 2022 Q3 (an `int`, an array of `float`s, an array of strings), December 2019 Q3, December 2015 Q4, December 2014 Q4. Strings and `'\\0'`: April 2023 Q1(k, n) and Q4, December 2018 Q5. realloc: April 2022 Q3(c).",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "### (d) `malloc` with `sizeof`: return a new heap array\n\n**On the exam:** *Write a C function `int *doubled(const int *a, size_t n)` that returns a new array on the heap holding the `n` values of `a`, each multiplied by 2, or `NULL` if the memory cannot be allocated. The caller frees the array.*\n\n**This shape recurs:** December 2019 Q3 (`addArrays`: two float arrays and a length in, a new heap array of the sums out), April 2022 Q3 (`malloc` one `int`, an array of 10 `float`s, an array of 5 strings), December 2015 Q4 and December 2014 Q4 (return a new heap string).\n\nThe sheet says `malloc(n)` allocates **n bytes**. An int is 4 bytes, so an array of `n` ints needs `n * sizeof(int)` bytes. `n * sizeof(type)` is **not** on the sheet: this is the line the friend said to remember.\n\n**The plan in words:**\n\n1. `int *result = malloc(n * sizeof(int));`\n2. If `result == NULL`, return `NULL`.\n3. Loop `i` from 0 to `n - 1`, set `result[i]` from `a[i]`. Do not change `a` (it is `const`).\n4. Return `result`. You must **not** free it: the caller uses it, then calls `free`.\n\nThe same line works for any type; the type inside `sizeof` is the type of **one element**:\n\n```c\nint *one = malloc(sizeof(int));                       // one int (April 2022 Q3(a))\nfloat *ten = malloc(10 * sizeof(float));              // 10 floats\nstruct point *pts = malloc(n * sizeof(struct point)); // n structs\nchar **s = malloc(5 * sizeof(char *));                // 5 string pointers (Q3(b))\nfor (int i = 0; i < 5; i++) {\n    s[i] = malloc(10 + 1);                            // each string: 10 chars + '\\0'\n}\n```"
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint *doubled(const int *a, size_t n) {\n    int *result = malloc(n * sizeof(int));\n    if (result == NULL) {\n        return NULL;\n    }\n    for (size_t i = 0; i < n; i++) {\n        result[i] = 2 * a[i];\n    }\n    return result;\n}\n\nint main(void) {\n    int a[] = {3, -1, 10, 7};\n    int *d = doubled(a, 4);\n    if (d == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return 1;\n    }\n    for (size_t i = 0; i < 4; i++) {\n        printf(\"%d \", d[i]);\n    }\n    printf(\"\\n\");\n    free(d);\n    return 0;\n}",
+     "caption": "Output:\n\n```\n6 -2 20 14 \n```"
+    },
+    {
+     "type": "pitfall",
+     "text": "**Where the malloc question loses marks**\n\n- `malloc(n)`: only `n` bytes, room for `n / 4` ints. Writing past it is undefined behaviour (it may seem to work, then crash later).\n- `malloc(sizeof(int))`: room for **one** int.\n- `malloc(n * sizeof(int *))` for an array of ints: wrong type inside `sizeof`.\n- Declaring `int result[n];` and returning `result`: a local array is gone when the function returns (dangling pointer). Only heap memory outlives the function.\n- In December 2019 Q3 the values are `float`s, so the new array is `float *` with `sizeof(float)`: match the type of the values you store.\n- No `NULL` check, or `free(result)` before `return result;`. Forgetting `free(d);` in the caller (memory leak)."
+    },
+    {
+     "type": "check",
+     "q": "Write the `malloc` call (with the variable declaration) for: (1) an array of 50 doubles named `v`; (2) an array of `n` `struct point` named `pts`; (3) room for a copy of the string `s` named `copy`; (4) exactly enough for the string literal `\"abc\"` (April 2023 Q1(n)).",
+     "a": "```c\ndouble *v = malloc(50 * sizeof(double));\nstruct point *pts = malloc(n * sizeof(struct point));\nchar *copy = malloc((strlen(s) + 1) * sizeof(char));   // or strlen(s) + 1\nchar *abc = malloc(4);                                   // 3 chars + '\\0'\n```\n`sizeof(char)` is always 1, so `malloc(strlen(s) + 1)` is the same. Each one needs a `NULL` check."
+    },
+    {
+     "type": "md",
+     "text": "### (e) The null terminator: build and return a new string\n\n**On the exam:** *Write a C function `char *only_upper(const char *s)` that returns a new string on the heap made of the uppercase letters of `s`, in order. Allocate exactly the memory needed. Return `NULL` if the allocation fails.*\n\n**This shape recurs:** December 2015 Q4 (`firstChars`: a heap string of the first letter of each string), December 2014 Q4 (`stringMerge`: a heap string holding two strings joined), April 2023 Q1(n) (`malloc(4)` for `\"abc\"`), April 2023 Q4 and December 2018 Q5 (walk a string char by char until `'\\0'`).\n\nA C string is an array of chars that ends with the **null terminator** `'\\0'` (the char with value 0). `strlen` counts the chars **before** it, so a string of length `len` needs **`len + 1`** bytes. `char abbrev[] = \"CISC\";` is 5 chars: C, I, S, C, `'\\0'`.\n\n**The plan in words (two passes):**\n\n1. **Count** what the new string will hold (here: how many chars are between `'A'` and `'Z'`).\n2. `malloc((count + 1) * sizeof(char))`: the `+ 1` is for `'\\0'`. Check `NULL`.\n3. **Copy**: walk `s` again with index `i`, and write into `result` with a **second index** `j` that only moves when you write.\n4. After the loop: `result[j] = '\\0';`. Then return `result`.\n\nWhen you can compute the length directly, skip the counting pass: a copy is `strlen(s) + 1`; two strings joined (December 2014 Q4) is `strlen(a) + strlen(b) + 1`, then `strcpy(r, a); strcat(r, b);`."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nchar *only_upper(const char *s) {\n    size_t count = 0;\n    for (size_t i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'A' && s[i] <= 'Z') {\n            count++;\n        }\n    }\n    char *result = malloc((count + 1) * sizeof(char));\n    if (result == NULL) {\n        return NULL;\n    }\n    size_t j = 0;\n    for (size_t i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'A' && s[i] <= 'Z') {\n            result[j] = s[i];\n            j++;\n        }\n    }\n    result[j] = '\\0';\n    return result;\n}\n\nint main(void) {\n    char *tests[] = {\"Queen's University CISC\", \"no caps\", \"\"};\n    for (int t = 0; t < 3; t++) {\n        char *u = only_upper(tests[t]);\n        if (u == NULL) {\n            fprintf(stderr, \"out of memory\\n\");\n            return 1;\n        }\n        printf(\"\\\"%s\\\"\\n\", u);\n        free(u);\n    }\n    return 0;\n}",
+     "caption": "Output (the `\"` are printed around each result so you can see the empty strings):\n\n```\n\"QUCISC\"\n\"\"\n\"\"\n```"
+    },
+    {
+     "type": "pitfall",
+     "text": "**Where the null-terminator question loses marks**\n\n- `malloc(count)` without `+ 1`: no room for `'\\0'`; writing it is out of bounds.\n- Forgetting `result[j] = '\\0';`: `printf(\"%s\")` and `strlen` keep reading past the end (undefined behaviour).\n- Writing `result[i] = s[i];` with the **same** index: leaves holes of garbage where `s` had non-matching chars. Use a separate `j`.\n- Writing `'\\0'` at `result[i]` (the index of `s`) instead of `result[j]`.\n- `'0'` (the digit zero, value 48), `\"\\0\"` (a string) and `NULL` (a pointer) are not the null character. Write `'\\0'` (or `0`).\n- `malloc(sizeof(s))`: with `const char *s` that is the size of a pointer (8), not the string's length. Use `strlen(s)`."
+    },
+    {
+     "type": "md",
+     "text": "### (f) Resize an array with `realloc`\n\n**On the exam:** *Write a C function `int *push_back(int *a, size_t *n, int value)` that uses `realloc` to make the heap array `a` (holding `*n` ints) one element bigger, stores `value` at the end, adds 1 to `*n` and returns the (possibly moved) array. If `realloc` fails, it returns `NULL` and leaves `a` and `*n` unchanged.*\n\n**Seen before:** April 2022 Q3(c) asked for exactly the safe `realloc` lines: grow the first of 5 heap strings so it holds 20 chars: `char *tmp = realloc(s[0], 20 + 1); if (tmp != NULL) { s[0] = tmp; }`.\n\n`realloc(ptr, size)` makes a block **size bytes** big. It keeps the old contents (up to the smaller size), may **move** the block to a new address (then the old address is freed for you), and returns `NULL` if it fails, in which case the **old block is still allocated and unchanged**. `realloc(NULL, size)` works like `malloc(size)`, so you can start from `int *a = NULL; size_t n = 0;`.\n\n**The plan in words:**\n\n1. `int *tmp = realloc(a, (*n + 1) * sizeof(int));` (bytes again: count times `sizeof`).\n2. If `tmp == NULL`, return `NULL` (do **not** free `a`; it still belongs to the caller).\n3. `tmp[*n] = value;` then `(*n)++;`\n4. Return `tmp`. The caller does `a = tmp;` only after checking it is not `NULL`."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint *push_back(int *a, size_t *n, int value) {\n    int *tmp = realloc(a, (*n + 1) * sizeof(int));\n    if (tmp == NULL) {\n        return NULL;            // a is still valid and unchanged\n    }\n    tmp[*n] = value;\n    (*n)++;\n    return tmp;\n}\n\nint main(void) {\n    int *a = NULL;              // realloc(NULL, size) acts like malloc(size)\n    size_t n = 0;\n    for (int v = 10; v <= 50; v += 10) {\n        int *tmp = push_back(a, &n, v);\n        if (tmp == NULL) {\n            fprintf(stderr, \"out of memory\\n\");\n            free(a);\n            return 1;\n        }\n        a = tmp;\n    }\n    for (size_t i = 0; i < n; i++) {\n        printf(\"%d \", a[i]);\n    }\n    printf(\"(n = %zu)\\n\", n);\n    free(a);\n    return 0;\n}",
+     "caption": "Output:\n\n```\n10 20 30 40 50 (n = 5)\n```"
+    },
+    {
+     "type": "md",
+     "text": "### Where the realloc question loses marks\n\n- `a = realloc(a, ...);`: if it fails, `a` becomes `NULL` and the old block is lost (memory leak). Always go through `tmp`.\n- `realloc(a, *n + 1)`: bytes, not ints. Write `(*n + 1) * sizeof(int)`. For a string: new length `+ 1` for `'\\0'`.\n- Using the old pointer after a successful `realloc`: the block may have moved; the old address is no longer valid.\n- `free(a)` after a successful `realloc` that moved it: `realloc` already freed the old block (double free).\n- Forgetting to update the size (`(*n)++`), or writing at `tmp[*n + 1]` (one past the end).\n\n**Shrink to fit** is the same line with a smaller size: after keeping `j` of the values, `int *tmp = realloc(a, j * sizeof(int));`. If shrinking fails, the old (bigger) block is still fine to use."
+    },
+    {
+     "type": "check",
+     "q": "`int *a = malloc(4 * sizeof(int));` holds 4 ints. Write the lines that grow it to hold 8 ints safely (keeping the old values), and say what happens to `a[0..3]`.",
+     "a": "```c\nint *tmp = realloc(a, 8 * sizeof(int));\nif (tmp == NULL) {\n    free(a);            // or keep using the 4-int array\n    return 1;\n}\na = tmp;\n```\n`a[0..3]` keep their values (copied if the block moved); `a[4..7]` are uninitialized until you set them."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- **Bytes = count times `sizeof(one element)`:** `malloc(n * sizeof(int))`, `malloc(n * sizeof(struct point))`, `malloc(5 * sizeof(char *))`, `realloc(a, (n + 1) * sizeof(int))`. Check `NULL` every time.\n- **Return heap memory, never a local array.** The caller frees it after its last use.\n- **Strings:** `strlen(s) + 1` bytes; build with a second index `j`; end with `result[j] = '\\0';`. `'\\0'` is not `'0'`, `\"\\0\"` or `NULL`.\n- **realloc:** `int *tmp = realloc(a, newcount * sizeof(int)); if (tmp == NULL) { ... } a = tmp;`. It may move the block and keeps the old values. Never `a = realloc(a, ...)`.\n- Every `malloc`/`realloc` that succeeds is matched by exactly one `free`."
+    }
+   ]
   }
  ],
  "flashcards": [
@@ -314,6 +438,150 @@
    "topic": "c30-tpl-files",
    "front": "What's wrong? `while (!feof(f)) { fscanf(f, \"%d\", &x); sum += x; }`  And with `while (fscanf(f, \"%d\", &x) != EOF)`?",
    "back": "`feof` is true only **after** a read fails, so the failed read still runs `sum += x`: the last number can be added twice.\n`!= EOF` misses a return of 0 (bad input like `abc`): fscanf never moves past it, an infinite loop.\nTest the read: `while (fscanf(f, \"%d\", &x) == 1)`."
+  },
+  {
+   "id": "c30-exam-a-fc-01",
+   "topic": "c30-exam-a",
+   "front": "In `count_char`, what do you set `*frequency` and `*index` to **before** the loop, and why?",
+   "back": "```c\n*frequency = 0;\n*index = -1;\n```\nThese are the answers when `c` never occurs. If there is no match, the loop changes nothing, so the function already reports \"0 times, index -1\"."
+  },
+  {
+   "id": "c30-exam-a-fc-02",
+   "topic": "c30-exam-a",
+   "front": "In `count_char`, how does the loop know that a match is the **first** occurrence?",
+   "back": "Check the count **before** adding 1:\n```c\nif (s[i] == c) {\n    if (*frequency == 0) {\n        *index = i;\n    }\n    (*frequency)++;\n}\n```\n(Or test `*index == -1`.) Storing `i` on every match gives the **last** occurrence."
+  },
+  {
+   "id": "c30-exam-a-fc-03",
+   "topic": "c30-exam-a",
+   "front": "Why `(*frequency)++` and not `*frequency++`?",
+   "back": "`++` binds tighter than `*`, so `*frequency++` means `*(frequency++)`: it moves the **pointer** and leaves the count unchanged. `(*frequency)++` (or `*frequency += 1`) adds 1 to the int the pointer points at."
+  },
+  {
+   "id": "c30-exam-a-fc-04",
+   "topic": "c30-exam-a",
+   "front": "Loop header that walks every character of a string `s` without calling `strlen`?",
+   "back": "```c\nfor (int i = 0; s[i] != '\\0'; i++)\n```\nIt stops at the null terminator `'\\0'` (single quotes: it is a character). April 2023 Q1(k) asked for this condition."
+  },
+  {
+   "id": "c30-exam-a-fc-05",
+   "topic": "c30-exam-a",
+   "front": "How does `main` call `void count_char(char *s, char c, int *frequency, int *index)` and print the results?",
+   "back": "```c\nint freq, idx;\ncount_char(\"banana\", 'a', &freq, &idx);\nprintf(\"%d %d\\n\", freq, idx);   // 3 1\n```\nPass the **addresses** `&freq` and `&idx` so the function can store into them."
+  },
+  {
+   "id": "c30-exam-a-fc-06",
+   "topic": "c30-exam-a",
+   "front": "Write a struct for a student: a name of fewer than 32 characters, an int id and a double gpa. (Not on the reference sheet.)",
+   "back": "```c\nstruct student {\n    char name[32];\n    int id;\n    double gpa;\n};\n```\nThe type is `struct student`. Do not forget the `;` after `}`. Optional: `typedef struct student student_t;`"
+  },
+  {
+   "id": "c30-exam-a-fc-07",
+   "topic": "c30-exam-a",
+   "front": "`.` or `->`? With `struct student a;` and `struct student *p = &a;`, set the gpa to 3.5 both ways.",
+   "back": "```c\na.gpa = 3.5;     // a is a struct: dot\np->gpa = 3.5;    // p is a pointer: arrow\n(*p).gpa = 3.5;  // same as p->gpa\n```"
+  },
+  {
+   "id": "c30-exam-a-fc-08",
+   "topic": "c30-exam-a",
+   "front": "Make one `struct student` on the heap, set its fields, and free it.",
+   "back": "```c\nstruct student *b = malloc(sizeof(struct student));\nif (b == NULL) {\n    fprintf(stderr, \"out of memory\\n\");\n    return 1;\n}\nstrcpy(b->name, \"Grace\");\nb->id = 1002;\nb->gpa = 4.1;\n/* ... use b ... */\nfree(b);\n```\n`sizeof(struct student)`, **not** `sizeof(struct student *)`."
+  },
+  {
+   "id": "c30-exam-a-fc-09",
+   "topic": "c30-exam-a",
+   "front": "Why is `a.name = \"Ada\";` wrong for `char name[32]`, and what do you write instead?",
+   "back": "An array cannot be assigned with `=` (compile error). Copy the characters, including the `'\\0'`:\n```c\nstrcpy(a.name, \"Ada\");\n```"
+  },
+  {
+   "id": "c30-exam-a-fc-10",
+   "topic": "c30-exam-a",
+   "front": "A function is `void raise_gpa(struct student *s, double amount)`. How do you call it for the local `struct student a;` and for the heap `struct student *b`? Why a pointer parameter?",
+   "back": "`raise_gpa(&a, 0.3);` and `raise_gpa(b, 0.5);` (`b` already holds an address).\nThe pointer lets the function change the **caller's** struct (a struct parameter would be a copy) and avoids copying the whole struct. December 2018 Q6 required printing through a pointer."
+  },
+  {
+   "id": "c30-exam-a-fc-11",
+   "topic": "c30-exam-a",
+   "front": "The start of every \"`./prog FILE`\" program: argument check, open, fail with status 1. (`fopen`/`fclose` are not on the sheet.)",
+   "back": "```c\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        fprintf(stderr, \"usage: %s FILE\\n\", argv[0]);\n        return 1;\n    }\n    FILE *f = fopen(argv[1], \"r\");\n    if (f == NULL) {\n        fprintf(stderr, \"cannot open %s\\n\", argv[1]);\n        return 1;\n    }\n    /* read loop */\n    fclose(f);\n```\nIn a function: `if (f == NULL) return -1;`"
+  },
+  {
+   "id": "c30-exam-a-fc-12",
+   "topic": "c30-exam-a",
+   "front": "The three read loops: by line, by number, by character.",
+   "back": "```c\nchar line[101];\nwhile (fgets(line, 101, f) != NULL) { ... }  // keeps '\\n'\n\nint x;\nwhile (fscanf(f, \"%d\", &x) == 1) { ... }\n\nint ch;                                       // int, not char\nwhile ((ch = fgetc(f)) != EOF) { ... }\n```\nNever `while (!feof(f))`. `rewind(f);` goes back to the start."
+  },
+  {
+   "id": "c30-exam-b-fc-01",
+   "topic": "c30-exam-b",
+   "front": "How many bytes does an array of `n` ints need, and what is the `malloc` line? (`n * sizeof` is not on the sheet.)",
+   "back": "`n * sizeof(int)` bytes (4n on our machines).\n```c\nint *a = malloc(n * sizeof(int));\nif (a == NULL) {\n    return NULL;\n}\n```\n`malloc(n)` is only `n` **bytes**."
+  },
+  {
+   "id": "c30-exam-b-fc-02",
+   "topic": "c30-exam-b",
+   "front": "Write `int *doubled(const int *a, size_t n)`: a new heap array of `2 * a[i]`.",
+   "back": "```c\nint *doubled(const int *a, size_t n) {\n    int *result = malloc(n * sizeof(int));\n    if (result == NULL) {\n        return NULL;\n    }\n    for (size_t i = 0; i < n; i++) {\n        result[i] = 2 * a[i];\n    }\n    return result;\n}\n```"
+  },
+  {
+   "id": "c30-exam-b-fc-03",
+   "topic": "c30-exam-b",
+   "front": "A function returns a heap array. Who frees it, and why can't the function return `int result[n];` instead?",
+   "back": "The **caller** frees it, after its last use (`free(d);`). A local array lives on the stack and disappears when the function returns, so returning it gives a dangling pointer. Only `malloc`ed memory outlives the function (April 2023 Q1(l): it lives until it is freed)."
+  },
+  {
+   "id": "c30-exam-b-fc-04",
+   "topic": "c30-exam-b",
+   "front": "April 2022 Q3(b): allocate an array of 5 strings, each of length 10. (Six `malloc` calls.)",
+   "back": "```c\nchar **s = malloc(5 * sizeof(char *));\nfor (int i = 0; i < 5; i++) {\n    s[i] = malloc(10 + 1);    // + 1 for '\\0'\n}\n```\nThe first `sizeof` is of `char *` (one element is a pointer). Free each `s[i]`, then `s`."
+  },
+  {
+   "id": "c30-exam-b-fc-05",
+   "topic": "c30-exam-b",
+   "front": "What is the null terminator, and how many chars does `char abbrev[] = \"CISC\";` hold?",
+   "back": "`'\\0'`, the char with value 0. It marks the end of every C string. `strlen` does not count it. `abbrev` holds **5** chars: `'C' 'I' 'S' 'C' '\\0'`."
+  },
+  {
+   "id": "c30-exam-b-fc-06",
+   "topic": "c30-exam-b",
+   "front": "How many bytes for a heap copy of the string `s`? Write it.",
+   "back": "`strlen(s) + 1` (the `+ 1` is for `'\\0'`):\n```c\nchar *copy = malloc(strlen(s) + 1);\nif (copy == NULL) {\n    return NULL;\n}\nstrcpy(copy, s);    // copies the '\\0' too\n```\nNot `sizeof(s)`: that is the size of a pointer. For `\"abc\"`: `malloc(4)`."
+  },
+  {
+   "id": "c30-exam-b-fc-07",
+   "topic": "c30-exam-b",
+   "front": "`only_upper(s)` builds a string of the uppercase letters of `s`. What are its steps?",
+   "back": "1. Loop over `s` and **count** the uppercase letters.\n2. `malloc((count + 1) * sizeof(char))`, check `NULL`.\n3. Loop again: copy each uppercase letter to `result[j]`, `j++` (a second index).\n4. `result[j] = '\\0';` and `return result;`"
+  },
+  {
+   "id": "c30-exam-b-fc-08",
+   "topic": "c30-exam-b",
+   "front": "The line that every string-building function needs just before `return result;`?",
+   "back": "```c\nresult[j] = '\\0';\n```\nwhere `j` is the number of chars written. Without it, `printf(\"%s\")` and `strlen` read past the end (undefined behaviour)."
+  },
+  {
+   "id": "c30-exam-b-fc-09",
+   "topic": "c30-exam-b",
+   "front": "`'\\0'`, `'0'`, `\"\\0\"`, `NULL`: which one ends a string?",
+   "back": "`'\\0'` (a char, value 0; `0` also works).\n- `'0'` is the digit zero (value 48).\n- `\"\\0\"` is a string (a `char *`), not a char.\n- `NULL` is a null **pointer**."
+  },
+  {
+   "id": "c30-exam-b-fc-10",
+   "topic": "c30-exam-b",
+   "front": "The `realloc` line in `push_back(int *a, size_t *n, int value)` and what follows it?",
+   "back": "```c\nint *tmp = realloc(a, (*n + 1) * sizeof(int));\nif (tmp == NULL) {\n    return NULL;       // a is still valid\n}\ntmp[*n] = value;\n(*n)++;\nreturn tmp;\n```"
+  },
+  {
+   "id": "c30-exam-b-fc-11",
+   "topic": "c30-exam-b",
+   "front": "Why `int *tmp = realloc(a, ...)` and not `a = realloc(a, ...)`?",
+   "back": "If `realloc` fails it returns `NULL` but **does not free** the old block. With `a = realloc(a, ...)` you lose the only pointer to it: a memory leak, and the old data is gone. Check `tmp`, then `a = tmp;` (April 2022 Q3(c): `char *tmp = realloc(s[0], 20 + 1); if (tmp != NULL) s[0] = tmp;`)."
+  },
+  {
+   "id": "c30-exam-b-fc-12",
+   "topic": "c30-exam-b",
+   "front": "Four facts about `realloc(ptr, size)`.",
+   "back": "1. `size` is in **bytes**: `count * sizeof(type)` (a string: length `+ 1`).\n2. It keeps the old values and may **move** the block (the old address becomes invalid; do not free it).\n3. On failure: returns `NULL`, the old block is unchanged.\n4. `realloc(NULL, size)` acts like `malloc(size)`. Shrink to fit: `realloc(a, j * sizeof(int))`."
   }
  ],
  "quiz": [],
@@ -657,6 +925,439 @@
    ],
    "id": "c30-tpl-files-w-06",
    "topic": "c30-tpl-files"
+  },
+  {
+   "id": "c30-exam-a-w-01",
+   "topic": "c30-exam-a",
+   "stage": "faded",
+   "marks": 6,
+   "prompt": "**Question (6 marks)**\n\nComplete the C function\n\n```c\nvoid count_char(char *s, char c, int *frequency, int *index)\n```\n\nthat stores the number of times the character `c` occurs in the string `s` in `*frequency`, and the index of the **first** occurrence of `c` in `s` in `*index`. If `c` does not occur in `s`, `*frequency` is 0 and `*index` is -1. Then complete the call in `main` so that the program prints `3 1`.",
+   "starter": "#include <stdio.h>\n\nvoid count_char(char *s, char c, int *frequency, int *index) {\n    ____ = 0;\n    ____ = -1;\n    for (int i = 0; ____; i++) {\n        if (s[i] == c) {\n            if (____) {\n                ____ = i;\n            }\n            ____;\n        }\n    }\n}\n\nint main(void) {\n    int freq, idx;\n    count_char(\"banana\", 'a', ____, ____);\n    printf(\"%d %d\\n\", freq, idx);\n    return 0;\n}",
+   "solution": "#include <stdio.h>\n\nvoid count_char(char *s, char c, int *frequency, int *index) {\n    *frequency = 0;\n    *index = -1;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == c) {\n            if (*frequency == 0) {\n                *index = i;\n            }\n            (*frequency)++;\n        }\n    }\n}\n\nint main(void) {\n    int freq, idx;\n    count_char(\"banana\", 'a', &freq, &idx);\n    printf(\"%d %d\\n\", freq, idx);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`*frequency = 0;` and `*index = -1;` before the loop (through the pointers)"
+    },
+    {
+     "marks": 1,
+     "item": "loop condition `s[i] != '\\0'`"
+    },
+    {
+     "marks": 2,
+     "item": "first occurrence: `if (*frequency == 0)` (or `*index == -1`) tested **before** the count is increased, then `*index = i;`"
+    },
+    {
+     "marks": 1,
+     "item": "`(*frequency)++` (or `*frequency += 1`), not `*frequency++`"
+    },
+    {
+     "marks": 1,
+     "item": "call passes addresses: `count_char(\"banana\", 'a', &freq, &idx)`"
+    }
+   ],
+   "pitfalls": [
+    "`*frequency++` moves the pointer instead of increasing the count.",
+    "Testing `*frequency == 0` after `(*frequency)++` means it is never 0 at that point: `*index` stays -1.",
+    "Passing `freq, idx` instead of `&freq, &idx`."
+   ]
+  },
+  {
+   "id": "c30-exam-a-w-02",
+   "topic": "c30-exam-a",
+   "stage": "blank",
+   "marks": 6,
+   "prompt": "**Question (6 marks)**\n\nWrite a C function\n\n```c\nvoid count_digits(const char *s, int *count, int *first)\n```\n\nthat stores the number of **digit characters** (`'0'` to `'9'`) in the string `s` in `*count`, and the index of the **first** digit in `*first` (-1 if `s` contains no digit). Do not use `ctype.h`.\n\nExamples: for `\"CISC220 final\"`, `*count` is 3 and `*first` is 4. For `\"no digits\"`, 0 and -1. For `\"7up\"`, 1 and 0.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n\nvoid count_digits(const char *s, int *count, int *first) {\n    *count = 0;\n    *first = -1;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= '0' && s[i] <= '9') {\n            if (*first == -1) {\n                *first = i;\n            }\n            (*count)++;\n        }\n    }\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`*count = 0;` and `*first = -1;` before the loop"
+    },
+    {
+     "marks": 1,
+     "item": "loop over `s` until `'\\0'`"
+    },
+    {
+     "marks": 2,
+     "item": "digit test `s[i] >= '0' && s[i] <= '9'` (character constants, not 0 and 9)"
+    },
+    {
+     "marks": 1,
+     "item": "records `i` in `*first` only for the first digit"
+    },
+    {
+     "marks": 1,
+     "item": "increases the count through the pointer: `(*count)++`"
+    }
+   ],
+   "pitfalls": [
+    "`s[i] >= 0 && s[i] <= 9` compares with the character codes 0 and 9, not the digit characters `'0'` and `'9'` (December 2018 Q5 tested digit characters the same way).",
+    "`s[i] >= '0' || s[i] <= '9'` is true for every character: use `&&`.",
+    "Storing `i` on every digit gives the last digit, not the first."
+   ]
+  },
+  {
+   "id": "c30-exam-a-w-03",
+   "topic": "c30-exam-a",
+   "stage": "blank",
+   "marks": 10,
+   "prompt": "**Question (10 marks)**\n\nWrite a complete C program that:\n\n1. **(2 marks)** Defines a `struct student` holding a name (a string of fewer than 32 characters), an integer id and a GPA (a `double`).\n2. **(2 marks)** Defines `void print_student(const struct student *s)` that prints the student in the form `Ada (1001): 3.80` (GPA with 2 decimals) followed by a newline. The function must take a pointer; printing by value is not accepted.\n3. **(2 marks)** Defines `void raise_gpa(struct student *s, double amount)` that adds `amount` to the student's GPA, but never lets it go above 4.3.\n4. **(4 marks)** In `main`: creates a student named `Ada` (id 1001, GPA 3.5) as a **local variable**, and a student named `Grace` (id 1002, GPA 4.1) **on the heap** with `malloc`. It raises Ada's GPA by 0.3 and Grace's by 0.5, prints both, and frees any memory it allocated.\n\nThe output is\n\n```\nAda (1001): 3.80\nGrace (1002): 4.30\n```",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct student {\n    char name[32];\n    int id;\n    double gpa;\n};\n\nvoid print_student(const struct student *s) {\n    printf(\"%s (%d): %.2f\\n\", s->name, s->id, s->gpa);\n}\n\nvoid raise_gpa(struct student *s, double amount) {\n    s->gpa += amount;\n    if (s->gpa > 4.3) {\n        s->gpa = 4.3;\n    }\n}\n\nint main(void) {\n    struct student a;                      // on the stack\n    strcpy(a.name, \"Ada\");\n    a.id = 1001;\n    a.gpa = 3.5;\n\n    struct student *b = malloc(sizeof(struct student));   // on the heap\n    if (b == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return 1;\n    }\n    strcpy(b->name, \"Grace\");\n    b->id = 1002;\n    b->gpa = 4.1;\n\n    raise_gpa(&a, 0.3);\n    raise_gpa(b, 0.5);\n    print_student(&a);\n    print_student(b);\n\n    free(b);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "correct struct definition (char array, int, double, `;` after `}`)"
+    },
+    {
+     "marks": 2,
+     "item": "`print_student` uses `s->name`, `s->id`, `s->gpa` with `%s`, `%d`, `%.2f`"
+    },
+    {
+     "marks": 2,
+     "item": "`raise_gpa` updates `s->gpa` and caps it at 4.3"
+    },
+    {
+     "marks": 1,
+     "item": "local student filled with the dot and `strcpy(a.name, \"Ada\")`"
+    },
+    {
+     "marks": 1,
+     "item": "`malloc(sizeof(struct student))` with a `NULL` check, filled with `->`"
+    },
+    {
+     "marks": 1,
+     "item": "calls pass `&a` for the local student and `b` for the heap one"
+    },
+    {
+     "marks": 1,
+     "item": "`free(b)` (and no `free(&a)`)"
+    }
+   ],
+   "pitfalls": [
+    "`a.name = \"Ada\";` does not compile: arrays cannot be assigned.",
+    "`malloc(sizeof(struct student *))` allocates only a pointer's worth of bytes.",
+    "Calling `print_student(a)`: the function wants an address, `&a`."
+   ]
+  },
+  {
+   "id": "c30-exam-a-w-04",
+   "topic": "c30-exam-a",
+   "stage": "blank",
+   "marks": 9,
+   "prompt": "**Question (9 marks)**\n\nA shop stores each item as\n\n```c\nstruct item {\n    char name[20];\n    int qty;\n    double price;\n};\n```\n\n1. **(3 marks)** Write `struct item *make_item(const char *name, int qty, double price)` that returns a pointer to a **newly created** `struct item` on the heap holding the given values, or `NULL` if the allocation fails. You may assume `name` has fewer than 20 characters.\n2. **(2 marks)** Write `double item_value(const struct item *it)` that returns the quantity times the price.\n3. **(2 marks)** Write `void sell(struct item *it, int n)` that removes `n` from the quantity; if there are fewer than `n`, the quantity becomes 0.\n4. **(2 marks)** Write a `main` that makes `struct item pen = {\"pen\", 10, 1.25};` as a local variable and a mug (4 at 8.50) with `make_item`, sells 3 pens and 9 mugs, prints each as below, and frees what it allocated.\n\n```\npen: 7 left, worth 8.75\nmug: 0 left, worth 0.00\n```",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct item {\n    char name[20];\n    int qty;\n    double price;\n};\n\nstruct item *make_item(const char *name, int qty, double price) {\n    struct item *it = malloc(sizeof(struct item));\n    if (it == NULL) {\n        return NULL;\n    }\n    strcpy(it->name, name);\n    it->qty = qty;\n    it->price = price;\n    return it;\n}\n\ndouble item_value(const struct item *it) {\n    return it->qty * it->price;\n}\n\nvoid sell(struct item *it, int n) {\n    if (n > it->qty) {\n        n = it->qty;\n    }\n    it->qty -= n;\n}\n\nint main(void) {\n    struct item pen = {\"pen\", 10, 1.25};\n    struct item *mug = make_item(\"mug\", 4, 8.50);\n    if (mug == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return 1;\n    }\n    sell(&pen, 3);\n    sell(mug, 9);\n    printf(\"%s: %d left, worth %.2f\\n\", pen.name, pen.qty, item_value(&pen));\n    printf(\"%s: %d left, worth %.2f\\n\", mug->name, mug->qty, item_value(mug));\n    free(mug);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`malloc(sizeof(struct item))` and returns `NULL` if it fails"
+    },
+    {
+     "marks": 2,
+     "item": "`make_item` copies the name with `strcpy(it->name, name)` and sets qty and price with `->`; returns the pointer"
+    },
+    {
+     "marks": 2,
+     "item": "`item_value` returns `it->qty * it->price`"
+    },
+    {
+     "marks": 2,
+     "item": "`sell` caps `n` at the quantity and subtracts through `it->qty`"
+    },
+    {
+     "marks": 2,
+     "item": "`main` uses `&pen` / `pen.` for the local item and `mug` / `mug->` for the heap one, checks `NULL`, frees `mug`"
+    }
+   ],
+   "pitfalls": [
+    "Returning the address of a local `struct item` from `make_item`: it no longer exists after the function returns. Use `malloc`.",
+    "`it.qty` on a pointer: use `it->qty`.",
+    "Forgetting `free(mug)`, or freeing `&pen`."
+   ]
+  },
+  {
+   "id": "c30-exam-a-w-05",
+   "topic": "c30-exam-a",
+   "stage": "blank",
+   "marks": 7,
+   "prompt": "**Question (7 marks)**\n\nWrite a C function\n\n```c\nint lines_containing(const char *filename, char c)\n```\n\nthat returns the number of lines in the text file named `filename` that contain the character `c` at least once. If the file cannot be opened, the function returns -1. Each line of the file has fewer than 100 characters. Read the file one line at a time with `fgets`.\n\nExample: if the file holds\n\n```\nroses are red\nviolets are blue\nC is hard\nbut so are you\n```\n\nthen `lines_containing(filename, 'o')` returns 3 and `lines_containing(filename, 'z')` returns 0.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <string.h>\n\nint lines_containing(const char *filename, char c) {\n    FILE *f = fopen(filename, \"r\");\n    if (f == NULL) {\n        return -1;\n    }\n    char line[101];\n    int count = 0;\n    while (fgets(line, 101, f) != NULL) {\n        if (strchr(line, c) != NULL) {\n            count++;\n        }\n    }\n    fclose(f);\n    return count;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`FILE *f = fopen(filename, \"r\");`"
+    },
+    {
+     "marks": 1,
+     "item": "returns -1 if `f == NULL`"
+    },
+    {
+     "marks": 1,
+     "item": "line buffer big enough: at least 101 chars (99 + `'\\n'` + `'\\0'`)"
+    },
+    {
+     "marks": 2,
+     "item": "loop `while (fgets(line, 101, f) != NULL)`"
+    },
+    {
+     "marks": 1,
+     "item": "counts the line once if it contains `c` (`strchr`, or a loop with a flag/break)"
+    },
+    {
+     "marks": 1,
+     "item": "`fclose(f)` and returns the count"
+    }
+   ],
+   "pitfalls": [
+    "Counting every occurrence of `c` instead of each line once: a line with two `o`s must add only 1.",
+    "`while (!feof(f))` runs the body one extra time.",
+    "Returning before `fclose(f)`."
+   ]
+  },
+  {
+   "id": "c30-exam-a-w-06",
+   "topic": "c30-exam-a",
+   "stage": "blank",
+   "marks": 10,
+   "prompt": "**Question (10 marks)**\n\nWrite a complete C program having a `main` function that requires one command-line argument which is a file name. If one command-line argument is not given, the program prints a usage message to standard error and exits with an exit status of 1. If the file cannot be opened, it prints an error message to standard error and exits with status 1.\n\nThe file contains integers separated by spaces and/or newlines. The program reads them with `fscanf` (until end of file or until something that is not an integer), computes their average, then uses `rewind` to read them a second time and counts how many are **strictly greater than the average**. It prints\n\n```\nCOUNT of N values are above the average AVG\n```\n\nwith the average to 2 decimals, closes the file and exits with status 0. If the file has no integers, it prints `no numbers` instead.\n\nExample: if `nums.txt` holds `4 8 15` on line 1, `16 23` on line 2 and `42` on line 3, then `./above nums.txt` prints `2 of 6 values are above the average 18.00`.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        fprintf(stderr, \"usage: %s FILE\\n\", argv[0]);\n        return 1;\n    }\n    FILE *f = fopen(argv[1], \"r\");\n    if (f == NULL) {\n        fprintf(stderr, \"cannot open %s\\n\", argv[1]);\n        return 1;\n    }\n    int x;\n    int sum = 0;\n    int n = 0;\n    while (fscanf(f, \"%d\", &x) == 1) {\n        sum += x;\n        n++;\n    }\n    if (n == 0) {\n        printf(\"no numbers\\n\");\n        fclose(f);\n        return 0;\n    }\n    double avg = (double) sum / n;\n    rewind(f);\n    int count = 0;\n    while (fscanf(f, \"%d\", &x) == 1) {\n        if (x > avg) {\n            count++;\n        }\n    }\n    fclose(f);\n    printf(\"%d of %d values are above the average %.2f\\n\", count, n, avg);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "`argc != 2` check: message to `stderr`, `return 1`"
+    },
+    {
+     "marks": 2,
+     "item": "`fopen(argv[1], \"r\")` with a `NULL` check (message, `return 1`)"
+    },
+    {
+     "marks": 2,
+     "item": "first loop `while (fscanf(f, \"%d\", &x) == 1)` sums and counts"
+    },
+    {
+     "marks": 1,
+     "item": "average computed as a `double` (cast before dividing); no division by 0 when there are no numbers"
+    },
+    {
+     "marks": 2,
+     "item": "`rewind(f)` then a second `fscanf` loop counting values `> avg`"
+    },
+    {
+     "marks": 1,
+     "item": "prints in the required format and calls `fclose(f)` on every path after a successful open"
+    }
+   ],
+   "pitfalls": [
+    "`sum / n` with two ints truncates: 107 / 6 is 17, not 17.83.",
+    "Comparing `fscanf(...) != EOF`: a word in the file makes `fscanf` return 0 forever (infinite loop).",
+    "Forgetting `rewind(f)`: the second loop reads nothing.",
+    "Opening `argv[0]` (the program's own name) instead of `argv[1]`."
+   ]
+  },
+  {
+   "id": "c30-exam-b-w-01",
+   "topic": "c30-exam-b",
+   "stage": "faded",
+   "marks": 5,
+   "prompt": "**Question (5 marks)**\n\nFill in the blanks so that\n\n```c\nint *doubled(const int *a, size_t n)\n```\n\nreturns a new array on the heap holding the `n` values of `a`, each multiplied by 2, or `NULL` if the memory cannot be allocated, and so that `main` prints `6 -2 20 14 ` and frees the array.",
+   "starter": "#include <stdio.h>\n#include <stdlib.h>\n\nint *doubled(const int *a, size_t n) {\n    int *result = malloc(____);\n    if (____) {\n        return NULL;\n    }\n    for (size_t i = 0; i < n; i++) {\n        ____ = 2 * a[i];\n    }\n    return ____;\n}\n\nint main(void) {\n    int a[] = {3, -1, 10, 7};\n    int *d = doubled(a, 4);\n    if (d == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return 1;\n    }\n    for (size_t i = 0; i < 4; i++) {\n        printf(\"%d \", d[i]);\n    }\n    printf(\"\\n\");\n    ____;\n    return 0;\n}",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint *doubled(const int *a, size_t n) {\n    int *result = malloc(n * sizeof(int));\n    if (result == NULL) {\n        return NULL;\n    }\n    for (size_t i = 0; i < n; i++) {\n        result[i] = 2 * a[i];\n    }\n    return result;\n}\n\nint main(void) {\n    int a[] = {3, -1, 10, 7};\n    int *d = doubled(a, 4);\n    if (d == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return 1;\n    }\n    for (size_t i = 0; i < 4; i++) {\n        printf(\"%d \", d[i]);\n    }\n    printf(\"\\n\");\n    free(d);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "`malloc(n * sizeof(int))`"
+    },
+    {
+     "marks": 1,
+     "item": "`result == NULL` check"
+    },
+    {
+     "marks": 1,
+     "item": "`result[i] = 2 * a[i];` and `return result;`"
+    },
+    {
+     "marks": 1,
+     "item": "`free(d);` in main"
+    }
+   ],
+   "pitfalls": [
+    "`malloc(n)` allocates n bytes, not n ints.",
+    "`malloc(sizeof(int))` allocates one int.",
+    "Freeing `result` inside `doubled` before returning it."
+   ]
+  },
+  {
+   "id": "c30-exam-b-w-02",
+   "topic": "c30-exam-b",
+   "stage": "blank",
+   "marks": 6,
+   "prompt": "**Question (6 marks)**\n\nGiven\n\n```c\nstruct point {\n    int x;\n    int y;\n};\n```\n\nwrite a C function\n\n```c\nstruct point *make_points(const int *xs, const int *ys, size_t n)\n```\n\nthat takes two arrays of the same length `n` and returns a new array on the heap of `n` points, where point `i` has x-coordinate `xs[i]` and y-coordinate `ys[i]`, or `NULL` if the memory cannot be allocated. Then write a `main` that calls it with `int xs[] = {1, 4, -2};` and `int ys[] = {5, 0, 9};`, prints each point as `(1, 5)` on its own line, and frees the array.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nstruct point {\n    int x;\n    int y;\n};\n\nstruct point *make_points(const int *xs, const int *ys, size_t n) {\n    struct point *pts = malloc(n * sizeof(struct point));\n    if (pts == NULL) {\n        return NULL;\n    }\n    for (size_t i = 0; i < n; i++) {\n        pts[i].x = xs[i];\n        pts[i].y = ys[i];\n    }\n    return pts;\n}\n\nint main(void) {\n    int xs[] = {1, 4, -2};\n    int ys[] = {5, 0, 9};\n    struct point *pts = make_points(xs, ys, 3);\n    if (pts == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return 1;\n    }\n    for (size_t i = 0; i < 3; i++) {\n        printf(\"(%d, %d)\\n\", pts[i].x, pts[i].y);\n    }\n    free(pts);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "`malloc(n * sizeof(struct point))`"
+    },
+    {
+     "marks": 1,
+     "item": "returns `NULL` if the allocation fails"
+    },
+    {
+     "marks": 1,
+     "item": "sets `pts[i].x` and `pts[i].y` in a loop (dot, because `pts[i]` is a struct) and returns `pts`"
+    },
+    {
+     "marks": 1,
+     "item": "main checks for `NULL` and prints each point with `pts[i].x`, `pts[i].y`"
+    },
+    {
+     "marks": 1,
+     "item": "`free(pts);` once (one `malloc`, one `free`)"
+    }
+   ],
+   "pitfalls": [
+    "`malloc(n * sizeof(struct point *))`: the size of a pointer, not of a point.",
+    "`pts[i]->x`: `pts[i]` is a struct, so use the dot (or `(pts + i)->x`).",
+    "Calling `free(pts[i])` for each point: they are not separate allocations."
+   ]
+  },
+  {
+   "id": "c30-exam-b-w-03",
+   "topic": "c30-exam-b",
+   "stage": "blank",
+   "marks": 8,
+   "prompt": "**Question (8 marks)**\n\nWrite a C function\n\n```c\nchar *only_upper(const char *s)\n```\n\nthat returns a **new string on the heap** made of the uppercase letters (`'A'` to `'Z'`) of `s`, in the order they appear. Allocate **exactly** the number of bytes needed. Return `NULL` if the memory cannot be allocated. `s` must not be changed and you may not use `ctype.h`.\n\nExamples: `only_upper(\"Queen's University CISC\")` returns `\"QUCISC\"`; `only_upper(\"no caps\")` returns `\"\"`.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nchar *only_upper(const char *s) {\n    size_t count = 0;\n    for (size_t i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'A' && s[i] <= 'Z') {\n            count++;\n        }\n    }\n    char *result = malloc((count + 1) * sizeof(char));\n    if (result == NULL) {\n        return NULL;\n    }\n    size_t j = 0;\n    for (size_t i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'A' && s[i] <= 'Z') {\n            result[j] = s[i];\n            j++;\n        }\n    }\n    result[j] = '\\0';\n    return result;\n}",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "first pass counts the uppercase letters (`s[i] >= 'A' && s[i] <= 'Z'`)"
+    },
+    {
+     "marks": 2,
+     "item": "`malloc(count + 1)` (or `(count + 1) * sizeof(char)`) and a `NULL` check"
+    },
+    {
+     "marks": 2,
+     "item": "second pass copies with a separate index `j` into the new string"
+    },
+    {
+     "marks": 2,
+     "item": "`result[j] = '\\0';` before `return result;`"
+    }
+   ],
+   "pitfalls": [
+    "`malloc(strlen(s))` is not exactly enough (and still forgets the `+ 1`).",
+    "Using `result[i]` for both strings leaves garbage gaps.",
+    "Forgetting the `'\\0'`: the result is not a string."
+   ]
+  },
+  {
+   "id": "c30-exam-b-w-04",
+   "topic": "c30-exam-b",
+   "stage": "blank",
+   "marks": 8,
+   "prompt": "**Question (8 marks)**\n\nWrite a C function\n\n```c\nchar *dashed(const char *s)\n```\n\nthat returns a **new string on the heap** holding the characters of `s` with a `'-'` between every two neighbouring characters. `s` must not be changed. Allocate exactly the number of bytes needed. Return `NULL` if the memory cannot be allocated.\n\nExamples: `dashed(\"CISC\")` returns `\"C-I-S-C\"` (7 characters); `dashed(\"a\")` returns `\"a\"`; `dashed(\"\")` returns `\"\"`.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nchar *dashed(const char *s) {\n    size_t len = strlen(s);\n    size_t size = (len == 0) ? 1 : 2 * len;     // 2*len - 1 chars + '\\0'\n    char *result = malloc(size * sizeof(char));\n    if (result == NULL) {\n        return NULL;\n    }\n    size_t j = 0;\n    for (size_t i = 0; i < len; i++) {\n        if (i > 0) {\n            result[j] = '-';\n            j++;\n        }\n        result[j] = s[i];\n        j++;\n    }\n    result[j] = '\\0';\n    return result;\n}",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "size: `2 * len - 1` chars plus 1 for `'\\0'` (that is `2 * len`), and 1 byte when `len` is 0"
+    },
+    {
+     "marks": 1,
+     "item": "`malloc` with a `NULL` check"
+    },
+    {
+     "marks": 3,
+     "item": "loop copies each char with an output index `j`, writing `'-'` before every char except the first"
+    },
+    {
+     "marks": 2,
+     "item": "ends the string with `result[j] = '\\0';` and returns it"
+    }
+   ],
+   "pitfalls": [
+    "`2 * len - 1` bytes forgets the `'\\0'`; with `len` = 0 and `size_t`, `2 * len - 1` wraps around to a huge number.",
+    "Writing a `'-'` after every char puts one at the end: `\"C-I-S-C-\"`.",
+    "Forgetting `result[j] = '\\0';`."
+   ]
+  },
+  {
+   "id": "c30-exam-b-w-05",
+   "topic": "c30-exam-b",
+   "stage": "blank",
+   "marks": 7,
+   "prompt": "**Question (7 marks)**\n\nWrite a C function\n\n```c\nint *push_back(int *a, size_t *n, int value)\n```\n\n`a` is an array on the heap holding `*n` ints (or `NULL` when `*n` is 0). The function uses `realloc` to make the array one element bigger, stores `value` in the new last element, adds 1 to `*n`, and returns the (possibly moved) array. If `realloc` fails, the function returns `NULL` and leaves `a` and `*n` unchanged.\n\nAlso write the lines a caller uses to append `v` to its array `int *arr` of size `size_t len`, freeing `arr` and returning 1 from `main` if `push_back` fails.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint *push_back(int *a, size_t *n, int value) {\n    int *tmp = realloc(a, (*n + 1) * sizeof(int));\n    if (tmp == NULL) {\n        return NULL;            // a is still valid and unchanged\n    }\n    tmp[*n] = value;\n    (*n)++;\n    return tmp;\n}\n\n// in the caller:\nint *tmp = push_back(arr, &len, v);\nif (tmp == NULL) {\n    free(arr);\n    return 1;\n}\narr = tmp;",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "`realloc(a, (*n + 1) * sizeof(int))` (bytes, one more element)"
+    },
+    {
+     "marks": 1,
+     "item": "result stored in a temporary pointer and checked for `NULL`; returns `NULL` without freeing `a`"
+    },
+    {
+     "marks": 2,
+     "item": "`tmp[*n] = value;` then `(*n)++` (in that order), returns `tmp`"
+    },
+    {
+     "marks": 2,
+     "item": "caller: `tmp = push_back(arr, &len, v)`, on `NULL` frees `arr`, else `arr = tmp`"
+    }
+   ],
+   "pitfalls": [
+    "`a = realloc(a, ...)` leaks the block when `realloc` fails.",
+    "`realloc(a, *n + 1)`: bytes, not ints.",
+    "Increasing `*n` first and then writing `tmp[*n]` writes one past the end."
+   ]
+  },
+  {
+   "id": "c30-exam-b-w-06",
+   "topic": "c30-exam-b",
+   "stage": "blank",
+   "marks": 8,
+   "prompt": "**Question (8 marks)**\n\nWrite a C function\n\n```c\nint *keep_evens(int *a, size_t *n)\n```\n\n`a` is an array on the heap holding `*n` ints. The function moves the even values to the front of `a` (keeping their order), sets `*n` to how many there are, and then uses `realloc` to **shrink** the array to exactly that many ints, returning the (possibly moved) array. If no value is even, it frees `a`, sets `*n` to 0 and returns `NULL`. If `realloc` fails, it returns the original array (still valid, just bigger than needed).\n\nExample: `{5, 8, 2, 7, 6, 1, 4}` with `*n == 7` becomes `{8, 2, 6, 4}` with `*n == 4`.",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint *keep_evens(int *a, size_t *n) {\n    size_t j = 0;\n    for (size_t i = 0; i < *n; i++) {\n        if (a[i] % 2 == 0) {\n            a[j] = a[i];\n            j++;\n        }\n    }\n    *n = j;\n    if (j == 0) {\n        free(a);\n        return NULL;\n    }\n    int *tmp = realloc(a, j * sizeof(int));\n    if (tmp == NULL) {\n        return a;               // shrinking failed: the old, bigger block still works\n    }\n    return tmp;\n}",
+   "rubric": [
+    {
+     "marks": 2,
+     "item": "packs the even values to the front with a second index `j` (`a[i] % 2 == 0`)"
+    },
+    {
+     "marks": 1,
+     "item": "sets `*n = j`"
+    },
+    {
+     "marks": 1,
+     "item": "when `j == 0`: `free(a)` and returns `NULL` (no `realloc(a, 0)`)"
+    },
+    {
+     "marks": 2,
+     "item": "`int *tmp = realloc(a, j * sizeof(int));`"
+    },
+    {
+     "marks": 2,
+     "item": "returns `a` if `tmp == NULL`, otherwise `tmp`"
+    }
+   ],
+   "pitfalls": [
+    "`realloc(a, j)`: j bytes, not j ints.",
+    "Returning `NULL` when shrinking fails throws away an array that is still perfectly good.",
+    "`a[i] % 2 == 1` misses negative odd numbers (`-3 % 2` is -1); test evens with `== 0`."
+   ]
   }
  ]
 }
