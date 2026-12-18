@@ -4,6 +4,56 @@
  "goal": "What a friend saw on the exam, drilled as code you write: structs, malloc with sizeof, realloc, strings and out-pointers, complete programs.",
  "topics": [
   {
+   "id": "c29-structs",
+   "title": "Structs and pointers to structs",
+   "notebook": "c/struct.ipynb",
+   "priority": "high",
+   "examNote": "**Your friend: \"a struct and a pointer to a struct\" was on the exam.** Every recent final has a struct question:\n\n- **April 2023 Q2 and April 2022 Q4** (4 + 2 + 4 marks): define a struct for an assessment item (`char name[128]`, `int`, `double`), write a `typedef`, then a function that returns a **pointer to a new heap item** filled from its parameters with `strcpy` (2023) or returns an independent copy (2022).\n- **December 2018 Q6** (10 marks): a `car` struct (make, model, year), a print function that takes a **pointer** to the struct, two initialised cars in `main`, print both.\n\nNothing about struct syntax is on the reference sheet: `struct`, `typedef`, the `;`, `.` vs `->` all come from memory.",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "### 1. Define it (memorise: NOT on the reference sheet)\n\n```c\nstruct student {\n    char name[32];   // a string of fewer than 32 chars: room for the '\\0'\n    int id;\n    double gpa;      // \"floating-point\" means double\n};                   // the ; after } is required\n\ntypedef struct student student;   // now `student` means `struct student`\n```\n\nOr both at once: `typedef struct { char name[32]; int id; } student;`.\n\n| You have | Member access | Example |\n|---|---|---|\n| a struct `s` | `.` | `s.id = 5;` |\n| a pointer `p` to a struct | `->` | `p->id = 5;` |\n| same thing, long form | `(*p).` | `(*p).id = 5;` (brackets needed: `*p.id` means `*(p.id)`) |\n\nThe sheet gives `&x`, `*ptr`, `malloc`, `sizeof(typ)`, `strcpy`, `strlen`. It does **not** give `struct`, `typedef`, `.`/`->`, `n * sizeof(type)` or `strlen + 1`."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nstruct student {\n    char name[32];      // fewer than 32 chars + '\\0'\n    int id;\n    double gpa;\n};                      // <-- the ; is required\ntypedef struct student student;\n\nvoid print_student(const student *s) {\n    printf(\"%s (%d) %.2f\\n\", s->name, s->id, s->gpa);\n}\n\nvoid add_bonus(student *s, double bonus) {\n    s->gpa += bonus;    // same as (*s).gpa += bonus;\n}\n\nint main(void) {\n    student a = {\"Ana\", 101, 3.5};                          // brace initialiser, in order\n    student b = {.id = 102, .gpa = 2.9, .name = \"Ben\"};     // designated initialiser\n    student c;\n    strcpy(c.name, \"Cal\");          // c.name = \"Cal\"; does NOT compile\n    c.id = 103;\n    c.gpa = 3.1;\n    student *p = &c;\n    add_bonus(p, 0.2);\n    print_student(&a);\n    print_student(&b);\n    print_student(p);\n    printf(\"%d %d\\n\", (*p).id, p->id);\n    return 0;\n}\n\n/* output:\nAna (101) 3.50\nBen (102) 2.90\nCal (103) 3.30\n103 103\n*/",
+     "caption": "initialise three ways, print through a const pointer, modify through a pointer (verified)"
+    },
+    {
+     "type": "pitfall",
+     "text": "`c.name = \"Cal\";` does **not compile** (`assignment to expression with array type`): an array is never assigned with `=`. Use `strcpy(c.name, \"Cal\");`. The `{\"Cal\", ...}` brace form is allowed only in the **declaration**. And `char name[32]` holds at most 31 characters plus the `'\\0'`: for \"fewer than N characters\" use `[N]`, for \"up to N characters\" use `[N + 1]`."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct pet {\n    char *name;     // points at a heap copy of the name\n    int age;\n};\n\nstruct pet *make_pet(const char *name, int age) {\n    struct pet *p = malloc(sizeof(struct pet));\n    if (p == NULL) {\n        return NULL;\n    }\n    p->name = malloc(strlen(name) + 1);   // + 1 for the '\\0'\n    if (p->name == NULL) {\n        free(p);\n        return NULL;\n    }\n    strcpy(p->name, name);\n    p->age = age;\n    return p;\n}\n\nvoid destroy_pet(struct pet *p) {\n    if (p != NULL) {\n        free(p->name);      // the member first...\n        free(p);            // ...then the struct\n    }\n}\n\nint main(void) {\n    char buf[] = \"Rex\";\n    struct pet *d = make_pet(buf, 4);\n    if (d == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return EXIT_FAILURE;\n    }\n    buf[0] = 'T';                       // does not change d->name\n    printf(\"%s is %d\\n\", d->name, d->age);\n    destroy_pet(d);\n    return EXIT_SUCCESS;\n}\n\n/* output (valgrind: no errors, no leaks):\nRex is 4\n*/",
+     "caption": "heap constructor with a char * member, and the matching destroy (verified)"
+    },
+    {
+     "type": "check",
+     "q": "In `make_pet`, why `malloc(sizeof(struct pet))` and not `malloc(sizeof(struct pet *))`? And why `strlen(name) + 1`?",
+     "a": "`sizeof(struct pet *)` is the size of a **pointer** (8 bytes), not of the struct, so writing the members goes past the block. `strlen` does not count the `'\\0'`, and `strcpy` copies it, so the copy needs one more byte."
+    },
+    {
+     "type": "code",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct item {\n    char name[20];\n    double price;\n};\n\n// index of the most expensive item (first one on a tie), -1 if n == 0\nint priciest(const struct item *items, size_t n) {\n    if (n == 0) {\n        return -1;\n    }\n    size_t best = 0;\n    for (size_t i = 1; i < n; i++) {\n        if (items[i].price > items[best].price) {\n            best = i;\n        }\n    }\n    return (int) best;\n}\n\ndouble average_price(const struct item *items, size_t n) {\n    double sum = 0.0;\n    for (size_t i = 0; i < n; i++) {\n        sum += items[i].price;\n    }\n    return sum / n;\n}\n\nint main(void) {\n    struct item shelf[3] = {{\"pen\", 1.50}, {\"book\", 12.00}, {\"mug\", 8.25}};   // stack array\n    int k = priciest(shelf, 3);\n    printf(\"%s %.2f\\n\", shelf[k].name, average_price(shelf, 3));\n\n    size_t n = 2;\n    struct item *heap = malloc(n * sizeof(struct item));                // heap array\n    if (heap == NULL) {\n        return EXIT_FAILURE;\n    }\n    strcpy(heap[0].name, \"tea\");\n    heap[0].price = 4.0;\n    strcpy(heap[1].name, \"jam\");\n    heap[1].price = 6.0;\n    printf(\"%s %.2f\\n\", heap[priciest(heap, n)].name, average_price(heap, n));\n    free(heap);\n    return EXIT_SUCCESS;\n}\n\n/* output (valgrind: no errors, no leaks):\nbook 7.25\njam 5.00\n*/",
+     "caption": "arrays of structs: best index and average, stack array and heap array (verified)"
+    },
+    {
+     "type": "pitfall",
+     "text": "Never return `&local` (a local struct dies when the function returns: gcc warns `function returns address of local variable`). Either return the struct **by value** (`struct point make_point(...) { struct point p = {x, y}; return p; }` is fine: it returns a copy) or `malloc` it and return the pointer. In `destroy`, free the **member first, then the struct**: after `free(p)`, `p->name` is a use-after-free."
+    },
+    {
+     "type": "check",
+     "q": "`items` is a `struct item *` pointing at a heap array. Which are right: `items[i].price`, `items[i]->price`, `(items + i)->price`?",
+     "a": "`items[i].price` and `(items + i)->price`. `items[i]` is a **struct** (not a pointer), so it takes `.`; `items + i` is a pointer, so it takes `->`. `items[i]->price` does not compile."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- `struct T { ... };` with the **`;`**; `typedef struct T T;` (memorise, not on the sheet).\n- Struct variable: `.`; pointer to struct: `->` = `(*p).`. Array element `a[i]` is a struct: `a[i].x`.\n- `char name[N]` member: fill with `strcpy`, never `=` (except a brace initialiser in the declaration).\n- Print with `const struct T *p`; modify with `struct T *p`; call with `&s` or `&a[i]`.\n- Heap struct: `malloc(sizeof(struct T))`, check `NULL`, fill, return the pointer. Heap array: `malloc(n * sizeof(struct T))`.\n- `char *` member: `malloc(strlen(s) + 1)` then `strcpy`; on failure free what you already got. Destroy: `free(p->name); free(p);`.\n- Returning a struct **by value** is fine; returning the **address of a local** is not.\n- Best element: keep the index (or pointer) of the best so far, start at element 0, loop from 1, `>` keeps the first on ties."
+    }
+   ]
+  },
+  {
    "id": "c29-heap",
    "title": "malloc with sizeof, and resizing with realloc",
    "notebook": "c/allocating_and_deallocating_memory.ipynb",
@@ -153,6 +203,90 @@
   }
  ],
  "flashcards": [
+  {
+   "id": "c29-structs-fc-01",
+   "topic": "c29-structs",
+   "front": "Write a struct `book` with a title (fewer than 80 chars), a year (int) and a price (floating-point).",
+   "back": "```c\nstruct book {\n    char title[80];\n    int year;\n    double price;\n};\n```\nDon't forget the `;` after `}`. \"fewer than 80\" means `[80]` (79 chars + `'\\0'`)."
+  },
+  {
+   "id": "c29-structs-fc-02",
+   "topic": "c29-structs",
+   "front": "Write a typedef so that `book` means `struct book`. Then the one-step form.",
+   "back": "```c\ntypedef struct book book;\n\ntypedef struct {\n    char title[80];\n    int year;\n} book;\n```"
+  },
+  {
+   "id": "c29-structs-fc-03",
+   "topic": "c29-structs",
+   "front": "`struct book b;` and `struct book *p = &b;` Three ways to set the year to 2001.",
+   "back": "`b.year = 2001;`\n`p->year = 2001;`\n`(*p).year = 2001;`\n\nNot `*p.year` (that means `*(p.year)`: compile error)."
+  },
+  {
+   "id": "c29-structs-fc-04",
+   "topic": "c29-structs",
+   "front": "Set `b.title` to \"Dune\" after `struct book b;`. Why not `b.title = \"Dune\";`?",
+   "back": "`strcpy(b.title, \"Dune\");`\n\nAn array cannot be assigned with `=` (error: assignment to expression with array type). Only a declaration may use a brace initialiser: `struct book b = {\"Dune\", 1965, 9.99};`."
+  },
+  {
+   "id": "c29-structs-fc-05",
+   "topic": "c29-structs",
+   "front": "Designated initialiser for a `struct book` (title, year, price).",
+   "back": "```c\nstruct book b = {.title = \"Dune\", .year = 1965, .price = 9.99};\n```\nAny order; members you leave out become 0."
+  },
+  {
+   "id": "c29-structs-fc-06",
+   "topic": "c29-structs",
+   "front": "Prototype of a function that prints a `struct book` through a pointer and cannot change it. How is it called?",
+   "back": "```c\nvoid print_book(const struct book *b);\n\nprint_book(&b);       // a variable\nprint_book(&shelf[i]); // an array element\nprint_book(p);        // already a pointer\n```\nInside: `b->title`, `b->year`."
+  },
+  {
+   "id": "c29-structs-fc-07",
+   "topic": "c29-structs",
+   "front": "Function that raises a `struct employee`'s `salary` (double) by `pct` percent.",
+   "back": "```c\nvoid raise_salary(struct employee *e, double pct) {\n    e->salary *= 1 + pct / 100;\n}\n```\nCalled `raise_salary(&emp, 5);`. Passing `struct employee e` by value would change only a copy."
+  },
+  {
+   "id": "c29-structs-fc-08",
+   "topic": "c29-structs",
+   "front": "Heap constructor `struct book *make_book(const char *title, int year)` (title is `char title[80]`).",
+   "back": "```c\nstruct book *b = malloc(sizeof(struct book));\nif (b == NULL) {\n    return NULL;\n}\nstrcpy(b->title, title);\nb->year = year;\nreturn b;\n```"
+  },
+  {
+   "id": "c29-structs-fc-09",
+   "topic": "c29-structs",
+   "front": "A struct has `char *name`. How do you store a heap copy of the string `s` in it?",
+   "back": "```c\np->name = malloc(strlen(s) + 1);   // + 1 for '\\0'\nif (p->name == NULL) {\n    free(p);\n    return NULL;\n}\nstrcpy(p->name, s);\n```\n`p->name = s;` only copies the address: not independent."
+  },
+  {
+   "id": "c29-structs-fc-10",
+   "topic": "c29-structs",
+   "front": "Write `destroy_pet` for `struct pet { char *name; int age; };`.",
+   "back": "```c\nvoid destroy_pet(struct pet *p) {\n    if (p != NULL) {\n        free(p->name);\n        free(p);\n    }\n}\n```\nMember first, struct second: after `free(p)` you may not read `p->name`."
+  },
+  {
+   "id": "c29-structs-fc-11",
+   "topic": "c29-structs",
+   "front": "Allocate a heap array of `n` `struct book`s and set the first one's year to 2000.",
+   "back": "```c\nstruct book *a = malloc(n * sizeof(struct book));\nif (a == NULL) { ... }\na[0].year = 2000;     // a[0] is a struct: use .\n...\nfree(a);\n```"
+  },
+  {
+   "id": "c29-structs-fc-12",
+   "topic": "c29-structs",
+   "front": "Return the INDEX of the book with the highest price in `const struct book *a`, `size_t n` (n >= 1).",
+   "back": "```c\nsize_t best = 0;\nfor (size_t i = 1; i < n; i++) {\n    if (a[i].price > a[best].price) {\n        best = i;\n    }\n}\nreturn best;\n```\nFor a POINTER: `const struct book *best = &a[0]; ... best = &a[i]; ... best->price`."
+  },
+  {
+   "id": "c29-structs-fc-13",
+   "topic": "c29-structs",
+   "front": "Return a struct by value vs return a pointer: which of these is a bug?\n`struct point f(void) { struct point p = {1, 2}; return p; }`\n`struct point *g(void) { struct point p = {1, 2}; return &p; }`",
+   "back": "`g` is the bug: `p` dies when `g` returns, so the pointer dangles (gcc: function returns address of local variable). `f` returns a **copy**: fine. To return a pointer, `malloc` the struct."
+  },
+  {
+   "id": "c29-structs-fc-14",
+   "topic": "c29-structs",
+   "front": "What does `struct T b = a;` copy when `T` has `char name[20]` and `char *nick`?",
+   "back": "Every member: the whole `name` array is copied (independent), but `nick` copies only the **address**, so `a.nick` and `b.nick` share one string. A deep copy needs `malloc(strlen + 1)` + `strcpy` for `nick`."
+  },
   {
    "id": "c29-heap-fc-01",
    "topic": "c29-heap",
@@ -408,6 +542,44 @@
  ],
  "quiz": [
   {
+   "id": "c29-structs-q-01",
+   "topic": "c29-structs",
+   "type": "short",
+   "q": "This does not compile. Find the mistake and fix it.\n\n```c\nstruct dog {\n    char name[20];\n    int age;\n};\n\nint main(void) {\n    struct dog d;\n    d.name = \"Rex\";\n    d.age = 3;\n    printf(\"%s %d\\n\", d.name, d.age);\n    return 0;\n}\n```",
+   "answer": "`d.name = \"Rex\";` assigns to an array. Write `strcpy(d.name, \"Rex\");` (and `#include <string.h>`), or initialise in the declaration: `struct dog d = {\"Rex\", 3};`.",
+   "explain": "gcc: `error: assignment to expression with array type`. An array name is not a variable you can assign. `strcpy` copies the characters and the `'\\0'` into the 20-byte array. A brace initialiser is allowed only where the variable is declared."
+  },
+  {
+   "id": "c29-structs-q-02",
+   "topic": "c29-structs",
+   "type": "mcq",
+   "q": "`p` has type `struct dog *` and points at a valid dog. Which expression is **wrong** (does not compile)?",
+   "options": [
+    "`p->age`",
+    "`(*p).age`",
+    "`*p.age`",
+    "`p[0].age`"
+   ],
+   "answer": 2,
+   "explain": "`.` binds tighter than `*`, so `*p.age` means `*(p.age)`, and `p` is a pointer, not a struct (gcc: `'p' is a pointer; did you mean to use '->'?`). `p->age` and `(*p).age` are the same thing, and `p[0]` is `*p`, a struct, so `p[0].age` is fine too."
+  },
+  {
+   "id": "c29-structs-q-03",
+   "topic": "c29-structs",
+   "type": "short",
+   "q": "What is wrong with this function, and how do you fix it while keeping the return type?\n\n```c\nstruct point *make_point(int x, int y) {\n    struct point p = {x, y};\n    return &p;\n}\n```",
+   "answer": "It returns the address of a local variable. `p` stops existing when the function returns, so the caller gets a dangling pointer (undefined behaviour to use). Fix: `struct point *p = malloc(sizeof(struct point)); if (p == NULL) return NULL; p->x = x; p->y = y; return p;` and the caller frees it. (Or change the return type to `struct point` and `return p;` by value.)",
+   "explain": "gcc warns `function returns address of local variable [-Wreturn-local-addr]`. Anything that must outlive the call goes on the heap with `malloc`; returning a struct by value is also fine because it returns a copy."
+  },
+  {
+   "id": "c29-structs-q-04",
+   "topic": "c29-structs",
+   "type": "short",
+   "q": "This compiles, but valgrind reports `Invalid write` and `Invalid read` errors. Find the **three** bugs.\n\n```c\nstruct student { char *name; int id; };\n\nstruct student *make_student(const char *name, int id) {\n    struct student *s = malloc(sizeof(struct student *));\n    if (s == NULL) {\n        return NULL;\n    }\n    s->name = malloc(strlen(name));\n    if (s->name == NULL) {\n        free(s);\n        return NULL;\n    }\n    strcpy(s->name, name);\n    s->id = id;\n    return s;\n}\n\nvoid destroy_student(struct student *s) {\n    free(s);\n    free(s->name);\n}\n```",
+   "answer": "1. `malloc(sizeof(struct student *))` allocates the size of a **pointer** (8 bytes), not the struct (16 bytes): use `sizeof(struct student)`.\n2. `malloc(strlen(name))` has no room for the `'\\0'` that `strcpy` writes: use `strlen(name) + 1`.\n3. `destroy_student` reads `s->name` after `free(s)`: swap them, `free(s->name); free(s);`.",
+   "explain": "Verified with valgrind: an invalid write of size 4 (`s->id` lands past the 8-byte block), an invalid write of size 1 (the `'\\0'` past the name), and an invalid read of size 8 (reading `s->name` from freed memory; gcc 13 also warns `pointer 's' used after 'free'`). These are the three classic struct-with-heap-member mistakes."
+  },
+  {
    "id": "c29-heap-q-01",
    "topic": "c29-heap",
    "type": "short",
@@ -545,6 +717,303 @@
   }
  ],
  "write": [
+  {
+   "id": "c29-structs-w-01",
+   "topic": "c29-structs",
+   "stage": "faded",
+   "marks": 5,
+   "prompt": "(Like December 2018 Q6.) Fill in the blanks so that the program defines a `struct phone` (brand and model: strings of fewer than 20 characters; storage in GB: an integer; price: a floating-point value), prints a phone **through a pointer** with a function that cannot change it, and creates two initialised phones in `main` and prints both. The output must be exactly:\n\n```\nBrand   : Apple\nModel   : iPhone 15\nStorage : 128 GB\nPrice   : $999.99\nBrand   : Samsung\nModel   : Galaxy S24\nStorage : 256 GB\nPrice   : $1099.50\n```",
+   "starter": "#include <stdio.h>\n\n____ phone {\n    char brand[20];\n    char model[20];\n    ____ storage;\n    ____ price;\n}____\n\nvoid print_phone(____ struct phone ____p) {\n    printf(\"Brand   : %s\\n\", ____);\n    printf(\"Model   : %s\\n\", ____);\n    printf(\"Storage : %d GB\\n\", ____);\n    printf(\"Price   : $%.2f\\n\", ____);\n}\n\nint main(void) {\n    struct phone a = ____;\n    struct phone b = ____;\n    print_phone(____);\n    print_phone(____);\n    return 0;\n}\n",
+   "solution": "#include <stdio.h>\n\nstruct phone {\n    char brand[20];\n    char model[20];\n    int storage;\n    double price;\n};\n\nvoid print_phone(const struct phone *p) {\n    printf(\"Brand   : %s\\n\", p->brand);\n    printf(\"Model   : %s\\n\", p->model);\n    printf(\"Storage : %d GB\\n\", p->storage);\n    printf(\"Price   : $%.2f\\n\", p->price);\n}\n\nint main(void) {\n    struct phone a = {\"Apple\", \"iPhone 15\", 128, 999.99};\n    struct phone b = {\"Samsung\", \"Galaxy S24\", 256, 1099.50};\n    print_phone(&a);\n    print_phone(&b);\n    return 0;\n}\n",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`struct phone`, member types `int` and `double`, and the `;` after `}`"
+    },
+    {
+     "marks": 1,
+     "item": "parameter `const struct phone *p`"
+    },
+    {
+     "marks": 1,
+     "item": "all four members printed with `p->` (or `(*p).`), not `p.`"
+    },
+    {
+     "marks": 1,
+     "item": "two brace initialisers in member order: `{\"Apple\", \"iPhone 15\", 128, 999.99}` and `{\"Samsung\", \"Galaxy S24\", 256, 1099.50}`"
+    },
+    {
+     "marks": 1,
+     "item": "calls pass addresses: `print_phone(&a); print_phone(&b);`"
+    }
+   ],
+   "pitfalls": [
+    "Missing `;` after the struct's `}`: the error appears on the NEXT line, which is confusing.",
+    "`print_phone(a)` passes a struct where a pointer is expected: compile error. Pass `&a`.",
+    "`p.brand` on a pointer does not compile: use `p->brand`.",
+    "`const` goes before `struct`: `const struct phone *p`."
+   ]
+  },
+  {
+   "id": "c29-structs-w-02",
+   "topic": "c29-structs",
+   "stage": "faded",
+   "marks": 6,
+   "prompt": "A `book` stores its title as a `char *` that points at **its own heap copy** of the title. Fill in the blanks:\n\n- `make_book` returns a pointer to a new heap `book` with a copy of `title` and the given page count, or `NULL` if any allocation fails (without leaking).\n- `destroy_book` frees everything `make_book` allocated (it does nothing for `NULL`).\n\nExample: `book *b = make_book(\"Dune\", 412);` then `printf(\"%s, %d pages\\n\", b->title, b->pages);` prints `Dune, 412 pages`, and `destroy_book(b);` frees it. Assume `<stdlib.h>` and `<string.h>` are included.",
+   "starter": "typedef struct {\n    char ____title;     // points at a heap copy of the title\n    int pages;\n} book;\n\nbook *make_book(const char *title, int pages) {\n    book *b = malloc(____);\n    if (____) {\n        return NULL;\n    }\n    b->title = malloc(____);\n    if (b->title == NULL) {\n        ____;\n        return NULL;\n    }\n    ____(b->title, title);\n    b->pages = pages;\n    return ____;\n}\n\nvoid destroy_book(book *b) {\n    if (b != NULL) {\n        ____;\n        ____;\n    }\n}\n",
+   "solution": "typedef struct {\n    char *title;\n    int pages;\n} book;\n\nbook *make_book(const char *title, int pages) {\n    book *b = malloc(sizeof(book));\n    if (b == NULL) {\n        return NULL;\n    }\n    b->title = malloc(strlen(title) + 1);\n    if (b->title == NULL) {\n        free(b);\n        return NULL;\n    }\n    strcpy(b->title, title);\n    b->pages = pages;\n    return b;\n}\n\nvoid destroy_book(book *b) {\n    if (b != NULL) {\n        free(b->title);\n        free(b);\n    }\n}\n",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`char *title` member"
+    },
+    {
+     "marks": 1,
+     "item": "`malloc(sizeof(book))` and the `b == NULL` check"
+    },
+    {
+     "marks": 1,
+     "item": "`malloc(strlen(title) + 1)`: the `+ 1` for the `'\\0'`"
+    },
+    {
+     "marks": 1,
+     "item": "`free(b)` before returning NULL when the title allocation fails"
+    },
+    {
+     "marks": 1,
+     "item": "`strcpy(b->title, title)` and `return b`"
+    },
+    {
+     "marks": 1,
+     "item": "destroy: `free(b->title);` then `free(b);` in that order"
+    }
+   ],
+   "pitfalls": [
+    "`malloc(sizeof(book *))` or `malloc(sizeof(b))` allocates a pointer's size (8 bytes), not the struct.",
+    "`b->title = title;` stores the caller's address: changing the caller's array changes the book. Copy with `strcpy` into new memory.",
+    "Freeing `b` first, then `b->title`, reads freed memory."
+   ]
+  },
+  {
+   "id": "c29-structs-w-03",
+   "topic": "c29-structs",
+   "stage": "blank",
+   "marks": 4,
+   "prompt": "Given\n\n```c\nstruct account {\n    char owner[32];\n    double balance;\n};\n```\n\nwrite\n\n- `void deposit(struct account *a, double amount)` which adds `amount` to the balance, and\n- `int withdraw(struct account *a, double amount)` which takes `amount` out of the balance and returns 1, **unless** `amount` is more than the balance, in which case it changes nothing and returns 0.\n\nExample: with `struct account acc = {\"Mia\", 50.0};`, after `deposit(&acc, 25.0);`, `withdraw(&acc, 100.0)` returns 0 and `withdraw(&acc, 30.0)` returns 1, leaving the balance at `45.00`.",
+   "starter": "struct account {\n    char owner[32];\n    double balance;\n};\n",
+   "solution": "void deposit(struct account *a, double amount) {\n    a->balance += amount;\n}\n\nint withdraw(struct account *a, double amount) {\n    if (amount > a->balance) {\n        return 0;\n    }\n    a->balance -= amount;\n    return 1;\n}\n",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "deposit: `a->balance += amount;`"
+    },
+    {
+     "marks": 1,
+     "item": "withdraw: test `amount > a->balance` before changing anything"
+    },
+    {
+     "marks": 1,
+     "item": "returns 0 without changing the balance when there is not enough"
+    },
+    {
+     "marks": 1,
+     "item": "otherwise `a->balance -= amount;` and returns 1"
+    }
+   ],
+   "pitfalls": [
+    "`a.balance` on a pointer does not compile.",
+    "Subtracting first and then checking for a negative balance changes the account even when you return 0."
+   ]
+  },
+  {
+   "id": "c29-structs-w-04",
+   "topic": "c29-structs",
+   "stage": "blank",
+   "marks": 6,
+   "prompt": "Given\n\n```c\nstruct player {\n    char name[24];\n    int goals;\n    int games;\n};\n```\n\nwrite\n\n1. **(3 marks)** `double average_goals(const struct player *ps, size_t n)` that returns the average number of goals of the `n` players (`n >= 1`).\n2. **(3 marks)** `const struct player *top_scorer(const struct player *ps, size_t n)` that returns a **pointer** to the player with the most goals (the first one if there is a tie), or `NULL` if `n` is 0.\n\nExample: for `{\"Ava\", 7, 10}, {\"Liam\", 12, 11}, {\"Zoe\", 12, 9}, {\"Noah\", 3, 12}`, `average_goals` returns `8.5` and `top_scorer` returns a pointer to Liam's element.",
+   "starter": "struct player {\n    char name[24];\n    int goals;\n    int games;\n};\n",
+   "solution": "double average_goals(const struct player *ps, size_t n) {\n    int total = 0;\n    for (size_t i = 0; i < n; i++) {\n        total += ps[i].goals;\n    }\n    return (double) total / n;\n}\n\nconst struct player *top_scorer(const struct player *ps, size_t n) {\n    if (n == 0) {\n        return NULL;\n    }\n    const struct player *best = &ps[0];\n    for (size_t i = 1; i < n; i++) {\n        if (ps[i].goals > best->goals) {\n            best = &ps[i];\n        }\n    }\n    return best;\n}\n",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "average: loop over `i` from 0 to `n - 1` adding `ps[i].goals`"
+    },
+    {
+     "marks": 1,
+     "item": "average: floating-point division (cast or `double` sum), not integer division"
+    },
+    {
+     "marks": 1,
+     "item": "average: returns the sum divided by `n`"
+    },
+    {
+     "marks": 1,
+     "item": "top_scorer: returns `NULL` when `n == 0`"
+    },
+    {
+     "marks": 1,
+     "item": "top_scorer: best starts at `&ps[0]`, updated with strict `>` (keeps the first on ties)"
+    },
+    {
+     "marks": 1,
+     "item": "top_scorer: returns the pointer `&ps[i]` (not the index, not a copy)"
+    }
+   ],
+   "pitfalls": [
+    "`int total ... return total / n;` is integer division: 34 / 4 gives 8, not 8.5.",
+    "`ps[i]->goals` does not compile: `ps[i]` is a struct. Use `ps[i].goals`, or `best->goals` for the pointer.",
+    "Using `>=` returns the LAST of the tied players (Zoe)."
+   ]
+  },
+  {
+   "id": "c29-structs-w-05",
+   "topic": "c29-structs",
+   "stage": "blank",
+   "marks": 7,
+   "prompt": "Given\n\n```c\nstruct contact {\n    char *name;\n    char *email;\n    int age;\n};\n```\n\nwrite\n\n1. **(5 marks)** `struct contact *make_contact(const char *name, const char *email, int age)` that returns a pointer to a new heap contact whose `name` and `email` point at **new heap copies** of the given strings. If any allocation fails, free whatever was already allocated and return `NULL`. (You may write a helper.)\n2. **(2 marks)** `void destroy_contact(struct contact *c)` that frees everything; it must do nothing when `c` is `NULL`.\n\nExample: `make_contact(\"Sam Lee\", \"sam@queensu.ca\", 19)` returns a contact that prints as `Sam Lee <sam@queensu.ca> 19`.",
+   "starter": "struct contact {\n    char *name;\n    char *email;\n    int age;\n};\n",
+   "solution": "char *dup_string(const char *s) {\n    char *d = malloc(strlen(s) + 1);\n    if (d != NULL) {\n        strcpy(d, s);\n    }\n    return d;\n}\n\nstruct contact *make_contact(const char *name, const char *email, int age) {\n    struct contact *c = malloc(sizeof(struct contact));\n    if (c == NULL) {\n        return NULL;\n    }\n    c->name = dup_string(name);\n    c->email = dup_string(email);\n    if (c->name == NULL || c->email == NULL) {\n        free(c->name);\n        free(c->email);\n        free(c);\n        return NULL;\n    }\n    c->age = age;\n    return c;\n}\n\nvoid destroy_contact(struct contact *c) {\n    if (c != NULL) {\n        free(c->name);\n        free(c->email);\n        free(c);\n    }\n}\n",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`malloc(sizeof(struct contact))` with a NULL check"
+    },
+    {
+     "marks": 2,
+     "item": "each string: `malloc(strlen(s) + 1)` then `strcpy` (1 mark each)"
+    },
+    {
+     "marks": 1,
+     "item": "on a failed string allocation, frees what was allocated (including the struct) and returns NULL"
+    },
+    {
+     "marks": 1,
+     "item": "sets `age` and returns the pointer"
+    },
+    {
+     "marks": 1,
+     "item": "destroy: frees `name` and `email` before the struct"
+    },
+    {
+     "marks": 1,
+     "item": "destroy: handles `NULL` (an `if` or relying on nothing being dereferenced)"
+    }
+   ],
+   "pitfalls": [
+    "`c->name = name;` copies only the address: not a copy of the string.",
+    "`strlen(name)` without `+ 1`: strcpy writes the `'\\0'` past the end.",
+    "Returning NULL after the email allocation fails without freeing the name and the struct leaks them.",
+    "`free(NULL)` is allowed, which is why freeing both members after one failed is safe."
+   ]
+  },
+  {
+   "id": "c29-structs-w-06",
+   "topic": "c29-structs",
+   "stage": "blank",
+   "marks": 8,
+   "prompt": "A shopping list is a heap array of\n\n```c\nstruct product {\n    char name[32];\n    double price;\n};\n```\n\n1. **(5 marks)** Write `int add_product(struct product **items, size_t *n, const char *name, double price)` that **grows** the array `*items` (which holds `*n` products, and may be `NULL` when `*n` is 0) by one element with `realloc`, stores the new product at the end, adds 1 to `*n` and returns 1. If `realloc` fails, the array and `*n` must be unchanged and it returns 0.\n2. **(3 marks)** Write `int find_product(const struct product *items, size_t n, const char *name)` that returns the index of the product with that name, or -1 if there is none.\n\nExample:\n\n```c\nstruct product *items = NULL;\nsize_t n = 0;\nadd_product(&items, &n, \"milk\", 4.29);\nadd_product(&items, &n, \"bread\", 3.49);\nadd_product(&items, &n, \"eggs\", 5.99);\n// n is 3, find_product(items, n, \"bread\") is 1, find_product(items, n, \"cheese\") is -1\nfree(items);\n```",
+   "starter": "struct product {\n    char name[32];\n    double price;\n};\n",
+   "solution": "int add_product(struct product **items, size_t *n, const char *name, double price) {\n    struct product *tmp = realloc(*items, (*n + 1) * sizeof(struct product));\n    if (tmp == NULL) {\n        return 0;\n    }\n    *items = tmp;\n    strcpy((*items)[*n].name, name);\n    (*items)[*n].price = price;\n    (*n)++;\n    return 1;\n}\n\nint find_product(const struct product *items, size_t n, const char *name) {\n    for (size_t i = 0; i < n; i++) {\n        if (strcmp(items[i].name, name) == 0) {\n            return (int) i;\n        }\n    }\n    return -1;\n}\n",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`realloc(*items, (*n + 1) * sizeof(struct product))`: count times the size of the STRUCT"
+    },
+    {
+     "marks": 1,
+     "item": "result stored in a temporary and checked for NULL before overwriting `*items` (return 0)"
+    },
+    {
+     "marks": 1,
+     "item": "`*items = tmp;`"
+    },
+    {
+     "marks": 1,
+     "item": "new element at index `*n`: `strcpy((*items)[*n].name, name)` and the price"
+    },
+    {
+     "marks": 1,
+     "item": "`(*n)++` (with brackets) and return 1"
+    },
+    {
+     "marks": 1,
+     "item": "find: loop over all `n` products"
+    },
+    {
+     "marks": 1,
+     "item": "find: compares names with `strcmp(...) == 0` (not `==`)"
+    },
+    {
+     "marks": 1,
+     "item": "find: returns the index when found, -1 after the loop"
+    }
+   ],
+   "pitfalls": [
+    "`*items = realloc(*items, ...)` loses the old array when realloc fails (a leak), and the question says the array must be unchanged.",
+    "`realloc(*items, *n + 1)` grows by bytes, not products: multiply by `sizeof(struct product)`.",
+    "`*n++` increments the pointer, not the count: write `(*n)++`.",
+    "`*items[*n]` means `*(items[*n])`: write `(*items)[*n]`.",
+    "`items[i].name == name` compares addresses: use `strcmp` (not on the sheet: memorise it)."
+   ]
+  },
+  {
+   "id": "c29-structs-w-07",
+   "topic": "c29-structs",
+   "stage": "blank",
+   "marks": 12,
+   "prompt": "Write a complete C program. It must:\n\n1. Define `struct course` with a code (a string of fewer than 16 characters), a number of credits (an integer) and a grade (a floating-point value).\n2. Write `void print_course(const struct course *c)` that prints one course as `CODE (CREDITS cr) GRADE` with one decimal, for example `MATH121 (6 cr) 2.7`.\n3. Write `void curve(struct course *c, double bonus)` that adds `bonus` to the grade but never lets it go above `4.3`.\n4. Write `double weighted_average(const struct course *cs, size_t n)` that returns (sum of credits × grade) / (sum of credits).\n5. Write `int best_course(const struct course *cs, size_t n)` that returns the index of the course with the highest grade (`n >= 1`, first on a tie).\n6. In `main`: allocate an array of 3 courses **on the heap** (print an error to standard error and exit with `EXIT_FAILURE` if that fails), fill it with CISC220 (3 credits, 3.3), MATH121 (6 credits, 2.7) and PHYS104 (4 credits, 4.0), curve CISC220 by 0.3 and PHYS104 by 0.5, print every course, then print the weighted average with 2 decimals and the code of the best course, and free the array.\n\nOutput:\n\n```\nCISC220 (3 cr) 3.6\nMATH121 (6 cr) 2.7\nPHYS104 (4 cr) 4.3\naverage 3.40\nbest PHYS104\n```",
+   "starter": "",
+   "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct course {\n    char code[16];\n    int credits;\n    double grade;\n};\n\nvoid print_course(const struct course *c) {\n    printf(\"%s (%d cr) %.1f\\n\", c->code, c->credits, c->grade);\n}\n\nvoid curve(struct course *c, double bonus) {\n    c->grade += bonus;\n    if (c->grade > 4.3) {\n        c->grade = 4.3;\n    }\n}\n\ndouble weighted_average(const struct course *cs, size_t n) {\n    int total_credits = 0;\n    double total = 0.0;\n    for (size_t i = 0; i < n; i++) {\n        total += cs[i].credits * cs[i].grade;\n        total_credits += cs[i].credits;\n    }\n    return total / total_credits;\n}\n\nint best_course(const struct course *cs, size_t n) {\n    size_t best = 0;\n    for (size_t i = 1; i < n; i++) {\n        if (cs[i].grade > cs[best].grade) {\n            best = i;\n        }\n    }\n    return (int) best;\n}\n\nint main(void) {\n    size_t n = 3;\n    struct course *cs = malloc(n * sizeof(struct course));\n    if (cs == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        return EXIT_FAILURE;\n    }\n    strcpy(cs[0].code, \"CISC220\");\n    cs[0].credits = 3;\n    cs[0].grade = 3.3;\n    strcpy(cs[1].code, \"MATH121\");\n    cs[1].credits = 6;\n    cs[1].grade = 2.7;\n    strcpy(cs[2].code, \"PHYS104\");\n    cs[2].credits = 4;\n    cs[2].grade = 4.0;\n\n    curve(&cs[0], 0.3);\n    curve(&cs[2], 0.5);\n    for (size_t i = 0; i < n; i++) {\n        print_course(&cs[i]);\n    }\n    printf(\"average %.2f\\n\", weighted_average(cs, n));\n    printf(\"best %s\\n\", cs[best_course(cs, n)].code);\n    free(cs);\n    return EXIT_SUCCESS;\n}\n",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "includes `<stdio.h>`, `<stdlib.h>`, `<string.h>`; struct with `char code[16]`, `int`, `double` and the `;`"
+    },
+    {
+     "marks": 1,
+     "item": "print_course: `const struct course *`, members through `->`, `%.1f`"
+    },
+    {
+     "marks": 2,
+     "item": "curve: adds through the pointer (1) and caps at 4.3 (1)"
+    },
+    {
+     "marks": 2,
+     "item": "weighted_average: sums credits × grade and credits in one loop (1), divides as floating point (1)"
+    },
+    {
+     "marks": 1,
+     "item": "best_course: index of the maximum, starting at 0, strict `>`"
+    },
+    {
+     "marks": 1,
+     "item": "`malloc(3 * sizeof(struct course))` with a NULL check, `fprintf(stderr, ...)` and `EXIT_FAILURE`"
+    },
+    {
+     "marks": 1,
+     "item": "codes filled with `strcpy` (not `=`), credits and grades set"
+    },
+    {
+     "marks": 1,
+     "item": "calls `curve(&cs[0], 0.3)` and `curve(&cs[2], 0.5)` and `print_course(&cs[i])` with addresses"
+    },
+    {
+     "marks": 1,
+     "item": "prints the average with `%.2f` and the best course's code via the returned index"
+    },
+    {
+     "marks": 1,
+     "item": "`free(cs)` and returns `EXIT_SUCCESS` / 0"
+    }
+   ],
+   "pitfalls": [
+    "`cs[0].code = \"CISC220\";` does not compile: use `strcpy`.",
+    "`curve(cs[0], 0.3)` passes a struct copy where a pointer is expected: write `&cs[0]` (or `cs + 0`).",
+    "`malloc(3)` allocates 3 bytes: write `3 * sizeof(struct course)`.",
+    "Integer `total_credits` divided by an `int` sum would truncate: keep the numerator `double`.",
+    "Capping before adding, or with `>=` vs `>` mix-ups, is fine as long as 4.0 + 0.5 ends at 4.3."
+   ]
+  },
   {
    "id": "c29-heap-w-01",
    "topic": "c29-heap",
@@ -1348,7 +1817,7 @@
     "Saving a pointer `char *best = name;` makes it follow `name`, so it always shows the LAST name read.",
     "`fscanf(f, \"%20s %d\", &name, &score)`: `name` is already an address.",
     "`== 1` or `!= EOF` as the loop test: `fscanf` must return 2 for a full line.",
-    "`total / count` with two ints prints 77.00, not 77.80.",
+    "`double avg = total / count;` divides two ints first, giving 77.00 instead of 77.80; cast one of them: `(double) total / count`.",
     "Returning on the empty-file error without `fclose`."
    ]
   }
