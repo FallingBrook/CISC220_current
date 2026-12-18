@@ -1,6 +1,6 @@
 {
- "exam": "2026-12-19",
- "replanned": "2026-12-15",
+ "exam": "2026-12-20",
+ "replanned": "2026-12-18",
  "days": [
   {
    "day": 1,
@@ -291,18 +291,36 @@
    "day": 22,
    "date": "2026-12-18",
    "kind": "learn",
-   "title": "Final review 4: structs, lists, the stack, then integers, bits and traces",
-   "goal": "Structs through pointers, linked lists, the generic void * stack and function pointers; then the short-answer and trace questions (integer division, two's complement, masks, printf formats, scope). Finish with your one-page summary and an early night.",
+   "title": "Exam sprint 1: structs, malloc with sizeof, and realloc",
+   "goal": "What your friend saw on the exam: define a struct and use it through a pointer, allocate with n * sizeof(type), and resize arrays with realloc. Almost all of today is writing code.",
    "topics": [
-    "c28-r4",
-    "c28-r5"
+    "c29-structs",
+    "c29-heap"
    ],
-   "papers": "April 2023 Q2 and Q3, April 2022 Q4 and Q5 (structs; generic stack, count_if), December 2018 Q6 (the car struct) and Q8(a)–(e) (traces). If time is short, skip the rest and do \"Only the ones I got wrong\".",
-   "sheet": true
+   "extra": [
+    "c28-r4"
+   ],
+   "papers": "April 2023 Q2 (assessment-item struct, 10 marks), April 2022 Q3 and Q4 (malloc an int, an array, an array of strings; the struct), December 2018 Q6 (the car struct), December 2019 Q3 (arrays on the heap)."
   },
   {
    "day": 23,
    "date": "2026-12-19",
+   "kind": "learn",
+   "title": "Exam sprint 2: strings, the null terminator, out-pointers, and full programs",
+   "goal": "Write count_char-style functions that return results through pointers, build strings that end in '\\0', then the array, file and complete-program questions. Finish with your one-page list of what is NOT on the reference sheet, and sleep.",
+   "topics": [
+    "c29-strings",
+    "c29-programs"
+   ],
+   "extra": [
+    "c28-r5"
+   ],
+   "papers": "April 2023 Q4 (implement strcmp) and Q5 (a full file program, 15 marks), December 2018 Q5 (is a string a number), April 2022 Q6(a) (read strings from a file).",
+   "sheet": true
+  },
+  {
+   "day": 24,
+   "date": "2026-12-20",
    "kind": "exam",
    "title": "Final exam"
   }

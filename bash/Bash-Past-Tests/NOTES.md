@@ -29,3 +29,10 @@ questions on these papers are skipped):
 
 The C questions from these papers, each with a model answer and a variant, are in `c-app/content/practice/`
 and in the C Sprint app's *Past-paper practice* page.
+
+## Reference sheet given in the exam
+
+`exam_function_reference.pdf` is the two-page summary (CISC220 Winter 2025 pages 15–16) handed out with the final:
+bitwise operators, arrays and pointer syntax, malloc/free/realloc, sizeof, string literals, strlen, strcpy, sprintf,
+strcat, strchr, memcpy, memmove, printf conversions, puts, scanf, fgets, fgetc, fscanf, rewind and feof. It does not
+list struct syntax, `->`, fopen/fclose, calloc, strcmp, argc/argv or `size_t`, so those must be memorised.

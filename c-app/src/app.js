@@ -5,7 +5,7 @@
 
   const DATA = window.STUDY_DATA || { days: [], plan: { days: [] }, mocks: { exams: [] }, sheet: { sections: [] } };
   const PLAN = (DATA.plan && DATA.plan.days) || [];
-  const EXAM_DATE = (DATA.plan && DATA.plan.exam) || "2026-12-19";
+  const EXAM_DATE = (DATA.plan && DATA.plan.exam) || "2026-12-20";
   const DAY_DATES = PLAN.map((p) => p.date);
   const LAST_DAY = DAY_DATES.length;
   const QUIZ_CAP = 15;
@@ -117,7 +117,7 @@
         steps.push({ key: "cards", title: "Flashcards", mins: 8, href: "cards-" + n, desc: "One pass through today's cards. Rate yourself honestly; misses come back sooner." });
         steps.push({ key: "quiz", title: "Quick quiz", mins: 10, href: "quiz-" + n, desc: "Mostly \"what does this print?\" questions, mixed with a few from earlier days." });
         steps.push({ key: "write", title: "Write the code by hand", mins: p.papers ? 40 * nt : 12, href: "write-" + n,
-          desc: p.papers ? "Exam-style questions for each theme: one with blanks, then four from a blank page, ending with a full program. Write each on paper first, then type it in and mark yourself with the rubric." :
+          desc: p.papers ? "Exam-style questions for each theme: the first ones with blanks, the rest from a blank page, hardest last. Write each on paper first, then type it in and mark yourself with the rubric." :
             "A worked example, one with blanks, then one from a blank page. The final exam is handwritten, so practise on paper." });
         if (d.labs && d.labs.length) steps.push({ key: "drills", title: "Lab: compile and test", mins: 15, href: "lab-" + n, optional: true,
           desc: "Small programs you write, compile and test with the checker. Optional on busy days." });
@@ -884,8 +884,8 @@
       rows.push('<tr class="' + (n === cur ? "now" : "") + '"><td class="d">Day ' + n + "<br>" + esc(fmtDate(dateOfDay(n))) + '</td><td><a href="#day-' + n + '"><b>' + esc(dayTitle(n)) + "</b></a><br>" + what +
         '</td><td class="d">~' + Math.round(stepsFor(n).reduce((a, s) => a + s.mins, 0) / 5) * 5 + " min</td><td>" + Math.round(dayProgress(n) * 100) + "%</td></tr>");
     }
-    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 19 · final review added Dec 15</div><h1>The plan</h1>' +
-      '<p class="lede">Days 1 to 6 covered Assignment 4, Days 7 and 8 Assignment 5, and Days 9 and 10 structs and linked nodes. From Tuesday, December 1 the rest of the course is condensed into six days of the lessons most likely on the final, while you finish Assignment 6 on Days 11 and 12 (due December 6). Twelve lessons that are less likely to be tested (fseek and update modes, 2-D arrays, bit fields, sscanf, the second half of the string type) are optional extras on their day. Then two days of past final-exam questions. From Tuesday, December 15, four final-review days covering five exam themes (pointers and the heap; strings; files and complete programs; structs and the stack, then integers and traces on the last day): a condensed recap, 24 new flashcards, a quiz, five exam-style questions you write by hand, and the past-paper questions on that theme. Lessons keep their course-order numbers, so a day can mix lessons.</p></div>' +
+    return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 20 · exam sprint Dec 18–19</div><h1>The plan</h1>' +
+      '<p class="lede">Days 1 to 6 covered Assignment 4, Days 7 and 8 Assignment 5, and Days 9 and 10 structs and linked nodes. From Tuesday, December 1 the rest of the course is condensed into six days of the lessons most likely on the final, while you finish Assignment 6 on Days 11 and 12 (due December 6). Twelve lessons that are less likely to be tested (fseek and update modes, 2-D arrays, bit fields, sscanf, the second half of the string type) are optional extras on their day. Then two days of past final-exam questions. From Tuesday, December 15, final-review days on pointers and the heap, strings, and files and complete programs. Then, on December 18 and 19, a two-day exam sprint built from what a friend saw on the exam and the reference sheet you get: structs and pointers to structs, malloc with n * sizeof(type), realloc, the '\\0', count_char-style out-pointer functions, and complete programs. The whole exam is writing code, so these days are mostly writing. Each of these days has a recap, flashcards, a short quiz, exam-style questions you write by hand, and the past-paper questions on its theme. Lessons keep their course-order numbers, so a day can mix lessons.</p></div>' +
       '<div class="card"><div class="tablewrap"><table class="plan"><thead><tr><th>When</th><th>What</th><th>Time</th><th>Done</th></tr></thead><tbody>' + rows.join("") + "</tbody></table></div></div>" +
       '<div class="card"><h2>Why the days are built this way</h2><div class="prose">' + md(METHOD_MD) + "</div></div></div>";
   }

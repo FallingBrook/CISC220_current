@@ -2,7 +2,7 @@
 
 A study app built from the course's C notebooks in `c/`, Assignment 4, and the past finals in
 `bash/Bash-Past-Tests/`. It starts from no C knowledge on November 1, gets you through Assignment 4 (due
-November 6), and prepares you for the closed-book, handwritten **C final** (Saturday, December 19).
+November 6), and prepares you for the closed-book, handwritten **C final** (Sunday, December 20).
 
 ## Open the app
 
@@ -31,8 +31,15 @@ day page but add no cards, quiz or writing. Progress is stored by lesson and ite
 | 19 | Tue Dec 15 | **Final review 1:** pointers and the heap |
 | 20 | Wed Dec 16 | **Final review 2:** strings by hand, argv, arrays of strings |
 | 21 | Thu Dec 17 | **Final review 3:** files and complete programs |
-| 22 | Fri Dec 18 | **Final review 4:** structs, linked lists, the generic stack, function pointers; integers, bits, floats, traces; one-page summary, early night |
-| 23 | Sat Dec 19 | Final exam |
+| 22 | Fri Dec 18 | **Exam sprint 1:** structs and pointers to structs; malloc with `n * sizeof(type)`; realloc |
+| 23 | Sat Dec 19 | **Exam sprint 2:** strings and `'\0'`, count_char-style out-pointers; arrays, files, complete programs; one-page summary |
+| 24 | Sun Dec 20 | Final exam |
+
+The exam sprint (Lesson 29, `content/day29.json`) is built from what a friend reported was on the exam (a struct and a
+pointer to it, malloc with sizeof, the null terminator, realloc, `count_char`, no linked stack) and from the reference
+sheet given in the exam (`bash/Bash-Past-Tests/exam_function_reference.pdf`): the flashcards drill what the sheet does
+not give. The Friday and Saturday material of the earlier final review (structs and the stack; integers and traces)
+is still there as optional extras.
 
 The four final-review days (Lesson 28, five themes, `content/day28.json`) have, per theme, a condensed recap, 24 flashcards, a 10-question
 quiz, five exam-style writing questions with rubrics (one with blanks, four from a blank page), and that theme's
