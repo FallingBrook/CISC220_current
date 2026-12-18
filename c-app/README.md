@@ -31,11 +31,11 @@ day page but add no cards, quiz or writing. Progress is stored by lesson and ite
 | 19 | Tue Dec 15 | **Final review 1:** pointers and the heap |
 | 20 | Wed Dec 16 | **Final review 2:** strings by hand, argv, arrays of strings |
 | 21 | Thu Dec 17 | **Final review 3:** files and complete programs |
-| 22 | Fri Dec 18 | **Exam sprint 1:** structs and pointers to structs; malloc with `n * sizeof(type)`; realloc |
-| 23 | Sat Dec 19 | **Exam sprint 2:** strings and `'\0'`, count_char-style out-pointers; arrays, files, complete programs; one-page summary |
+| 22 | Fri Dec 18 | **Last days 1:** code templates (structs, malloc, realloc, strings; files and `main`), the exam's questions part 1 (count_char, struct with a pointer, reading a file); extra practice: sprint structs, heap, programs |
+| 23 | Sat Dec 19 | **Last days 2:** the exam's questions part 2 (malloc with sizeof, the null terminator, realloc); redo Day 22 from a blank page; missed cards; one-page summary; extra practice: sprint strings |
 | 24 | Sun Dec 20 | Final exam |
 
-The exam sprint (Lesson 29, `content/day29.json`) is built from what a friend reported was on the exam (a struct and a
+The last two days (Lesson 30, `content/day30.json`: templates and the exam's questions) and the exam sprint sets (Lesson 29, `content/day29.json`, now extra practice, listed under a day's `more`) are built from what a friend reported was on the exam (a struct and a
 pointer to it, malloc with sizeof, the null terminator, realloc, `count_char`, no linked stack) and from the reference
 sheet given in the exam (`bash/Bash-Past-Tests/exam_function_reference.pdf`): the flashcards drill what the sheet does
 not give. The Friday and Saturday material of the earlier final review (structs and the stack; integers and traces)

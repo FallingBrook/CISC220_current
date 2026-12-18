@@ -115,20 +115,25 @@
         desc: "Read actively: answer every orange Check box before you reveal it, and do the green steps at your keyboard." });
       if (d) {
         steps.push({ key: "cards", title: "Flashcards", mins: 8, href: "cards-" + n, desc: "One pass through today's cards. Rate yourself honestly; misses come back sooner." });
-        steps.push({ key: "quiz", title: "Quick quiz", mins: 10, href: "quiz-" + n, desc: "Mostly \"what does this print?\" questions, mixed with a few from earlier days." });
-        steps.push({ key: "write", title: "Write the code by hand", mins: p.papers ? 40 * nt : 12, href: "write-" + n,
-          desc: p.papers ? "Exam-style questions for each theme: the first ones with blanks, the rest from a blank page, hardest last. Write each on paper first, then type it in and mark yourself with the rubric." :
-            "A worked example, one with blanks, then one from a blank page. The final exam is handwritten, so practise on paper." });
+        if (d.quiz.length) steps.push({ key: "quiz", title: "Quick quiz", mins: 10, href: "quiz-" + n, desc: "Mostly \"what does this print?\" questions, mixed with a few from earlier days." });
+        steps.push({ key: "write", title: "Write the code by hand", mins: p.papers ? Math.max(20, d.write.filter((w) => w.core || !d.write.some((x) => x.core)).length * 6) : 12, href: "write-" + n,
+          desc: p.writeDesc || (p.papers ? "Exam-style questions for each theme: the first ones with blanks, the rest from a blank page, hardest last. Write each on paper first, then type it in and mark yourself with the rubric." :
+            "A worked example, one with blanks, then one from a blank page. The final exam is handwritten, so practise on paper.") });
         if (d.labs && d.labs.length) steps.push({ key: "drills", title: "Lab: compile and test", mins: 15, href: "lab-" + n, optional: true,
           desc: "Small programs you write, compile and test with the checker. Optional on busy days." });
       }
-      if (d && extraTopics(d).length) steps.push({ key: "extras", title: "Optional extras: " + extraTopics(d).length + " more lesson" + (extraTopics(d).length === 1 ? "" : "s"), mins: 0, href: null, optional: true, topics: extraTopics(d),
-        desc: "Less likely on the final, so the plan skips them. Read them only if you have spare time; they have no cards or quiz questions." });
+      if (d && extraTopics(d).length) steps.push({ key: "extras", title: (p.more ? "Extra practice: " : "Optional extras: ") + extraTopics(d).length + " more lesson" + (extraTopics(d).length === 1 ? "" : "s"), mins: 0, href: null, optional: true, topics: extraTopics(d),
+        desc: p.more ? "Extra practice for spare time: the longer exam-sprint sets. Their recaps are here, and their writing questions are under Extra practice on the writing page." : "Less likely on the final, so the plan skips them. Read them only if you have spare time; they have no cards or quiz questions." });
       if (A4_DAYS[n]) steps.push({ key: "a4", title: "Assignment 4: write " + A4_DAYS[n], mins: 30, href: "a4",
         desc: "Today's lessons cover everything " + A4_DAYS[n] + " needs. Follow the plan in the last lesson, then check your file with the A4 checker." });
       if (p.assignment) steps.push({ key: "assign", title: p.assignment.title, mins: p.assignment.mins || 60, href: null, desc: p.assignment.desc });
-      if (p.papers) steps.push({ key: "papers", title: "Past-paper questions on today's topic", mins: 30, href: "practice",
+      if (p.papers) steps.push({ key: "papers", title: "Past-paper questions on today's topic", mins: 30, href: "practice", optional: /^Optional/.test(p.papers),
         desc: p.papers + " On the practice page, tick those papers and choose \"New questions only\"; tick this step when you've done them." });
+      if (p.redo) {
+        steps.push({ key: "redo", title: "Redo Day " + p.redo + "'s core writing from a blank page", mins: 30, href: "write-" + p.redo,
+          desc: "Clear each answer box first (or use paper), write it again without looking, then compare. Anything under 70% gets a third try tonight." });
+        steps.push({ key: "missed", title: "Flashcards you've missed", mins: 15, href: "review-missed", desc: "Every card you've rated Again at least once, until you get each one right." });
+      }
       if (p.sheet) {
         steps.push({ key: "sheet", title: "Write a one-page summary from memory", mins: 20, href: "sheet", desc: "Every pattern and piece of syntax you can remember, then compare with the reference and fill the gaps in another colour. Then stop and sleep." });
       }
@@ -161,7 +166,8 @@
       case "extras": return !!d && extraTopics(d).every((t) => S.topicsDone[t.id]);
       case "cards": return !!d && d.flashcards.length > 0 && d.flashcards.every((c) => S.srs[c.id]);
       case "quiz": return !!S.quizRuns["d" + n];
-      case "write": return !!d && d.write.length > 0 && d.write.every((w) => S.write[w.id]);
+      case "write": { const ws = d ? (d.write.some((w) => w.core) ? d.write.filter((w) => w.core) : d.write) : [];
+        return ws.length > 0 && ws.every((w) => S.write[w.id]); }
       case "drills": return !!S.drills[n];
       case "a4": return !!(S.a4 && S.a4[A4_DAYS[n]]);
       case "a4final": return !!(S.a4 && S.a4["concat2.c"] && S.a4["sin.c"] && S.a4["sumones.c"]);
@@ -885,7 +891,7 @@
         '</td><td class="d">~' + Math.round(stepsFor(n).reduce((a, s) => a + s.mins, 0) / 5) * 5 + " min</td><td>" + Math.round(dayProgress(n) * 100) + "%</td></tr>");
     }
     return '<div class="col"><div class="head"><div class="eyebrow">Nov 1 – Dec 20 · exam sprint Dec 18–19</div><h1>The plan</h1>' +
-      '<p class="lede">Days 1 to 6 covered Assignment 4, Days 7 and 8 Assignment 5, and Days 9 and 10 structs and linked nodes. From Tuesday, December 1 the rest of the course is condensed into six days of the lessons most likely on the final, while you finish Assignment 6 on Days 11 and 12 (due December 6). Twelve lessons that are less likely to be tested (fseek and update modes, 2-D arrays, bit fields, sscanf, the second half of the string type) are optional extras on their day. Then two days of past final-exam questions. From Tuesday, December 15, final-review days on pointers and the heap, strings, and files and complete programs. Then, on December 18 and 19, a two-day exam sprint built from what a friend saw on the exam and the reference sheet you get: structs and pointers to structs, malloc with n * sizeof(type), realloc, the null terminator, count_char-style out-pointer functions, and complete programs. The whole exam is writing code, so these days are mostly writing. Each of these days has a recap, flashcards, a short quiz, exam-style questions you write by hand, and the past-paper questions on its theme. Lessons keep their course-order numbers, so a day can mix lessons.</p></div>' +
+      '<p class="lede">Days 1 to 6 covered Assignment 4, Days 7 and 8 Assignment 5, and Days 9 and 10 structs and linked nodes. From Tuesday, December 1 the rest of the course is condensed into six days of the lessons most likely on the final, while you finish Assignment 6 on Days 11 and 12 (due December 6). Twelve lessons that are less likely to be tested (fseek and update modes, 2-D arrays, bit fields, sscanf, the second half of the string type) are optional extras on their day. Then two days of past final-exam questions. From Tuesday, December 15, final-review days on pointers and the heap, strings, and files and complete programs. Then, on December 18 and 19, the last two days: the code templates you need to write from memory (structs, malloc, realloc, strings, files, main) and the questions a friend saw on the exam (count_char, a struct with a pointer to it, reading a file, malloc with sizeof, the null terminator, realloc), as flashcards and short pieces you write yourself, with the longer exam-sprint sets as extra practice. The whole exam is writing code. Each of these days has a recap, flashcards, a short quiz, exam-style questions you write by hand, and the past-paper questions on its theme. Lessons keep their course-order numbers, so a day can mix lessons.</p></div>' +
       '<div class="card"><div class="tablewrap"><table class="plan"><thead><tr><th>When</th><th>What</th><th>Time</th><th>Done</th></tr></thead><tbody>' + rows.join("") + "</tbody></table></div></div>" +
       '<div class="card"><h2>Why the days are built this way</h2><div class="prose">' + md(METHOD_MD) + "</div></div></div>";
   }

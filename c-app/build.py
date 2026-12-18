@@ -68,6 +68,8 @@ def build_days(plan):
         else:
             tids = e.get("topics", [])
         extra = e.get("extra", [])  # optional topics: listed on the day, but no cards, quiz or writing from them
+        more = e.get("more", [])  # optional practice: listed like extras, and their writing goes after the day's own as "extra practice"
+        extra = extra + [t for t in more if t not in extra]
         missing = [t for t in tids + extra if t not in topic_lesson]
         if missing:  # content still being written: build the rest of the plan without it
             print(f"warning: day {e['day']}: topics not written yet: {', '.join(missing)}", file=sys.stderr)
@@ -83,11 +85,16 @@ def build_days(plan):
         want = set(tids)
         pick = lambda key: [x for d in {id(d): d for d in src}.values() for x in d.get(key, []) if x["topic"] in want]
         one = "lesson" in e
+        write = pick("write")
+        if more:
+            write = [dict(w, core=True) for w in write] + [
+                x for d in {id(lessons[topic_lesson[t]]): lessons[topic_lesson[t]] for t in more if t in topic_lesson}.values()
+                for x in d.get("write", []) if x["topic"] in more]
         days.append({
             "day": e["day"],
             "title": lessons[e["lesson"]]["title"] if one else e["title"],
             "goal": lessons[e["lesson"]].get("goal", "") if one else e.get("goal", ""),
-            "topics": topics, "flashcards": pick("flashcards"), "quiz": pick("quiz"), "write": pick("write"),
+            "topics": topics, "flashcards": pick("flashcards"), "quiz": pick("quiz"), "write": write,
         })
     for d in days:  # a lesson's lab goes on the day its last topic is taught
         d["labs"] = sorted(n for n, day in last_day_of.items() if day == d["day"] and n in labs)

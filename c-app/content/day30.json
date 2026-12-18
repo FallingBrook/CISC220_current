@@ -1,0 +1,662 @@
+{
+ "day": 30,
+ "title": "The last two days",
+ "goal": "The code templates to write from memory, and the questions a friend saw on the exam.",
+ "topics": [
+  {
+   "id": "c30-tpl-memory",
+   "title": "Templates 1: structs, malloc, realloc and strings",
+   "notebook": "c/struct.ipynb",
+   "priority": "high",
+   "examNote": "Your friend's exam had **a struct and a pointer to a struct**, **malloc with `sizeof(type)` times the count**, **the `'\\0'`**, **resizing with `realloc`** and the out-pointer function `count_char`. The past finals ask the same things again and again: the struct + typedef (April 2022 Q4 and April 2023 Q2, word for word), printing through a pointer (December 2018 Q6), a heap struct (April 2023 Q2(c)), malloc calls (April 2022 Q3, December 2019 Q3). Each is one short template below. The reference sheet gives `malloc(n)`, `realloc(ptr, n)` and `sizeof`, but **not** struct/typedef syntax, `->`, `n * sizeof(type)`, `strlen + 1` or the `tmp = realloc` check: those you must write from memory. Read each template, cover it, write it, compare.",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "### Template 1: struct definition, typedef, a variable\n\n**When you use it:** any question that groups data (a student, a car, an assessment item). This syntax is **not** on the reference sheet.\n\n**Used in:** April 2022 Q4(a)(b) and April 2023 Q2(a)(b) (the same struct + typedef both years), December 2018 Q6.\n\n```c\nstruct student {\n    char name[32];                   // \"fewer than 32 chars\": room for '\\0'\n    int id;\n    double gpa;\n};                                   // semicolon after the }\ntypedef struct student student;      // existing type first, new name last\n\nstruct student s = {\"Ada\", 1234, 3.9};   // initialise in member order\nstudent t;                               // same type, shorter name\nstrcpy(t.name, \"Bob\");                   // array member: strcpy, never t.name = \"Bob\"\nt.id = 5678;\nt.gpa = 3.1;\n```\n\nThe model answer for the typedef question was one line: `typedef struct assessment_item my_item;`. A struct **variable** uses `.` to reach a member: `s.id`."
+    },
+    {
+     "type": "md",
+     "text": "### Template 2: print a struct through a pointer with ->\n\n**When you use it:** any function that receives a struct. Pass a pointer (cheap, no copy); add `const` when the function only reads it.\n\n**Used in:** December 2018 Q6 (`printCar(const struct car *c)` over an array of cars); `->` also in 2014 Q7, 2016 Q5, April 2022 Q5(d), April 2023 Q3(d).\n\n```c\nvoid print_student(const struct student *p) {\n    printf(\"%s %d %.1f\\n\", p->name, p->id, p->gpa);\n}\n\nstruct student all[2] = {\n    {\"Ada\", 1234, 3.9},\n    {\"Bob\", 5678, 3.1}\n};\nfor (size_t i = 0; i < 2; i++) {\n    print_student(&all[i]);     // pass the ADDRESS of each element\n}\n```\n\n```\nAda 1234 3.9\nBob 5678 3.1\n```\n\n**Rule:** variable → `.`, pointer → `->`. `p->id` means `(*p).id`."
+    },
+    {
+     "type": "md",
+     "text": "### Template 3: a struct on the heap, then free it\n\n**When you use it:** \"return a new ...\", \"create a ... on the heap\". The struct must outlive the function, so it cannot be a local variable.\n\n**Used in:** April 2023 Q2(c) (`my_item *fill_item(const char *name, int max, double wt)`: exactly this shape).\n\n```c\nstruct student *new_student(const char *name, int id, double gpa) {\n    struct student *p = malloc(sizeof(struct student));   // size of the STRUCT\n    if (p == NULL) {\n        return NULL;\n    }\n    strcpy(p->name, name);\n    p->id = id;\n    p->gpa = gpa;\n    return p;\n}\n\nstruct student *p = new_student(\"Cy\", 42, 2.7);\n// ... use p ...\nfree(p);          // one malloc, one free\np = NULL;\n```\n\nIf a member is itself a heap pointer (`char *title` that you malloc'd), free the **member first**, then the struct: `free(p->title); free(p);`."
+    },
+    {
+     "type": "md",
+     "text": "### Template 4: malloc an array of n values, a string, an array of strings\n\n**When you use it:** the size is only known at run time, or the result must be returned. The sheet's `malloc(n)` takes **bytes**, so you multiply.\n\n**Used in:** April 2022 Q3(a)(b) (one `int`, 10 `float`s, 5 strings of length 10), December 2019 Q3 (`malloc(n * sizeof(float))`), April 2023 Q1(n) (`malloc(4)` for `\"abc\"`), 2014 Q4.\n\n```c\nint *a = malloc(n * sizeof(int));       // n ints, not n bytes\nif (a == NULL) {\n    fprintf(stderr, \"out of memory\\n\");\n    return 1;\n}\nfor (size_t i = 0; i < n; i++) {\n    a[i] = i * i;\n}\nfree(a);\n\nchar *copy = malloc(strlen(s) + 1);     // +1 for the '\\0'\nif (copy == NULL) {\n    return NULL;\n}\nstrcpy(copy, s);                         // strcpy copies the '\\0' too\n\nchar **strs = malloc(5 * sizeof(char *));   // 5 pointers...\nfor (int i = 0; i < 5; i++) {\n    strs[i] = malloc(10 + 1);                // ...each to 10 chars + '\\0'\n}\n```"
+    },
+    {
+     "type": "md",
+     "text": "### Template 5: grow an array with realloc\n\n**When you use it:** the array is full (`n == cap`) and another value must go in. Use a **temporary pointer** so the old block is not lost if realloc fails.\n\n**Used in:** April 2022 Q3(c) (grow one string to hold 20 chars), April 2023 Q5 (grow the joined string), April 2023 Q1(l).\n\n```c\nif (n == cap) {\n    size_t new_cap = 2 * cap;\n    int *tmp = realloc(a, new_cap * sizeof(int));   // bytes again\n    if (tmp == NULL) {\n        free(a);                 // old block is still valid: free it\n        fprintf(stderr, \"out of memory\\n\");\n        return 1;\n    }\n    a = tmp;                     // assign back\n    cap = new_cap;               // remember the new size\n}\na[n] = value;\nn++;\n```\n\nThe April 2022 Q3(c) answer, for a string: \n\n```c\nchar *tmp = realloc(strs[0], 20 + 1);   // 20 chars + '\\0'\nif (tmp != NULL) {\n    strs[0] = tmp;\n}\n```\n\nrealloc keeps the old values. Starting from 5 ints `0 1 4 9 16` and growing to 10 (new slots set to 0) prints `0 1 4 9 16 0 0 0 0 0`."
+    },
+    {
+     "type": "md",
+     "text": "### Template 6: loop over a string, build a new string by hand\n\n**When you use it:** any \"look at each character\" or \"return a new string that ...\" question. The string ends at `'\\0'` (the null terminator, value 0), not at a length you are given.\n\n**Used in:** your friend's exam (\"remember the null terminator\"), April 2022 Q6(a) (`s[n][j] = '\\0'` after building each line), 2014 Q4.\n\n```c\nchar *no_spaces(const char *s) {\n    char *out = malloc(strlen(s) + 1);   // result is never longer than s\n    if (out == NULL) {\n        return NULL;\n    }\n    size_t j = 0;                        // next free slot in out\n    for (size_t i = 0; s[i] != '\\0'; i++) {\n        if (s[i] != ' ') {\n            out[j] = s[i];\n            j++;\n        }\n    }\n    out[j] = '\\0';                       // ALWAYS end the new string\n    return out;\n}\n```\n\n`no_spaces(\"a b  c d\")` returns `\"abcd\"`. Two indexes: `i` reads `s`, `j` writes `out`."
+    },
+    {
+     "type": "md",
+     "text": "### Template 7: an out-pointer function (more than one result)\n\n**When you use it:** the function must give back two or more values (a count **and** a position).\n\n**Used in:** your friend's exam (`count_char(char *s, char c, int *frequency, int *index)`).\n\n```c\nvoid count_digits(const char *s, int *count, int *first) {\n    *count = 0;                  // 1. set every output first\n    *first = -1;                 //    (-1 = \"not found\")\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= '0' && s[i] <= '9') {\n            if (*count == 0) {   // first one found\n                *first = i;\n            }\n            (*count)++;          // parentheses! *count++ moves the pointer\n        }\n    }\n}\n\nint n, pos;\ncount_digits(\"ab3c45\", &n, &pos);    // caller passes ADDRESSES\nprintf(\"%d %d\\n\", n, pos);\n```\n\n```\n3 2\n```\n\nWith `\"none\"` it gives `0 -1`."
+    },
+    {
+     "type": "check",
+     "q": "`p` is a `struct student *` returned by `malloc(sizeof(struct student))`. Write the two lines that set its id to 7 and its name to `\"Ada\"`.",
+     "a": "```c\np->id = 7;\nstrcpy(p->name, \"Ada\");\n```\n`p` is a pointer, so `->`. `name` is a `char` array, so you copy into it with `strcpy`; `p->name = \"Ada\"` does not compile (you cannot assign to an array)."
+    },
+    {
+     "type": "check",
+     "q": "How many bytes must you malloc for a copy of `\"abc\"` (April 2023 Q1(n)), and how do you write it for any string `s`?",
+     "a": "4: three letters plus the `'\\0'`, so `char *c = malloc(4);`. In general `malloc(strlen(s) + 1)`; `strlen` does not count the `'\\0'`. (The sheet shows `char abbrev[] = \"CISC\";` is 5 chars for the same reason.)"
+    },
+    {
+     "type": "pitfall",
+     "text": "**The malloc and realloc size is in bytes.** `malloc(n)` gives `n` bytes, enough for only `n / 4` ints. Always write `n * sizeof(int)` (or `n * sizeof(struct student)`). And never `a = realloc(a, ...)` in your own answers: if it returns `NULL` you just lost your only pointer to the old block (a leak). Use `tmp`, check it, then `a = tmp;`."
+    },
+    {
+     "type": "pitfall",
+     "text": "**`sizeof(p)` is not `sizeof(*p)`.** If `p` is a `struct student *`, `sizeof(p)` is the size of a **pointer** (8 bytes), not of the struct. Write `malloc(sizeof(struct student))` (or `sizeof(my_item)` with the typedef). Same trap for strings: `sizeof(s)` on a `char *` parameter is 8, use `strlen(s) + 1`."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- `struct name { ... };` with a semicolon; `typedef struct name name;` gives a short name.\n- Variable → `.`, pointer → `->`. Functions take `const struct x *p` and print with `p->member`; call with `&s` or `&arr[i]`.\n- Array members get `strcpy`, never `=`.\n- Heap struct: `malloc(sizeof(struct x))`, check `NULL`, fill with `->`, return; one `free` per `malloc`.\n- Arrays: `malloc(n * sizeof(type))`. Strings: `malloc(strlen(s) + 1)`. Array of strings: `malloc(k * sizeof(char *))`, then one malloc per string.\n- Grow: `tmp = realloc(a, new_cap * sizeof(type))`, check `NULL`, `a = tmp; cap = new_cap;`.\n- Loop `for (i = 0; s[i] != '\\0'; i++)`; building a string ends with `out[j] = '\\0';`.\n- Out-pointers: set every `*out` first, update with `(*count)++`, caller passes `&x`."
+    }
+   ]
+  },
+  {
+   "id": "c30-tpl-files",
+   "title": "Templates 2: files and complete programs",
+   "notebook": "c/IO.ipynb",
+   "priority": "high",
+   "examNote": "Your friend's exam had a question on **reading a file and iterating through it**, and every past final has one too (2014 Q6, 2015 Q6, 2016 Q4, December 2017 Q6, April 2022 Q6, April 2023 Q5: up to 15 marks). Each is built from the same skeleton: the `argc` check, `fopen` + `NULL` check, one read loop (`fgets`, `fscanf` or `fgetc`) with counters inside it, and `fclose`. The reference sheet gives `fgets`, `fgetc`/`EOF` and `fscanf` with its return value, but **not** `fopen`, `fclose`, `argc`/`argv`, `perror`, `strcspn` or `strstr`. Write each template from memory until it comes out the same every time.",
+   "blocks": [
+    {
+     "type": "md",
+     "text": "### Template 1: main with an argc check\n\n**When you use it:** every \"write a complete program run as `./prog FILE`\". `argc` counts the program name too, so one argument means `argc == 2`.\n\n**Used in:** 2014 Q6, April 2022 Q6(d), April 2023 Q5 (\"if one command-line argument is not given, exit with status 1\").\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        fprintf(stderr, \"usage: %s filename\\n\", argv[0]);\n        return 1;              // same as exit(1) or exit(EXIT_FAILURE) in main\n    }\n    // argv[1] is the file name\n    return 0;\n}\n```\n\n```\n$ ./prog\nusage: ./prog filename\n$ echo $?\n1\n```\n\nIn a function other than `main`, only `exit(1)` ends the program (a `return` goes back to the caller)."
+    },
+    {
+     "type": "md",
+     "text": "### Template 2: fopen, NULL check, fclose on every path\n\n**When you use it:** before any file read or write. `fopen` and `fclose` are **not** on the sheet. Modes: `\"r\"` read (fails if missing), `\"w\"` write (erases!), `\"a\"` append.\n\n**Used in:** 2014 Q6, 2015 Q6, 2016 Q4, December 2017 Q6 (10 marks for adding these checks and the `free`/`fclose`), April 2022 Q6(a), April 2023 Q5.\n\n```c\nFILE *f = fopen(argv[1], \"r\");\nif (f == NULL) {                 // the model answers write if (!f)\n    fprintf(stderr, \"cannot open %s\\n\", argv[1]);   // or perror(argv[1]);\n    return 1;\n}\n// ... read ...\nfclose(f);\n```\n\n`perror(argv[1])` prints e.g. `nope.txt: No such file or directory` on `stderr`. Every exit after a successful `fopen` must close first (2015 Q6 and 2016 Q4 do `fclose(f); exit(EXIT_FAILURE);`):\n\n```c\nint *a = malloc(n * sizeof(int));\nif (a == NULL) {\n    fclose(f);          // don't leave the file open\n    return NULL;\n}\n```"
+    },
+    {
+     "type": "md",
+     "text": "### Template 3: the fgets loop over lines\n\n**When you use it:** \"read each line\", \"print lines that ...\", \"line number of ...\". `fgets` **keeps the `'\\n'`** and returns `NULL` at end of file. Buffer = longest line + 2 (`'\\n'` and `'\\0'`).\n\n**Used in:** 2015 Q6 (`char line[52]; // 50 chars + '\\n' + '\\0'`), 2016 Q4 (`char curr[MAX_LEN + 2]`), December 2018 Q5.\n\n```c\nchar line[101];                 // lines of up to 99 chars + '\\n' + '\\0'\nwhile (fgets(line, sizeof line, f) != NULL) {\n    size_t len = strlen(line);              // strip the '\\n'\n    if (len > 0 && line[len - 1] == '\\n') { // (the model answers' way)\n        line[len - 1] = '\\0';\n        len--;\n    }\n    printf(\"[%s]\\n\", line);\n}\n```\n\nShorter strip (December 2018 Q5): `line[strcspn(line, \"\\n\")] = '\\0';`. `sizeof line` works only because `line` is an **array** here; with a `char *` pass the number (101)."
+    },
+    {
+     "type": "md",
+     "text": "### Template 4: the fscanf loop (one field, two fields)\n\n**When you use it:** the file holds numbers, or words and numbers. `fscanf` returns **how many fields it filled**; loop while that equals the number you asked for.\n\n**Used in:** December 2017 Q6 (`if (result != 1) exit(1);` after each `fscanf`), April 2023 Q5 (`fscanf(f, \"%zu\", &n)` then `fscanf(f, \",%s\", s)` for lines like `3,abc`).\n\n```c\nint x;\nlong sum = 0;\nwhile (fscanf(f, \"%d\", &x) == 1) {\n    sum += x;\n}\n\nchar name[21];                  // %20s: at most 20 chars + '\\0'\nint score;\nwhile (fscanf(f, \"%20s %d\", name, &score) == 2) {\n    printf(\"%s got %d\\n\", name, score);\n}\n```\n\n`&x` and `&score` need the `&`; `name` is an array, so **no** `&`. A literal character in the format (the `,` in `\",%s\"`) must match the file exactly."
+    },
+    {
+     "type": "md",
+     "text": "### Template 5: the fgetc loop (characters, lines)\n\n**When you use it:** count characters or lines, or there is **no limit on line length**. The variable **must be `int`** so it can hold `EOF`.\n\n**Used in:** 2014 Q6 (`lineCount`: count the `'\\n'`s, \"could have a huge line\"), April 2022 Q6(a) (store each line char by char).\n\n```c\nint c;\nint chars = 0, lines = 0;\nwhile ((c = fgetc(f)) != EOF) {\n    chars++;\n    if (c == '\\n') {\n        lines++;\n    }\n}\nprintf(\"%d chars, %d lines\\n\", chars, lines);\n```\n\nFor the 3-line file `the cat` / `sat on` / `the mat` (each line ends in `'\\n'`) it prints `23 chars, 3 lines`."
+    },
+    {
+     "type": "md",
+     "text": "### Template 6: write to a file with \"w\" and fprintf\n\n**When you use it:** \"write the results to `out.txt`\". `fprintf(out, ...)` is `printf` with the stream first.\n\n**Used in:** less common on the past finals than reading (`fprintf(stderr, ...)` is in almost every answer), but it is the same `fopen` / check / `fclose` skeleton with mode `\"w\"`; April 2023 Q1(o) asks why you `fclose`.\n\n```c\nFILE *out = fopen(\"out.txt\", \"w\");      // creates it, or ERASES it\nif (out == NULL) {\n    fprintf(stderr, \"cannot open out.txt\\n\");\n    return 1;\n}\nfor (int i = 1; i <= 3; i++) {\n    fprintf(out, \"%d %d\\n\", i, i * i);\n}\nfclose(out);                             // flushes the data to the file\n```\n\n`out.txt` then holds `1 1`, `2 4`, `3 9` on three lines."
+    },
+    {
+     "type": "md",
+     "text": "### Template 7: iterate over the file to count, sum, find the max, find a line\n\n**When you use it:** the \"read the file and report something\" question. Read loop from Template 3, 4 or 5, then update counters inside it.\n\n**Used in:** 2014 Q6 (count lines), 2016 Q4 (compare each line with the previous one, `first` flag), December 2017 Q6 (statistics on the numbers read), April 2023 Q5 (join every string).\n\n```c\nint x, count = 0, max = 0;\nlong sum = 0;\nwhile (fscanf(f, \"%d\", &x) == 1) {\n    if (count == 0 || x > max) {    // first value starts the max\n        max = x;\n    }\n    sum += x;\n    count++;\n}\nif (count > 0) {\n    printf(\"count %d, sum %ld, max %d, average %.2f\\n\",\n           count, sum, max, (double) sum / count);\n}\n```\n\nFor a file holding `4 8 -3 15 2`: `count 5, sum 26, max 15, average 5.20`.\n\nFind the lines that contain a word (`strstr` returns `NULL` when it is not there):\n\n```c\nint lineno = 0;\nwhile (fgets(line, sizeof line, f) != NULL) {\n    lineno++;\n    if (strstr(line, word) != NULL) {\n        printf(\"%d: %s\", lineno, line);   // line still has its '\\n'\n    }\n}\n```"
+    },
+    {
+     "type": "check",
+     "q": "The program is run as `./grades scores.txt`. What are `argc`, `argv[0]` and `argv[1]`? What does the test for \"wrong number of arguments\" look like?",
+     "a": "`argc` is 2, `argv[0]` is `\"./grades\"`, `argv[1]` is `\"scores.txt\"`. The test is `if (argc != 2)`, followed by a usage message on `stderr` and `return 1;` (or `exit(1);`)."
+    },
+    {
+     "type": "check",
+     "q": "Lines in a file have **at most 50 characters** (2015 Q6). How big must the `fgets` buffer be, and why?",
+     "a": "52: 50 characters, plus the `'\\n'` that `fgets` keeps, plus the `'\\0'`. (The sheet's `fgets(str, 21, f)` reads at most 20 characters.) With a smaller buffer a long line comes back in two pieces."
+    },
+    {
+     "type": "pitfall",
+     "text": "**`char c` with `fgetc`, and `while (!feof(f))`.** `fgetc` returns an `int`: with `char c` the value `EOF` (-1) cannot be told apart from a real byte. And `feof` only becomes true **after** a read has failed, so `while (!feof(f)) { fscanf(f, \"%d\", &x); sum += x; }` can add the last number twice. Always test the read itself: `(c = fgetc(f)) != EOF`, `fgets(...) != NULL`, `fscanf(...) == 1`."
+    },
+    {
+     "type": "pitfall",
+     "text": "**`fscanf(...) != EOF` is the wrong test.** If the file holds `12 abc`, `fscanf(f, \"%d\", &x)` returns 0 (not `EOF`) at `abc` and never moves past it: an infinite loop. Compare with the number of fields: `== 1`, `== 2` (December 2017 Q6: `result != 1` catches both 0 and `EOF`)."
+    },
+    {
+     "type": "md",
+     "text": "### Key points\n\n- `int main(int argc, char *argv[])`; `if (argc != 2)` → usage on `stderr`, `return 1`.\n- `FILE *f = fopen(name, \"r\");` then `if (f == NULL)` → message on `stderr` (or `perror`), `return 1`.\n- Lines: `while (fgets(line, sizeof line, f) != NULL)`; strip the `'\\n'` with the `strlen` check or `strcspn`. Buffer = max length + 2.\n- Numbers / fields: `while (fscanf(f, \"%d\", &x) == 1)`, `while (fscanf(f, \"%20s %d\", name, &n) == 2)`.\n- Characters (no line limit): `int c; while ((c = fgetc(f)) != EOF)`.\n- Writing: `fopen(name, \"w\")` (erases), `fprintf(out, ...)`, `fclose(out)`.\n- Max: start it from the first value (`count == 0 || x > max`), not from 0.\n- `fclose` every file you opened, on **every** return or exit path."
+    }
+   ]
+  }
+ ],
+ "flashcards": [
+  {
+   "id": "c30-tpl-memory-fc-01",
+   "topic": "c30-tpl-memory",
+   "front": "Write the code to define `struct book` with a `title` (fewer than 64 characters) and an `int pages`, and a typedef so you can write just `book`.",
+   "back": "```c\nstruct book {\n    char title[64];     // up to 63 chars + '\\0'\n    int pages;\n};\ntypedef struct book book;\n```\nDon't forget the `;` after `}`. (April 2022 Q4 / April 2023 Q2.)"
+  },
+  {
+   "id": "c30-tpl-memory-fc-02",
+   "topic": "c30-tpl-memory",
+   "front": "Write the code to declare a `struct student s` holding \"Ada\", 1234, 3.9 in one line, then a `student t` filled member by member with \"Bob\", 5678, 3.1.",
+   "back": "```c\nstruct student s = {\"Ada\", 1234, 3.9};\nstudent t;\nstrcpy(t.name, \"Bob\");    // not t.name = \"Bob\"\nt.id = 5678;\nt.gpa = 3.1;\n```"
+  },
+  {
+   "id": "c30-tpl-memory-fc-03",
+   "topic": "c30-tpl-memory",
+   "front": "When do you use `.` and when `->`?",
+   "back": "`.` on a struct **variable**: `s.id`, `cars[i].year`.\n`->` on a **pointer** to a struct: `p->id`, which means `(*p).id`.\nInside a function that takes `struct x *p`, it's always `->`."
+  },
+  {
+   "id": "c30-tpl-memory-fc-04",
+   "topic": "c30-tpl-memory",
+   "front": "Write the code for `print_student`, which takes a pointer to a student it does not change and prints name, id and gpa (1 decimal), and call it on every element of `struct student all[2]`.",
+   "back": "```c\nvoid print_student(const struct student *p) {\n    printf(\"%s %d %.1f\\n\", p->name, p->id, p->gpa);\n}\n\nfor (size_t i = 0; i < 2; i++) {\n    print_student(&all[i]);\n}\n```"
+  },
+  {
+   "id": "c30-tpl-memory-fc-05",
+   "topic": "c30-tpl-memory",
+   "front": "Write the code for `struct student *new_student(const char *name, int id, double gpa)` that makes the student on the heap.",
+   "back": "```c\nstruct student *new_student(const char *name, int id, double gpa) {\n    struct student *p = malloc(sizeof(struct student));\n    if (p == NULL) {\n        return NULL;\n    }\n    strcpy(p->name, name);\n    p->id = id;\n    p->gpa = gpa;\n    return p;\n}\n```\n(April 2023 Q2(c) `fill_item` is this exact shape.)"
+  },
+  {
+   "id": "c30-tpl-memory-fc-06",
+   "topic": "c30-tpl-memory",
+   "front": "Write the code to malloc an array of 5 strings, each of length 10 (April 2022 Q3(b): six mallocs).",
+   "back": "```c\nchar **s = malloc(5 * sizeof(char *));\nfor (int i = 0; i < 5; i++) {\n    s[i] = malloc(10 + 1);    // 10 chars + '\\0'\n}\n```\nFree each `s[i]` first, then `s`."
+  },
+  {
+   "id": "c30-tpl-memory-fc-07",
+   "topic": "c30-tpl-memory",
+   "front": "Write the code to malloc an array of `n` doubles, stop with an error if it fails, set every element to 0.0, and free it.",
+   "back": "```c\ndouble *a = malloc(n * sizeof(double));\nif (a == NULL) {\n    fprintf(stderr, \"out of memory\\n\");\n    return 1;\n}\nfor (size_t i = 0; i < n; i++) {\n    a[i] = 0.0;\n}\nfree(a);\n```"
+  },
+  {
+   "id": "c30-tpl-memory-fc-08",
+   "topic": "c30-tpl-memory",
+   "front": "What's wrong? `int *a = malloc(n);` (for an array of n ints)",
+   "back": "`malloc` takes **bytes**. `malloc(n)` holds only `n / 4` ints, so `a[n-1]` writes past the block (undefined behaviour).\nFix: `int *a = malloc(n * sizeof(int));`"
+  },
+  {
+   "id": "c30-tpl-memory-fc-09",
+   "topic": "c30-tpl-memory",
+   "front": "Write the code to return a heap copy of the string `s`.",
+   "back": "```c\nchar *copy = malloc(strlen(s) + 1);\nif (copy == NULL) {\n    return NULL;\n}\nstrcpy(copy, s);\nreturn copy;\n```"
+  },
+  {
+   "id": "c30-tpl-memory-fc-10",
+   "topic": "c30-tpl-memory",
+   "front": "What's wrong? `char *copy = malloc(strlen(s)); strcpy(copy, s);`",
+   "back": "`strlen` does not count the `'\\0'`, but `strcpy` copies it: one byte is written past the end (undefined behaviour).\nFix: `malloc(strlen(s) + 1)`."
+  },
+  {
+   "id": "c30-tpl-memory-fc-11",
+   "topic": "c30-tpl-memory",
+   "front": "Write the code to grow the int array `a` from `cap` to `2 * cap` elements with realloc, safely.",
+   "back": "```c\nsize_t new_cap = 2 * cap;\nint *tmp = realloc(a, new_cap * sizeof(int));\nif (tmp == NULL) {\n    free(a);\n    fprintf(stderr, \"out of memory\\n\");\n    return 1;\n}\na = tmp;\ncap = new_cap;\n```"
+  },
+  {
+   "id": "c30-tpl-memory-fc-12",
+   "topic": "c30-tpl-memory",
+   "front": "What's wrong? `a = realloc(a, 2 * cap);` (a is an `int *`)",
+   "back": "Two bugs:\n1. Size in **bytes**: should be `2 * cap * sizeof(int)`.\n2. If realloc fails it returns `NULL` and `a` is overwritten: the old block leaks and the data is lost. Use `int *tmp = realloc(...)`, check `tmp`, then `a = tmp;`."
+  },
+  {
+   "id": "c30-tpl-memory-fc-13",
+   "topic": "c30-tpl-memory",
+   "front": "What is `'\\0'`, and write the loop that visits every character of `s`.",
+   "back": "The **null terminator**: the char with value 0 that marks the end of every C string. String functions (`strlen`, `printf(\"%s\")`) stop at it.\n```c\nfor (size_t i = 0; s[i] != '\\0'; i++) {\n    // use s[i]\n}\n```"
+  },
+  {
+   "id": "c30-tpl-memory-fc-14",
+   "topic": "c30-tpl-memory",
+   "front": "You built a new string in `out` with index `j` (`out[j] = s[i]; j++;`). What line must come after the loop, and what if you forget it?",
+   "back": "```c\nout[j] = '\\0';\n```\nWithout it `out` has no end: printing or `strlen` keeps reading past the characters you wrote (undefined behaviour). malloc'd memory is **not** zeroed."
+  },
+  {
+   "id": "c30-tpl-memory-fc-15",
+   "topic": "c30-tpl-memory",
+   "front": "Write the code for `void count_char(char *s, char c, int *frequency, int *index)`: number of times `c` appears, and the index of its first appearance (-1 if none).",
+   "back": "```c\nvoid count_char(char *s, char c, int *frequency, int *index) {\n    *frequency = 0;\n    *index = -1;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == c) {\n            if (*frequency == 0) {\n                *index = i;\n            }\n            (*frequency)++;\n        }\n    }\n}\n```\nCall: `count_char(str, 'a', &f, &idx);`"
+  },
+  {
+   "id": "c30-tpl-memory-fc-16",
+   "topic": "c30-tpl-memory",
+   "front": "What's wrong? Inside an out-pointer function: `*count++;`  And in the caller: `int n, pos; count_char(s, 'a', n, pos);`",
+   "back": "`*count++` is `*(count++)`: it moves the **pointer**, the count never changes. Write `(*count)++`.\nThe caller must pass **addresses**: `count_char(s, 'a', &n, &pos);`."
+  },
+  {
+   "id": "c30-tpl-files-fc-01",
+   "topic": "c30-tpl-files",
+   "front": "Write the code for the start of `main` for a program run as `./prog FILE`, rejecting any other number of arguments.",
+   "back": "```c\nint main(int argc, char *argv[]) {\n    if (argc != 2) {\n        fprintf(stderr, \"usage: %s FILE\\n\", argv[0]);\n        return 1;\n    }\n```"
+  },
+  {
+   "id": "c30-tpl-files-fc-02",
+   "topic": "c30-tpl-files",
+   "front": "For `./copy a.txt b.txt`, what are `argc`, `argv[0]`, `argv[1]`, `argv[2]`?",
+   "back": "`argc` = 3 (the program name counts).\n`argv[0]` = \"./copy\", `argv[1]` = \"a.txt\", `argv[2]` = \"b.txt\"."
+  },
+  {
+   "id": "c30-tpl-files-fc-03",
+   "topic": "c30-tpl-files",
+   "front": "Write the code to open `scores.txt` for reading, printing an error and returning 1 if it can't.",
+   "back": "```c\nFILE *f = fopen(\"scores.txt\", \"r\");\nif (f == NULL) {\n    fprintf(stderr, \"cannot open scores.txt\\n\");\n    return 1;\n}\n```\n`perror(\"scores.txt\");` is an equally good message."
+  },
+  {
+   "id": "c30-tpl-files-fc-04",
+   "topic": "c30-tpl-files",
+   "front": "What do the `fopen` modes `\"r\"`, `\"w\"` and `\"a\"` do?",
+   "back": "`\"r\"`: read; returns `NULL` if the file doesn't exist.\n`\"w\"`: write; creates the file or **erases** it.\n`\"a\"`: append; writes go at the end, created if missing."
+  },
+  {
+   "id": "c30-tpl-files-fc-05",
+   "topic": "c30-tpl-files",
+   "front": "Write the code to read every line of `f` into `char line[101]` and print it.",
+   "back": "```c\nchar line[101];\nwhile (fgets(line, sizeof line, f) != NULL) {\n    printf(\"%s\", line);     // line already ends in '\\n'\n}\n```"
+  },
+  {
+   "id": "c30-tpl-files-fc-06",
+   "topic": "c30-tpl-files",
+   "front": "Write the code to remove the `'\\n'` that `fgets` left in `line` (two ways).",
+   "back": "```c\nsize_t len = strlen(line);\nif (len > 0 && line[len - 1] == '\\n') {\n    line[len - 1] = '\\0';\n}\n\n// or:\nline[strcspn(line, \"\\n\")] = '\\0';\n```"
+  },
+  {
+   "id": "c30-tpl-files-fc-07",
+   "topic": "c30-tpl-files",
+   "front": "Lines have at most 80 characters. How big is the `fgets` buffer? When can you write `sizeof line`?",
+   "back": "82: 80 chars + `'\\n'` + `'\\0'`.\n`sizeof line` gives the buffer size only when `line` is an **array** in that function. On a `char *` it's 8 (pointer size)."
+  },
+  {
+   "id": "c30-tpl-files-fc-08",
+   "topic": "c30-tpl-files",
+   "front": "Write the code to add up all the integers in the open file `f`.",
+   "back": "```c\nint x;\nlong sum = 0;\nwhile (fscanf(f, \"%d\", &x) == 1) {\n    sum += x;\n}\n```"
+  },
+  {
+   "id": "c30-tpl-files-fc-09",
+   "topic": "c30-tpl-files",
+   "front": "Write the code to read lines like `ada 91` (names at most 20 chars) from `f` and print each name and score.",
+   "back": "```c\nchar name[21];\nint score;\nwhile (fscanf(f, \"%20s %d\", name, &score) == 2) {\n    printf(\"%s %d\\n\", name, score);\n}\n```\nNo `&` on `name` (array); `== 2` because two fields."
+  },
+  {
+   "id": "c30-tpl-files-fc-10",
+   "topic": "c30-tpl-files",
+   "front": "Write the code to count the characters and the lines of the open file `f`.",
+   "back": "```c\nint c;\nint chars = 0, lines = 0;\nwhile ((c = fgetc(f)) != EOF) {\n    chars++;\n    if (c == '\\n') {\n        lines++;\n    }\n}\n```\n(2014 Q6 `lineCount`.)"
+  },
+  {
+   "id": "c30-tpl-files-fc-11",
+   "topic": "c30-tpl-files",
+   "front": "What's wrong? `char c; while ((c = fgetc(f)) != EOF) { ... }`",
+   "back": "`fgetc` returns an `int`: every byte value **plus** `EOF`. A `char` can't hold all of them, so the loop may stop early or never stop. Declare `int c;`."
+  },
+  {
+   "id": "c30-tpl-files-fc-12",
+   "topic": "c30-tpl-files",
+   "front": "Write the code to write the numbers 1 to n, one per line, to `out.txt`.",
+   "back": "```c\nFILE *out = fopen(\"out.txt\", \"w\");\nif (out == NULL) {\n    fprintf(stderr, \"cannot open out.txt\\n\");\n    return 1;\n}\nfor (int i = 1; i <= n; i++) {\n    fprintf(out, \"%d\\n\", i);\n}\nfclose(out);\n```"
+  },
+  {
+   "id": "c30-tpl-files-fc-13",
+   "topic": "c30-tpl-files",
+   "front": "What's wrong? `FILE *f = fopen(name, \"r\"); if (f == NULL) return NULL; int *a = malloc(n * sizeof(int)); if (a == NULL) return NULL;`",
+   "back": "The second `return` leaves the file **open** (a resource leak). Every path after a successful `fopen` must `fclose(f)`:\n```c\nif (a == NULL) {\n    fclose(f);\n    return NULL;\n}\n```\n(December 2017 Q6 was 10 marks of exactly these fixes.)"
+  },
+  {
+   "id": "c30-tpl-files-fc-14",
+   "topic": "c30-tpl-files",
+   "front": "Write the code to find the largest integer in the open file `f` (the numbers may all be negative).",
+   "back": "```c\nint x, max = 0, count = 0;\nwhile (fscanf(f, \"%d\", &x) == 1) {\n    if (count == 0 || x > max) {\n        max = x;\n    }\n    count++;\n}\n// only use max if count > 0\n```\nStarting `max` at 0 is wrong when every number is negative."
+  },
+  {
+   "id": "c30-tpl-files-fc-15",
+   "topic": "c30-tpl-files",
+   "front": "Write the code to print, with its line number, every line of `f` that contains `word`.",
+   "back": "```c\nchar line[101];\nint lineno = 0;\nwhile (fgets(line, sizeof line, f) != NULL) {\n    lineno++;\n    if (strstr(line, word) != NULL) {\n        printf(\"%d: %s\", lineno, line);\n    }\n}\n```"
+  },
+  {
+   "id": "c30-tpl-files-fc-16",
+   "topic": "c30-tpl-files",
+   "front": "What's wrong? `while (!feof(f)) { fscanf(f, \"%d\", &x); sum += x; }`  And with `while (fscanf(f, \"%d\", &x) != EOF)`?",
+   "back": "`feof` is true only **after** a read fails, so the failed read still runs `sum += x`: the last number can be added twice.\n`!= EOF` misses a return of 0 (bad input like `abc`): fscanf never moves past it, an infinite loop.\nTest the read: `while (fscanf(f, \"%d\", &x) == 1)`."
+  }
+ ],
+ "quiz": [],
+ "write": [
+  {
+   "stage": "faded",
+   "marks": 3,
+   "prompt": "Write `struct point` with two `int` members `x` and `y`, a typedef so the type can be written `point`, and a declaration of a `point` variable `p` that starts as (3, 4).",
+   "starter": "____ point {\n    int x;\n    int y;\n}____\n____ struct point ____;\n\npoint p = ____;",
+   "solution": "struct point {\n    int x;\n    int y;\n};\ntypedef struct point point;\n\npoint p = {3, 4};",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`struct point { int x; int y; };` with the semicolon after `}`"
+    },
+    {
+     "marks": 1,
+     "item": "`typedef struct point point;`"
+    },
+    {
+     "marks": 1,
+     "item": "`point p = {3, 4};` (or `p.x = 3; p.y = 4;`)"
+    }
+   ],
+   "pitfalls": [
+    "Missing `;` after the closing `}` of the struct.",
+    "Writing the typedef backwards (`typedef point struct point;`): the existing type comes first, the new name last."
+   ],
+   "id": "c30-tpl-memory-w-01",
+   "topic": "c30-tpl-memory"
+  },
+  {
+   "stage": "blank",
+   "marks": 2,
+   "prompt": "Write the function `print_point` that takes a **pointer** to a `struct point` that it does not change and prints it as `(x, y)` followed by a newline. With `p` = (3, 4), `print_point(&p)` prints `(3, 4)`.",
+   "starter": "",
+   "solution": "void print_point(const struct point *p) {\n    printf(\"(%d, %d)\\n\", p->x, p->y);\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Header `void print_point(const struct point *p)` (pointer parameter, `const`)"
+    },
+    {
+     "marks": 1,
+     "item": "`printf` with `p->x` and `p->y` and the exact format `(%d, %d)\\n`"
+    }
+   ],
+   "pitfalls": [
+    "`p.x` on a pointer does not compile: use `p->x`.",
+    "Taking `struct point p` by value works but is not what was asked (a pointer)."
+   ],
+   "id": "c30-tpl-memory-w-02",
+   "topic": "c30-tpl-memory"
+  },
+  {
+   "stage": "blank",
+   "marks": 4,
+   "prompt": "Write `struct point *make_point(int x, int y)` that creates a `struct point` **on the heap** holding `x` and `y` and returns a pointer to it, or returns `NULL` if there is no memory. Then write the one line the caller uses when it is done with the point `h`.",
+   "starter": "",
+   "solution": "struct point *make_point(int x, int y) {\n    struct point *p = malloc(sizeof(struct point));\n    if (p == NULL) {\n        return NULL;\n    }\n    p->x = x;\n    p->y = y;\n    return p;\n}\n\n// caller, when done:\nfree(h);",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`malloc(sizeof(struct point))` (size of the struct, not of a pointer)"
+    },
+    {
+     "marks": 1,
+     "item": "Checks for `NULL` and returns `NULL`"
+    },
+    {
+     "marks": 1,
+     "item": "Sets `p->x` and `p->y` and returns `p`"
+    },
+    {
+     "marks": 1,
+     "item": "Caller frees it with `free(h);`"
+    }
+   ],
+   "pitfalls": [
+    "Returning the address of a local `struct point` (it disappears when the function returns).",
+    "`malloc(sizeof(p))` allocates only the size of a pointer."
+   ],
+   "id": "c30-tpl-memory-w-03",
+   "topic": "c30-tpl-memory"
+  },
+  {
+   "stage": "blank",
+   "marks": 4,
+   "prompt": "Write `char *without(const char *s, char c)` that returns a **new heap string** holding the characters of `s` with every `c` removed, or `NULL` if there is no memory. `without(\"banana\", 'a')` returns `\"bnn\"`; `without(\"\", 'a')` returns `\"\"`.",
+   "starter": "",
+   "solution": "char *without(const char *s, char c) {\n    char *out = malloc(strlen(s) + 1);\n    if (out == NULL) {\n        return NULL;\n    }\n    size_t j = 0;\n    for (size_t i = 0; s[i] != '\\0'; i++) {\n        if (s[i] != c) {\n            out[j] = s[i];\n            j++;\n        }\n    }\n    out[j] = '\\0';\n    return out;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`malloc(strlen(s) + 1)` with a `NULL` check"
+    },
+    {
+     "marks": 1,
+     "item": "Loop over `s` until `'\\0'`"
+    },
+    {
+     "marks": 1,
+     "item": "Copies only characters `!= c`, with a separate write index `j`"
+    },
+    {
+     "marks": 1,
+     "item": "`out[j] = '\\0';` after the loop, then `return out;`"
+    }
+   ],
+   "pitfalls": [
+    "Forgetting `out[j] = '\\0'`: malloc'd memory is not zeroed.",
+    "Using `i` to write into `out` leaves gaps where the removed characters were."
+   ],
+   "id": "c30-tpl-memory-w-04",
+   "topic": "c30-tpl-memory"
+  },
+  {
+   "stage": "blank",
+   "marks": 4,
+   "prompt": "A program keeps `int *a` (on the heap), `size_t n` (values stored) and `size_t cap` (room in `a`). Inside `main`, write the code that adds `value` at the end: if the array is full, first **double** its capacity with `realloc`, and if that fails print `out of memory` on `stderr`, free the array and return 1.",
+   "starter": "",
+   "solution": "if (n == cap) {\n    size_t new_cap = 2 * cap;\n    int *tmp = realloc(a, new_cap * sizeof(int));\n    if (tmp == NULL) {\n        fprintf(stderr, \"out of memory\\n\");\n        free(a);\n        return 1;\n    }\n    a = tmp;\n    cap = new_cap;\n}\na[n] = value;\nn++;",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Grows only when `n == cap`"
+    },
+    {
+     "marks": 1,
+     "item": "`realloc(a, new_cap * sizeof(int))` into a temporary pointer"
+    },
+    {
+     "marks": 1,
+     "item": "On `NULL`: message on `stderr`, `free(a)`, `return 1`"
+    },
+    {
+     "marks": 1,
+     "item": "`a = tmp; cap = new_cap;` then stores `a[n] = value; n++;`"
+    }
+   ],
+   "pitfalls": [
+    "`a = realloc(a, ...)` leaks the old block when realloc fails.",
+    "Forgetting `cap = new_cap`: the array is grown again (or never) at the wrong time."
+   ],
+   "id": "c30-tpl-memory-w-05",
+   "topic": "c30-tpl-memory"
+  },
+  {
+   "stage": "blank",
+   "marks": 3,
+   "prompt": "Write `void count_upper(const char *s, int *count, int *last)` that stores in `*count` the number of uppercase letters (`'A'` to `'Z'`) in `s` and in `*last` the index of the **last** one, or -1 if there is none. `count_upper(\"Hello World C\", &c, &l)` sets `c` to 3 and `l` to 12.",
+   "starter": "",
+   "solution": "void count_upper(const char *s, int *count, int *last) {\n    *count = 0;\n    *last = -1;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'A' && s[i] <= 'Z') {\n            (*count)++;\n            *last = i;\n        }\n    }\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Sets `*count = 0` and `*last = -1` before the loop"
+    },
+    {
+     "marks": 1,
+     "item": "Loops until `'\\0'` and tests `s[i] >= 'A' && s[i] <= 'Z'`"
+    },
+    {
+     "marks": 1,
+     "item": "`(*count)++` and `*last = i` (updated every time, so it ends on the last one)"
+    }
+   ],
+   "pitfalls": [
+    "`*count++` moves the pointer instead of adding 1.",
+    "Forgetting to set the outputs when nothing is found (`*last` stays garbage)."
+   ],
+   "id": "c30-tpl-memory-w-06",
+   "topic": "c30-tpl-memory"
+  },
+  {
+   "stage": "faded",
+   "marks": 3,
+   "prompt": "Write the start of `main` for a program run as `./wc FILE`: if it is not given exactly one argument, it prints `usage: ./wc FILE` (using the real program name) on **standard error** and returns 1.",
+   "starter": "int main(int ____, char *____[]) {\n    if (____) {\n        fprintf(____, \"usage: %s FILE\\n\", ____);\n        return ____;\n    }",
+   "solution": "int main(int argc, char *argv[]) {\n    if (argc != 2) {\n        fprintf(stderr, \"usage: %s FILE\\n\", argv[0]);\n        return 1;\n    }",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`int main(int argc, char *argv[])`"
+    },
+    {
+     "marks": 1,
+     "item": "`if (argc != 2)` (the program name counts)"
+    },
+    {
+     "marks": 1,
+     "item": "`fprintf(stderr, ..., argv[0])` and `return 1;`"
+    }
+   ],
+   "pitfalls": [
+    "`argc != 1`: one argument means `argc == 2`.",
+    "`printf` sends the message to standard output, not standard error."
+   ],
+   "id": "c30-tpl-files-w-01",
+   "topic": "c30-tpl-files"
+  },
+  {
+   "stage": "blank",
+   "marks": 3,
+   "prompt": "Write the code that opens `scores.txt` for reading and, if it can't, prints `cannot open scores.txt` on standard error and returns 1.",
+   "starter": "",
+   "solution": "FILE *f = fopen(\"scores.txt\", \"r\");\nif (f == NULL) {\n    fprintf(stderr, \"cannot open scores.txt\\n\");\n    return 1;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`FILE *f = fopen(\"scores.txt\", \"r\");`"
+    },
+    {
+     "marks": 1,
+     "item": "`if (f == NULL)` (or `if (!f)`)"
+    },
+    {
+     "marks": 1,
+     "item": "Message on `stderr` and `return 1;`"
+    }
+   ],
+   "pitfalls": [
+    "`FILE f` instead of `FILE *f`.",
+    "Mode `\"w\"` would erase the file you meant to read."
+   ],
+   "id": "c30-tpl-files-w-02",
+   "topic": "c30-tpl-files"
+  },
+  {
+   "stage": "blank",
+   "marks": 4,
+   "prompt": "`f` is an open file whose lines have **at most 80 characters**. Write the code that reads it line by line with `fgets`, removes the `'\\n'` and prints each line inside square brackets, e.g. `[ada 91]`.",
+   "starter": "",
+   "solution": "char line[82];\nwhile (fgets(line, sizeof line, f) != NULL) {\n    size_t len = strlen(line);\n    if (len > 0 && line[len - 1] == '\\n') {\n        line[len - 1] = '\\0';\n    }\n    printf(\"[%s]\\n\", line);\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "Buffer of 82 (80 + `'\\n'` + `'\\0'`)"
+    },
+    {
+     "marks": 1,
+     "item": "`while (fgets(line, sizeof line, f) != NULL)`"
+    },
+    {
+     "marks": 1,
+     "item": "Removes the `'\\n'` (`strlen` and check the last char, or `strcspn`)"
+    },
+    {
+     "marks": 1,
+     "item": "`printf(\"[%s]\\n\", line);`"
+    }
+   ],
+   "pitfalls": [
+    "`char line[80]`: an 80-character line is split in two.",
+    "Printing before stripping puts the `]` on the next line."
+   ],
+   "id": "c30-tpl-files-w-03",
+   "topic": "c30-tpl-files"
+  },
+  {
+   "stage": "blank",
+   "marks": 4,
+   "prompt": "`f` is an open file where each line is a name (at most 20 characters, no spaces) and an integer score, e.g. `ada 91`. Write the code that reads it with `fscanf` and prints the name with the highest score as `best: cy 95`. Print nothing if the file has no records.",
+   "starter": "",
+   "solution": "char name[21];\nint score;\nchar best[21];\nint best_score = 0;\nint found = 0;\nwhile (fscanf(f, \"%20s %d\", name, &score) == 2) {\n    if (!found || score > best_score) {\n        best_score = score;\n        strcpy(best, name);\n        found = 1;\n    }\n}\nif (found) {\n    printf(\"best: %s %d\\n\", best, best_score);\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`char name[21]` and `fscanf(f, \"%20s %d\", name, &score)` (no `&` on `name`)"
+    },
+    {
+     "marks": 1,
+     "item": "Loop condition `== 2`"
+    },
+    {
+     "marks": 1,
+     "item": "Keeps the best with `strcpy(best, name)`, starting from the first record"
+    },
+    {
+     "marks": 1,
+     "item": "Prints only if at least one record was read"
+    }
+   ],
+   "pitfalls": [
+    "`best = name;` does not compile (array) and a `char *best = name` would just point at the buffer that the next read overwrites.",
+    "`!= EOF` instead of `== 2` loops forever on a bad line."
+   ],
+   "id": "c30-tpl-files-w-04",
+   "topic": "c30-tpl-files"
+  },
+  {
+   "stage": "blank",
+   "marks": 3,
+   "prompt": "Write `int count_lines(FILE *f)` that reads the already-open file `f` **one character at a time** and returns the number of `'\\n'` characters in it.",
+   "starter": "",
+   "solution": "int count_lines(FILE *f) {\n    int lines = 0;\n    int c;\n    while ((c = fgetc(f)) != EOF) {\n        if (c == '\\n') {\n            lines++;\n        }\n    }\n    return lines;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`int c` (not `char`)"
+    },
+    {
+     "marks": 1,
+     "item": "`while ((c = fgetc(f)) != EOF)` with both sets of parentheses"
+    },
+    {
+     "marks": 1,
+     "item": "Counts `c == '\\n'` and returns the count"
+    }
+   ],
+   "pitfalls": [
+    "`c = fgetc(f) != EOF` without the inner parentheses stores 0 or 1 in `c`.",
+    "Closing `f` here: the caller opened it, the caller closes it."
+   ],
+   "id": "c30-tpl-files-w-05",
+   "topic": "c30-tpl-files"
+  },
+  {
+   "stage": "blank",
+   "marks": 3,
+   "prompt": "Write `int write_squares(int n)` that creates (or replaces) `squares.txt` and writes the squares 1, 4, 9, ... of 1 to `n`, one per line. It returns 1 after printing an error on standard error if the file can't be opened, and 0 otherwise.",
+   "starter": "",
+   "solution": "int write_squares(int n) {\n    FILE *out = fopen(\"squares.txt\", \"w\");\n    if (out == NULL) {\n        fprintf(stderr, \"cannot open squares.txt\\n\");\n        return 1;\n    }\n    for (int i = 1; i <= n; i++) {\n        fprintf(out, \"%d\\n\", i * i);\n    }\n    fclose(out);\n    return 0;\n}",
+   "rubric": [
+    {
+     "marks": 1,
+     "item": "`fopen(\"squares.txt\", \"w\")` with a `NULL` check, error on `stderr`, `return 1`"
+    },
+    {
+     "marks": 1,
+     "item": "Loop writing `fprintf(out, \"%d\\n\", i * i)`"
+    },
+    {
+     "marks": 1,
+     "item": "`fclose(out)` then `return 0`"
+    }
+   ],
+   "pitfalls": [
+    "`printf` instead of `fprintf(out, ...)` writes to the screen, not the file.",
+    "Forgetting `fclose`: buffered data may never reach the file."
+   ],
+   "id": "c30-tpl-files-w-06",
+   "topic": "c30-tpl-files"
+  }
+ ]
+}

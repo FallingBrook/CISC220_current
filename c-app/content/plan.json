@@ -291,32 +291,39 @@
    "day": 22,
    "date": "2026-12-18",
    "kind": "learn",
-   "title": "Exam sprint 1: structs, malloc with sizeof, and realloc",
-   "goal": "What your friend saw on the exam: define a struct and use it through a pointer, allocate with n * sizeof(type), and resize arrays with realloc. Almost all of today is writing code.",
+   "title": "Last days 1: the code templates, and the exam's questions part 1",
+   "goal": "Get the patterns you keep forgetting into memory (structs, malloc, realloc, strings, files, main), then solve the questions your friend saw: count_char, the struct with a pointer, and reading a file.",
    "topics": [
+    "c30-tpl-memory",
+    "c30-tpl-files",
+    "c30-exam-a"
+   ],
+   "extra": [],
+   "papers": "Optional if you have time: April 2023 Q2 (the struct) and Q5 (a full file program), December 2018 Q6 (the car struct).",
+   "more": [
     "c29-structs",
-    "c29-heap"
+    "c29-heap",
+    "c29-programs"
    ],
-   "extra": [
-    "c28-r4"
-   ],
-   "papers": "April 2023 Q2 (assessment-item struct, 10 marks), April 2022 Q3 and Q4 (malloc an int, an array, an array of strings; the struct), December 2018 Q6 (the car struct), December 2019 Q3 (arrays on the heap)."
+   "writeDesc": "Your core pieces first: short templates to write from memory, then the exam's questions. Write each on paper, then type it in, compare with the model answer and mark yourself. The longer sets below them are extra practice for spare time."
   },
   {
    "day": 23,
    "date": "2026-12-19",
    "kind": "learn",
-   "title": "Exam sprint 2: strings, the null terminator, out-pointers, and full programs",
-   "goal": "Write count_char-style functions that return results through pointers, build strings that end in '\\0', then the array, file and complete-program questions. Finish with your one-page list of what is NOT on the reference sheet, and sleep.",
+   "title": "Last days 2: the exam's questions part 2, then redo everything",
+   "goal": "Solve the rest of the questions your friend saw (malloc with sizeof, the null terminator, realloc), redo yesterday's templates and questions from a blank page, clear your missed flashcards, and write your one-page list of what's not on the reference sheet.",
    "topics": [
-    "c29-strings",
-    "c29-programs"
+    "c30-exam-b"
    ],
-   "extra": [
-    "c28-r5"
+   "extra": [],
+   "papers": "Optional if you have time: April 2022 Q3 (malloc an int, an array, an array of strings), December 2019 Q3 (arrays on the heap).",
+   "sheet": true,
+   "more": [
+    "c29-strings"
    ],
-   "papers": "April 2023 Q4 (implement strcmp) and Q5 (a full file program, 15 marks), December 2018 Q5 (is a string a number), April 2022 Q6(a) (read strings from a file).",
-   "sheet": true
+   "redo": 22,
+   "writeDesc": "Your core pieces first: short templates to write from memory, then the exam's questions. Write each on paper, then type it in, compare with the model answer and mark yourself. The longer sets below them are extra practice for spare time."
   },
   {
    "day": 24,
