@@ -1339,6 +1339,7 @@ details > summary { cursor: pointer; color: var(--muted); }
       '<p class="lede">C questions from past finals on your professor\'s list, worded as on the paper, plus one close variant of each. One question at a time: write your answer, and Claude marks it. Any correct solution counts, not just the model answer. Each question is asked once; switch on the option below to have the ones you get wrong come back a few questions later.</p></div>' +
       '<div class="card"><h2>Exam drill</h2><p>Write the code, one question at a time: your friend\'s exam questions (every third question at the start), the templates, the exam-sprint sets, and every likely past-exam question. A question you get wrong comes back four questions later and stays until you get it right; if it has a variant, that comes too, a few questions after.</p>' +
       '<div class="row"><button class="btn primary" data-act="p-drill">Start the exam drill (' + drillQueue().length + " to go)</button>" +
+      '<button class="btn" data-act="p-drill-shuffled">Start shuffled</button>' +
       '<button class="btn ghost" data-act="p-drill" data-extra="1">Extra round: variants, review sets, unlikely topics (' + drillExtraQueue().length + ")</button></div></div>" +
       '<div class="stats">' + stat(done + " / " + total, "questions answered correctly") + stat(missed, "got wrong, waiting for another try") + stat(total - done - missed, "not tried yet") + "</div>" +
       '<div class="card"><h3>Which papers?</h3><div class="rubric" id="paperPick">' + paperRows + "</div>" +
@@ -1390,7 +1391,7 @@ details > summary { cursor: pointer; color: var(--muted); }
     }
     const total = PRACTICE.length, done = PRACTICE.filter((x) => mastered(x.id)).length;
     return '<div class="col"><div class="head"><div class="eyebrow"><a href="#practice" data-act="p-exit">' + (s.drill ? "Exam drill" : "Past-paper practice") + '</a> · ' + practiceLeft(s) + (s.drill ? " to go · " : " left in this round · ") + done + "/" + total + " correct overall</div>" +
-      '<div class="progress"><i style="width:' + Math.round((done / total) * 100) + '%"></i></div><div class="row">' + (s.drill ? '<span class="small muted">Questions you get wrong come back four questions later.</span>' : recycleToggle()) + '</div></div><div class="card">' + body + "</div></div>";
+      '<div class="progress"><i style="width:' + Math.round((done / total) * 100) + '%"></i></div><div class="row">' + (s.drill ? '<span class="small muted">Questions you get wrong come back four questions later.</span>' : recycleToggle()) + '<span class="spacer"></span><button class="btn ghost" data-act="p-shuffle">Shuffle the rest</button>' + '</div></div><div class="card">' + body + "</div></div>";
   }
   function practiceAnswerKey(q) {
     return '<div class="callout check"><div class="lab">Model answer</div><div class="prose">' + md(q.answer) + "</div></div>" +
@@ -1502,6 +1503,11 @@ details > summary { cursor: pointer; color: var(--muted); }
       case "p-selfmark": practiceFinish({ score: null, correct: el.dataset.ok === "1", feedback: "" }); rerender(true); break;
       case "p-dontknow": practiceFinish({ score: 0, correct: false, gaveUp: true, feedback: "" }); rerender(true); break;
       case "p-skip": { s.fresh.push(s.cur); practicePick(s); rerender(); break; }
+      case "p-shuffle": { // shuffle the questions still to come (missed ones keep their place in the retry list)
+        if (!s || s.type !== "practice") break;
+        s.fresh = shuffle(s.fresh.slice()); toast("Shuffled the " + s.fresh.length + " questions still to come"); break;
+      }
+      case "p-drill-shuffled": if (startDrill(false)) { session.fresh = shuffle(session.fresh.slice()); session.cur && session.fresh.push(session.cur); session.cur = null; practicePick(session); rerender(); window.scrollTo(0, 0); } break;
       case "p-drill": if (startDrill(el.dataset.extra === "1")) { rerender(); window.scrollTo(0, 0); } break;
       case "p-override": {
         const id = s.cur; s.result.correct = true; s.log[s.log.length - 1].correct = true;
