@@ -1279,11 +1279,13 @@ details > summary { cursor: pointer; color: var(--muted); }
     if (q.sourceId.indexOf("x-") !== 0 && tags.length && tags.every((t) => LOW_TAGS.indexOf(t) >= 0)) return 2;
     return 1;
   }
+  // April 2022 Q4(a) and Q4(b) are word-for-word April 2023 Q2(a) and Q2(b): the drill asks them once.
+  const DRILL_SKIP = ["f22-4a", "f22-4b"];
   function drillQueue() {
-    const pool = PRACTICE.filter((q) => !mastered(q.id));
+    const pool = PRACTICE.filter((q) => !mastered(q.id) && DRILL_SKIP.indexOf(q.id) < 0);
     const pastIds = PAPERS.filter((p) => !p.drill).map((p) => p.sourceId);
     const tierIds = (k) => pool.filter((q) => drillTier(q) === k).map((q) => q.id);
-    const mid = practiceQueue("todo", pastIds).filter((id) => drillTier(pq[id]) === 1);
+    const mid = practiceQueue("todo", pastIds).filter((id) => drillTier(pq[id]) === 1 && DRILL_SKIP.indexOf(id) < 0);
     const extra = shuffle(tierIds(1).filter((id) => pq[id].sourceId.indexOf("x-") === 0));
     const b = [];
     while (mid.length || extra.length) { // alternate past-paper questions and extra examples
