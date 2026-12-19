@@ -71,10 +71,11 @@ Compile `sin.c` and `sumones.c` with `-lm` **after** the source file (`gcc -o si
 
 ## Past-exam practice
 
-**Exam drill** (the practice page's first button, and the main step on Days 22–23): every past-exam question plus
-the writing exercises of Lessons 28–30 as extra examples, one question at a time and marked by Claude. Your friend's
-exam questions (Lesson 30) come up every third question at first; generic-stack and bit questions come last; a
-question you get wrong comes back four questions later and stays in the drill until it is right.
+**Exam drill** (the practice page's first button, and the main step on Days 22–23): 94 questions, one at a time and
+marked by Claude: your friend's exam questions (Lesson 30, every third question at first), the templates, the exam-sprint
+sets (Lesson 29) and every likely past-exam original. A question you get wrong comes back four questions later and stays
+until it is right; a missed past-exam question also brings its variant. The **extra round** holds the rest: variants,
+the final-review sets (Lesson 28) and the unlikely topics (generic stack, bits, traces).
 
 
 `content/practice/` holds every C question Prof. Ma lists as relevant this term, each followed by a variant:
