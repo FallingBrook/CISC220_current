@@ -1166,8 +1166,12 @@
     const prompt = [
       "You are a careful, fair teaching assistant marking one answer on a CISC220 (Queen's University) final exam about C programming (C17, gcc on Linux). The exam is handwritten, closed book.",
       "",
-      "Mark the student's answer out of " + q.marks + ". ANY correct answer earns full marks, even if it is written differently from the model answer: check whether the student's code would compile and actually do what the question asks (trace it on the question's examples and on the edge cases it mentions).",
-      "Deduct marks for real errors: wrong output, code that would not compile, undefined behaviour (out-of-bounds access, a missing '\\0', using freed or uninitialised memory), memory leaks where the question cares about them, and wrong types or format specifiers. Follow the grading notes and the marking scheme. Ignore handwriting-style slips that don't change meaning (a missing #include the question didn't ask for, curly quotes, spacing), and don't require comments.",
+      "Mark the student's answer out of " + q.marks + " the way a real CISC220 TA marks a handwritten paper: nobody compiles it, the TA reads it and awards part marks. ANY correct answer earns full marks, even if it is written differently from the model answer: trace the student's code on the question's examples and the edge cases it mentions.",
+      "How to mark:",
+      "- Go through the marking scheme item by item. Award an item's marks when the student's code shows that step correctly, even if other parts are wrong (part marks are normal). Award part of an item when the step is mostly right.",
+      "- Small slips whose intent is obvious cost at most 0.5 each and at most 1 mark in total for the whole answer: a missing ; ) or }, a misspelt or inconsistently named variable, a variable used without its declaration when its type is obvious, a missing #include, curly quotes. Never take a rubric item's marks away for these alone.",
+      "- Real errors cost the marks of the rubric item they break: wrong logic or wrong result, off-by-one, types or * / & that change the meaning (e.g. `*s[0]` or `char` where a `char *` is needed), a missing '\\0', using freed or uninitialised memory, a leak or a missing NULL check or fclose when the question asks for it, wrong format specifiers.",
+      "- Never deduct twice for the same mistake. Don't require comments, and follow the grading notes.",
       "",
       "QUESTION (" + q.source + ", " + q.marks + " marks):",
       q.prompt,
@@ -1186,7 +1190,7 @@
       answer,
       "-----",
       "",
-      'Reply with only a JSON object: {"score": <number from 0 to ' + q.marks + '>, "feedback": "<1 to 4 short sentences for the student: say what is right, and exactly what is wrong and how to fix it. Use backticks for code. If it is fully correct, say so in one sentence.>"}',
+      'Reply with only a JSON object: {"score": <number from 0 to ' + q.marks + '>, "feedback": "<Start with the marks per rubric item, e.g. Loop 1/1 · strlen 3/3 · index 2.5/3 · swap 1/3. Then 1 to 3 short sentences: what is right, the real mistakes and exactly how to fix them, and separately any small slips (say they cost little). Use backticks for code. If it is fully correct, say so in one sentence.>"}',
     ].join("\n");
     try {
       const r = await sample.json(prompt, { signal: s.ctl.signal, modelTier: "default" });
